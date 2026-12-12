@@ -128,10 +128,10 @@ visible.</p>
 <p>After backing up, select <b>February 2027</b>. Start with February’s expected income and re-enter
 the amounts you want to repeat. January stays saved. Balances and custom categories don’t roll
 forward.</p></section>
-<section id="backup"><h2>Save a copy you can
+<section id="backup"><h2>Lock your ledger</h2><p>On Overview or in Settings choose <b>Set master passphrase</b>. Back up first, close other Ember tabs and use a unique phrase with at least 15 characters. Store the safety pass separately in a password manager or on paper. Enter it again to confirm. Anyone with this pass and the ledger can reset access.</p><p>Choose <b>Lock now</b> before stepping away. Your tab locks after five idle minutes and on reload. To reset a forgotten phrase, choose <b>Use safety pass</b> on the unlock screen and save the new safety pass. Changing your phrase rotates both keys. Neither key restores deleted browser data. If both are lost, use a separate backup in a fresh browser profile.</p><p>Encryption protects stored ledger records and checkpoints. Preferences, downloaded JSON and CSV, older files and records visible in an unlocked session are outside that protection. An encrypted .ember backup has its own passphrase.</p><h2>Save a copy you can
 restore</h2>
 <p>Ember saves in this browser on this device. Clearing site data, closing a private session or using a
-different browser or address can make your budget unavailable. Local data, JSON and CSV are unencrypted. The optional .ember file is encrypted. Use a locked browser profile on a shared computer.</p><p><b>Try a recovery drill.</b> Save an encrypted copy. In a fresh browser profile, open the same trusted Ember address and load the file in Settings. Check a familiar balance and your next bill before relying on the copy. Keep the original profile until you finish.</p>
+different browser or address can make your budget unavailable. JSON and CSV exports are readable. The optional .ember file is encrypted. Use a locked browser profile on a shared computer.</p><p><b>Try a recovery drill.</b> Save an encrypted copy. In a fresh browser profile, open the same trusted Ember address and load the file in Settings. Check a familiar balance and your next bill before relying on the copy. Keep the original profile until you finish.</p>
 ${photo(
   'backup',
   'Settings with currency, JSON backup, CSV export and restore controls',

@@ -5,8 +5,10 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
+    "test:lock": "node scripts/lock-proof.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node scripts/statement-journey.mjs",
+    "build:crypto": "node scripts/bundle-crypto.mjs",
     "build:ledger": "node scripts/build-ledger.mjs",
     "build": "node site/build.mjs"
   },
@@ -14,7 +16,10 @@
     "node": ">=20"
   },
   "devDependencies": {
+    "@noble/ciphers": "2.4.0",
+    "esbuild": "0.28.2",
     "eslint": "^10.16.0",
+    "hash-wasm": "4.13.0",
     "playwright": "^1.65.2",
     "prettier": "^3.10.1"
   },

@@ -1,3 +1,4 @@
+import { encrypted } from './secure-store.mjs';
 import { transferPanel, reconciliationPanel, statementPanel } from './phase9-ui.mjs';
 import { esc, inputValue, money as formatMoney } from './format.mjs';
 import { manual } from './help.mjs';
@@ -569,8 +570,7 @@ export function screen({
         <article class="panel setting-card">
           <h2>Back up your budget</h2>
           <p>
-            Your budget is stored only in this browser. It isn't encrypted, and clearing browser
-            data deletes it, so keep a backup somewhere else.
+            ${encrypted() ? 'Your ledger and checkpoints are encrypted here. JSON and CSV downloads are readable. Choose Save encrypted copy for a protected backup.' : 'Your budget is stored only in this browser. It isn’t encrypted. Set a master passphrase above to protect it.'}
           </p>
           <div class="setting-actions">
             <button class="button secondary" id="backup-json">
@@ -621,8 +621,8 @@ export function screen({
           whenever you like.
         </p>
         <p>
-          Stored in this browser only and not encrypted. Clearing browser data deletes it, so keep a
-          backup somewhere else.
+          ${encrypted() ? 'Locked when you reopen Ember.' : 'Stored in this browser only and not encrypted.'}
+          Clearing browser data deletes it, so keep a backup somewhere else.
         </p>
       </article>
       ${recovery}`;

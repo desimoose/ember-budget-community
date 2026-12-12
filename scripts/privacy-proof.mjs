@@ -56,14 +56,26 @@ try {
   await page.locator('#category-form [name=dueDay]').fill('15');
   await page.locator('#category-form [type=submit]').click();
   await page.locator('.bill-row').filter({ hasText: 'Fictional water bill' }).waitFor();
+
+  await page.locator('nav [data-view=overview]:visible').first().click();
+  await page.locator('#protect-ledger').click();
+  const master = 'fictional standalone water bill proof';
+  const pass = await page.locator('#safety-code').textContent();
+  await page.fill('[name=master]', master);
+  await page.fill('[name=repeat]', master);
+  await page.fill('[name=confirm]', pass);
+  await page.click('.ledger-lock [type=submit]');
+  await page.locator('.ledger-lock [name=secret]').waitFor({ timeout: 25000 });
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await context.setOffline(true);
   await page.reload();
+  await page.fill('.ledger-lock [name=secret]', master);
+  await page.click('.ledger-lock [type=submit]');
   await bills.click();
   await page.locator('.bill-row').filter({ hasText: 'Fictional water bill' }).waitFor();
   assert.deepEqual(unexpected, []);
   console.log(
-    'PASS standalone ledger saved a bill, reloaded offline and only requested local app assets',
+    'PASS standalone ledger encrypted a bill, unlocked offline and only requested local app assets',
   );
 } finally {
   await browser?.close();

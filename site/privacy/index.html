@@ -30,9 +30,12 @@
       <h2>What stays here</h2>
       <p>
         Your browser stores budgets, transaction details, imported statement records, bill reminders
-        and preferences for this web address. Local records are unencrypted. The browser also caches
-        app files for offline use. Anyone with access to this browser profile can open your ledger.
-        Use a separate, locked device account on shared computers.
+        and preferences for this web address. Choose Set master passphrase to encrypt your ledger
+        and recovery copies. Without it, local records are readable. Preferences and app files stay
+        unencrypted. The browser also caches app files for offline use. Anyone using an unlocked
+        session can see the ledger. Ember locks a protected session after five idle minutes.
+        Encryption cannot remove copies made before you enabled it. Use a separate, locked device
+        account on shared computers.
       </p>
       <p>
         Ember keeps up to ten automatic recovery copies and ten named checkpoints locally. New
@@ -55,8 +58,9 @@
       <p>
         JSON contains your budgets in readable form. CSV is a readable monthly report. For a
         protected backup, choose <b>Settings → Save encrypted copy</b>. Keep the passphrase
-        separately. Ember cannot reset it. Encryption covers the .ember file only. A folder that
-        syncs to the cloud can send exported files to its provider.
+        separately. Ember cannot reset it. Backup encryption is separate from your ledger lock. Keep
+        your safety pass private. It can reset your master passphrase on this device, but cannot
+        unlock a backup. A folder that syncs to the cloud can send exported files to its provider.
       </p>
       <p>
         Check the file exists before leaving this device. Restoring replaces all budgets at the
@@ -74,7 +78,8 @@
         <a href="/LICENSE.txt">MIT license</a>. It comes without warranty. See the notices for
         <a href="/inter-license.txt">Inter</a>,
         <a href="/display-license.txt">Instrument Serif</a> and
-        <a href="/three-license.txt">Three.js</a>.
+        <a href="/three-license.txt">Three.js</a> and the
+        <a href="/app/vendor/crypto-license.txt">encryption libraries</a>.
       </p>
       <p>
         For a question about this page,

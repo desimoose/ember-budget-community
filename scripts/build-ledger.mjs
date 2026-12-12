@@ -18,7 +18,11 @@ export async function buildLedger(parent = join(root, 'output')) {
   await mkdir(parent, { recursive: true });
   const target = await mkdtemp(join(parent, 'ledger-'));
   for (const file of files) {
-    if (!/^(?:(?:help|data)\/)?[\w-]+\.(?:png|html|css|json|mjs|woff2|webmanifest|txt)$/.test(file))
+    if (
+      !/^(?:(?:help|data|vendor)\/)?[\w-]+\.(?:png|html|css|json|mjs|woff2|webmanifest|txt)$/.test(
+        file,
+      )
+    )
       throw Error('Unexpected app file: ' + file);
     const dest = join(target, file);
     await mkdir(dirname(dest), { recursive: true });

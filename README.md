@@ -8,13 +8,17 @@ Free, open-source budgeting for people who want to keep their records on their o
 
 With Node.js 24 installed, run `npm start` and open [Ember](http://127.0.0.1:4173/). The local app uses only built-in Node modules. The Windows installer can be built using [these instructions](desktop/README.md).
 
+## Lock your ledger
+
+Read the [master passphrase and safety pass guide](ENCRYPTION.md).
+
 ## Back up your data
 
 Budgets live in the browser profile for the address you opened. In Settings choose **Download JSON backup** and store the file privately. **Restore from JSON** replaces the collection on the receiving device. Use the encrypted file export if you need a passphrase. Always export before clearing browser data or changing hosts.
 
 ## Standalone ledger
 
-Use this option when you want to run just the app under your own control. Ember needs no database, API key, cloud account, analytics service or marketing site. The host delivers app files. Your records stay in the browser profile for that address. Hosting the files yourself does not synchronize devices or encrypt local browser storage.
+Use this option when you want to run just the app under your own control. Ember needs no database, API key, cloud account, analytics service or marketing site. The host delivers app files. Your records stay in the browser profile for that address. Devices do not sync. Choose **Set master passphrase** on Overview before entering private data.
 
 1. Start from a clean Community source checkout. Install Node.js 24. For one computer, run `npm start` and open http://127.0.0.1:4173/. This address is local to that computer. Use the same port next time.
 2. For an independent static deployment, run `npm run build:ledger`. This command uses only built-in Node modules. It prints a fresh folder under `output/ledger-…`. Inspect it before publishing. It includes blank categories, a fictional sample month, Help images and license notices. Never serve your repository, Downloads, backups or a private workbook build.
@@ -24,7 +28,7 @@ Use this option when you want to run just the app under your own control. Ember 
 
 ### Ownership and privacy
 
-The MIT license applies to the Community software. Preserve it and the bundled font notices when redistributing. Your records are separate. Anyone using your unlocked browser profile can read local records and recovery history. A host can change the code delivered to your browser. Review updates and control who can write to the host. If you publish for others, document your own logs, retention, operators and contact details. The public website's Cloudflare notice describes that site only.
+The MIT license applies to the Community software. Preserve it and the bundled font notices when redistributing. Your records are separate. Anyone using an unlocked ledger can read it. Until you turn encryption on, data is also readable in browser storage. A host can change the code delivered to your browser. Review updates and control who can write to the host. If you publish for others, document your own logs, retention, operators and contact details. The public website's Cloudflare notice describes that site only.
 
 ## Develop and host the full website
 

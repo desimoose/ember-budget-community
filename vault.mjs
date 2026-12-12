@@ -1,3 +1,5 @@
+import { packCopy, unpackCopy, migrateCopy, current } from './secure-store.mjs';
+import { STORAGE_KEY } from './state.mjs';
 import { demo } from './workspace.mjs';
 const encoder = new globalThis.TextEncoder();
 function encode(bytes) {
@@ -67,10 +69,17 @@ export async function copies(raw, label = '') {
       store = tx.objectStore('copies');
     const keys = store.getAllKeys(),
       all = store.getAll();
+    let list;
     all.onsuccess = () => {
+      try {
+        list = all.result.map(unpackCopy);
+      } catch {
+        tx.abort();
+        return;
+      }
       if (raw) {
         const existingKeys = keys.result;
-        const existingRecords = all.result;
+        const existingRecords = list;
         const records = existingRecords.map((rec, i) => ({
           key: existingKeys[i],
           raw: rec.raw,
@@ -82,7 +91,7 @@ export async function copies(raw, label = '') {
         const willAdd = label !== '' || !lastAuto || lastAuto.raw !== raw;
         const addIfNeeded = (callback) => {
           if (willAdd) {
-            const addReq = store.add({ raw, time: Date.now(), label });
+            const addReq = store.add(packCopy({ raw, time: Date.now(), label }));
             addReq.onsuccess = () => {
               const newKey = addReq.result;
               callback([...records, { key: newKey, raw, time: Date.now(), label }]);
@@ -102,7 +111,7 @@ export async function copies(raw, label = '') {
         });
       }
     };
-    tx.oncomplete = () => resolve(all.result.reverse());
+    tx.oncomplete = () => resolve(list.reverse());
     tx.onabort = () => reject(tx.error);
   });
 }
@@ -113,4 +122,32 @@ export async function sendFile(handle, expected, next) {
   const writer = await handle.createWritable({ mode: 'exclusive' });
   await writer.write(next);
   await writer.close();
+}
+
+// Stage the authenticated ledger first. The single IndexedDB transaction either
+// rewrites all checkpoints or none. Unlock can resume after an interruption.
+export async function finishMigration(expected, key, previous) {
+  const database = await open();
+  await new Promise((resolve, reject) => {
+    const tx = database.transaction('copies', 'readwrite');
+    const cursor = tx.objectStore('copies').openCursor();
+    cursor.onsuccess = () => {
+      try {
+        if (current() !== expected) throw Error('Ledger changed.');
+        const row = cursor.result;
+        if (!row) return;
+        row.update(migrateCopy(row.value, key, previous));
+        row.continue();
+      } catch {
+        tx.abort();
+      }
+    };
+    tx.oncomplete = resolve;
+    tx.onabort = () => reject(Error('Recovery history conversion failed.'));
+  });
+  if (current() !== expected) throw Error('Ledger changed.');
+  const record = JSON.parse(expected);
+  delete record.pending;
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
+  return record;
 }

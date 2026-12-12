@@ -1,0 +1,74 @@
+import { STORAGE_KEY } from './state.mjs';
+import { identity, sealLedger, readLedger, protect, reveal } from './lockbox.mjs';
+let session;
+export const encrypted = () => !!session;
+export function parseVault(value) {
+  if (!value) return null;
+  let result;
+  try {
+    result = JSON.parse(value);
+  } catch {
+    return null;
+  }
+  return result?.emberVault ? result : null;
+}
+export const current = () => localStorage.getItem(STORAGE_KEY);
+export function activate(record, key) {
+  forget();
+  session = { id: identity(record), key };
+}
+export function forget() {
+  session?.key.fill(0);
+  session = null;
+}
+export function sameSession(raw = current()) {
+  const record = parseVault(raw);
+  return session ? !!record && !record.pending && session.id === identity(record) : !record;
+}
+function check(raw) {
+  if (!sameSession(raw)) throw Error('Ledger lock changed. Reload before continuing.');
+}
+export const ledgerStore = {
+  getItem() {
+    const raw = current();
+    check(raw);
+    return session ? readLedger(session.key, parseVault(raw)) : raw;
+  },
+  setItem(name, text) {
+    if (name !== STORAGE_KEY) throw Error('Unknown ledger key.');
+    const raw = current();
+    check(raw);
+    if (!session) return localStorage.setItem(name, text);
+    const record = parseVault(raw);
+    record.data = sealLedger(session.key, text, record);
+    localStorage.setItem(name, JSON.stringify(record));
+  },
+};
+export function packCopy(record, key) {
+  if (!key) {
+    check(current());
+    key = session?.key;
+  }
+  return key ? { sealed: protect(key, JSON.stringify(record), 'copy') } : record;
+}
+export function unpackCopy(record) {
+  check(current());
+  if (!session) {
+    if (record.sealed) throw Error('Locked history.');
+    return record;
+  }
+  return JSON.parse(reveal(session.key, record.sealed, 'copy'));
+}
+export function migrateCopy(entry, key, previous) {
+  if (!entry.sealed) {
+    if (previous || typeof entry.raw !== 'string') throw Error('Unexpected recovery data.');
+    return packCopy(entry, key);
+  }
+  try {
+    reveal(key, entry.sealed, 'copy');
+    return entry;
+  } catch {
+    if (!previous) throw Error('Unable to read recovery history.');
+    return packCopy(JSON.parse(reveal(previous, entry.sealed, 'copy')), key);
+  }
+}

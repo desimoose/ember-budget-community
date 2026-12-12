@@ -1,3 +1,5 @@
+import { unlock, watchLock, lockControls, lock } from './lock-ui.mjs';
+import { sameSession } from './secure-store.mjs';
 import { demoState, monthToday } from './plan.mjs';
 import { demo, budgetStore } from './workspace.mjs';
 import { getProfile, calculate, validateBackup } from './core.mjs';
@@ -235,6 +237,7 @@ function animateBudget(screen, before) {
 }
 
 function render() {
+  if (!state) return;
   document.body.classList.remove('more-open');
   const active = document.activeElement;
   const focusKey =
@@ -285,6 +288,7 @@ function render() {
       detail: { state, seed, view, commit: commitState, render, getComputed },
     }),
   );
+  if (!demo) lockControls(view, persistenceBlocked);
 }
 function refreshReminders() {
   const panel = $('#bill-reminders');
@@ -717,6 +721,10 @@ async function start() {
     location.href,
   );
   try {
+    if (!demo) {
+      watchLock();
+      await unlock();
+    }
     const response = await fetch(demo ? './data/example.json' : './data/seed.json');
     if (!response.ok) throw new Error(`Seed data could not be loaded (${response.status}).`);
     seed = await response.json();
@@ -743,7 +751,11 @@ async function start() {
   }
 }
 window.addEventListener('storage', (event) => {
-  if (demo || (event.key !== STORAGE_KEY && event.key !== null)) return;
+  if (!state || demo || (event.key !== STORAGE_KEY && event.key !== null)) return;
+  if (!sameSession()) {
+    lock();
+    return;
+  }
   const loaded = loadState(budgetStore(), seed);
   state = loaded.state;
   persistenceBlocked = loaded.persistenceBlocked;

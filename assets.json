@@ -49,5 +49,11 @@
   "mobile.css",
   "everyday.css",
   "help/quick.png",
-  "help/recovery.png"
+  "help/recovery.png",
+  "lockbox.mjs",
+  "secure-store.mjs",
+  "lock-ui.mjs",
+  "lock.css",
+  "vendor/crypto.mjs",
+  "vendor/crypto-license.txt"
 ]

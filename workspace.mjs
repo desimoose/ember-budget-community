@@ -1,3 +1,4 @@
+import { ledgerStore } from './secure-store.mjs';
 export const demo = globalThis.location?.search?.split(/[?&]/).includes('demo=1') ?? false;
 let value = null;
 const sandbox = {
@@ -6,7 +7,7 @@ const sandbox = {
     value = v;
   },
 };
-export const budgetStore = () => (demo ? sandbox : globalThis.localStorage);
+export const budgetStore = () => (demo ? sandbox : ledgerStore);
 export function backupSent(label) {
   if (demo) return;
   try {
