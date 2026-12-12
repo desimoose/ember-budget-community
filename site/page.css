@@ -42,3 +42,9 @@
     scroll-behavior: auto;
   }
 }
+
+.subpage main p a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: #8e3308;
+}

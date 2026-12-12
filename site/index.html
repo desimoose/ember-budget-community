@@ -13,18 +13,12 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Ember Budget" />
     <meta property="og:title" content="Ember Budget | Spend it on purpose" />
-    <meta
-      property="og:description"
-      content="A private, open source budget that lives on your device."
-    />
+    <meta property="og:description" content="A free, open-source ledger you can host yourself." />
     <meta property="og:url" content="https://ember-budget.pages.dev/" />
     <meta property="og:image" content="https://ember-budget.pages.dev/paper.png" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Ember Budget | Spend it on purpose" />
-    <meta
-      name="twitter:description"
-      content="A private, open source budget that lives on your device."
-    />
+    <meta name="twitter:description" content="A free, open-source ledger you can host yourself." />
     <link rel="canonical" href="https://ember-budget.pages.dev/" />
     <link rel="icon" href="/app/icon-192.png" />
     <link rel="stylesheet" href="/site.css" />
@@ -45,7 +39,10 @@
       <section class="hero">
         <div class="copy">
           <h1><span>Spend it</span><span>on purpose.</span></h1>
-          <p>See what’s left after bills and savings. Free and open source.</p>
+          <p>
+            A private ledger for your money. Plan your month, track spending and keep the files
+            yourself.
+          </p>
           <a class="cta orange" href="/app/?demo=1">Try a sample month</a>
           <a class="source-link" href="#install">Or install Ember on your device</a>
         </div>
@@ -98,8 +95,8 @@
         <div>
           <h2>One month at a time.</h2>
           <p>
-            Record a purchase with the plus button. See what remains in your plan, then check the
-            bills coming up next.
+            Give your credit card a due day of 15 and choose a three-day reminder. On the 12th, it
+            appears on Overview. Mark it paid after you pay your bank.
           </p>
           <a class="cta" href="/app/">Start my budget</a>
         </div>
@@ -115,12 +112,13 @@
       <section id="privacy" class="private">
         <h2 class="reveal">Who sees your numbers?</h2>
         <p>
-          Your budget stays in this browser profile. Ember works offline and never asks for a bank
-          login. People who share this profile can see its data.
+          Your ledger lives in this browser. Anyone using the same profile can read it. Ember never
+          asks for your bank password or uploads your transactions.
         </p>
         <p>
-          Moving devices? Download a full backup in Settings, then restore it on the new one. Each
-          device keeps its own copy.
+          Use the free, open-source app here or <a href="#self-host">host it yourself</a>. Before
+          changing devices or addresses, save an encrypted copy in Settings.
+          <a href="/privacy/">See what’s stored</a>.
         </p>
       </section>
       <section id="install">
@@ -147,8 +145,9 @@
           <details>
             <summary>Windows &amp; Mac</summary>
             <p>
-              On Windows, run the installer and open Ember Budget from Start. Windows may show an
-              unknown publisher warning because the installer is unsigned.
+              If a Windows download is offered here, run the installer and open Ember Budget from
+              Start. Windows may show an unknown publisher warning because the installer is
+              unsigned.
             </p>
             <p>
               For the web app on either platform, in Chrome or Edge, look for the install icon in
@@ -161,6 +160,22 @@
               In Settings, choose Download JSON backup. Keep the file somewhere private. Restore
               from JSON replaces all budgets on the receiving device. Back up before clearing your
               browser data.
+            </p>
+          </details>
+          <details id="self-host">
+            <summary>Can I host just the ledger?</summary>
+            <p>
+              Yes. Download the
+              <a href="https://github.com/desimoose/ember-budget-community">Community source</a>.
+              With Node.js 24 installed, run <code>npm run build:ledger</code> in the project
+              folder. Serve only the new ledger folder at its own HTTPS address. No database or
+              Ember account is required.
+            </p>
+            <p>
+              Keep your address stable. Moving to another address opens a separate ledger.
+              <a href="https://github.com/desimoose/ember-budget-community#standalone-ledger"
+                >Read the hosting guide</a
+              >.
             </p>
           </details>
           <p class="request-feature">

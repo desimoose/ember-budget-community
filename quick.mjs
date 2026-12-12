@@ -1,3 +1,4 @@
+import { markCoveredBill } from './ledger.mjs';
 import { esc } from './format.mjs';
 import { parseMoney, getProfile } from './core.mjs';
 import { addTransfer, undoTransfer } from './accounting.mjs';
@@ -226,7 +227,7 @@ function submit(event) {
         )
       )
         return;
-      let addedPaid = false;
+
       if (!record.itemId) throw Error('Choose a category.');
       if (
         !ctx.commit((latest) => {
@@ -254,22 +255,7 @@ function submit(event) {
           )
             throw Error('Choose an account in this budget.');
           profile.transactions = [...(profile.transactions ?? []), record];
-          if (mode === 'bill') {
-            const item = group.items.find((i) => i.id === record.itemId);
-            const total =
-              (item.actual ?? 0) +
-              profile.transactions
-                .filter((t) => t.itemId === item.id && t.date.startsWith(month + '-'))
-                .reduce((n, t) => n + (t.refund ? -t.amount : t.amount), 0);
-            if (
-              item.planned != null &&
-              total >= item.planned &&
-              !(profile.paid ?? []).includes(item.id)
-            ) {
-              profile.paid = [...(profile.paid ?? []), item.id];
-              addedPaid = true;
-            }
-          }
+          if (mode === 'bill') markCoveredBill(profile, record.itemId);
         }, `Quick ${mode}`)
       )
         throw Error('Entry was not saved. Check the budget status and try again.');
@@ -278,7 +264,6 @@ function submit(event) {
         profileId,
         month,
         record: structuredClone(record),
-        addedPaid,
       };
     }
     saving = false;
@@ -308,20 +293,6 @@ function undo() {
           if (!current || JSON.stringify(current) !== JSON.stringify(target.record))
             throw Error('Entry changed. It was left untouched.');
           p.transactions = p.transactions.filter((t) => t.id !== target.record.id);
-          if (target.addedPaid) {
-            const item = p.groups
-              .flatMap((g) => g.items)
-              .find((i) => i.id === target.record.itemId);
-            const remaining =
-              (item?.actual ?? 0) +
-              p.transactions
-                .filter(
-                  (t) => t.itemId === target.record.itemId && t.date.startsWith(target.month + '-'),
-                )
-                .reduce((n, t) => n + (t.refund ? -t.amount : t.amount), 0);
-            if (item?.planned != null && remaining < item.planned)
-              p.paid = (p.paid ?? []).filter((id) => id !== item.id);
-          }
         } else {
           const current = (p.transfers ?? []).find((t) => t.id === target.record.id);
           if (!current || JSON.stringify(current) !== JSON.stringify(target.record))

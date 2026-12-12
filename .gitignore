@@ -18,3 +18,7 @@ ember-budget-unvalidated-backup.txt
 *.log
 Thumbs.db
 .DS_Store
+
+# Local ledger reports
+ember-budget-*.csv
+transactions*.csv

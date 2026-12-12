@@ -20,33 +20,66 @@
       <a href="/app/?demo=1" class="cta">Try the demo</a>
     </header>
     <main>
-      <h1>Privacy, by default.</h1>
+      <h1>Your ledger, your copy.</h1>
+      <p>Updated 12 December 2026 · Ember Budget Community</p>
       <p>
-        Ember stores budget information in the browser profile on the device where you use it. The
-        app does not require an account, bank connection, or Ember hosted budget service.
+        You keep control of your records. Ember requires no account and makes no claim to the data
+        you enter. The app runs in your browser. It has no budget server, bank connection,
+        advertising or built-in analytics.
       </p>
-      <h2>What Ember stores</h2>
+      <h2>What stays here</h2>
       <p>
-        Categories, planned amounts, transactions, and settings are saved locally so they are
-        available when you return. Anyone with access to the same device and browser profile may be
-        able to see that information.
+        Your browser stores budgets, transaction details, imported statement records, bill reminders
+        and preferences for this web address. Local records are unencrypted. The browser also caches
+        app files for offline use. Anyone with access to this browser profile can open your ledger.
+        Use a separate, locked device account on shared computers.
       </p>
-      <h2>Backups and devices</h2>
       <p>
-        Backups are files you choose to download and manage. Keep them somewhere private. To move to
-        another device, export a backup and restore it there. Each device keeps its own copy.
-        Changes do not sync automatically.
+        Ember keeps up to ten automatic recovery copies and ten named checkpoints locally. New
+        copies replace the oldest in each group. Restoring a backup can leave earlier records in
+        recovery history. Sample ledger changes disappear when you reload the demo.
       </p>
-      <h2>Network and analytics</h2>
+      <h2>What leaves your device</h2>
       <p>
-        The app is designed to work offline after it has loaded. The public website may receive
-        standard request information from its hosting provider when you visit. Ember does not send
-        your budget contents to the website.
+        When you open the public site or check for updates, Cloudflare serves the files and may
+        process your IP address, requested address and browser information. See
+        <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>. Other
+        hosts have their own practices. Ember does not upload your transactions or statements. Only
+        use a host you trust because it supplies the code that opens your ledger.
       </p>
-      <h2>Your choices</h2>
       <p>
-        You can export a backup, clear your browser storage, or remove the app from your device.
-        Clearing browser data without a backup can permanently remove your budget.
+        Request a feature opens GitHub. Anything you post there is public. Use fictional examples
+        and leave out account numbers, screenshots of real budgets and backup files.
+      </p>
+      <h2>Back up before you move</h2>
+      <p>
+        JSON contains your budgets in readable form. CSV is a readable monthly report. For a
+        protected backup, choose <b>Settings → Save encrypted copy</b>. Keep the passphrase
+        separately. Ember cannot reset it. Encryption covers the .ember file only. A folder that
+        syncs to the cloud can send exported files to its provider.
+      </p>
+      <p>
+        Check the file exists before leaving this device. Restoring replaces all budgets at the
+        destination. Devices do not merge changes. To remove the local ledger and recovery history,
+        clear site data for this address in your browser. Delete exported files and any synced
+        copies separately. Removing an app icon alone may leave data behind.
+      </p>
+      <h2>Use and licensing</h2>
+      <p>
+        Ember helps you keep records. It cannot verify your balance or pay your bills. Check amounts
+        and deadlines against your statements. In-app reminders appear only when you use Ember.
+      </p>
+      <p>
+        You can inspect, change and host the Community code under the
+        <a href="/LICENSE.txt">MIT license</a>. It comes without warranty. See the notices for
+        <a href="/inter-license.txt">Inter</a>,
+        <a href="/display-license.txt">Instrument Serif</a> and
+        <a href="/three-license.txt">Three.js</a>.
+      </p>
+      <p>
+        For a question about this page,
+        <a href="https://github.com/desimoose/ember-budget-community/issues">open a public issue</a>
+        with no personal information. For a privately hosted copy, contact the person who runs it.
       </p>
       <a class="back" href="/">← Back to Ember</a>
     </main>

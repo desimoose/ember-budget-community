@@ -21,6 +21,7 @@ for (const name of files) {
   await mkdir(dirname(target), { recursive: true });
   await copyFile(name, target);
 }
+await copyFile('site/community-license.txt', join(root, 'LICENSE.txt'));
 await copyFile('site/paper.png', join(root, 'paper.png'));
 await copyFile('site/app-preview.png', join(root, 'app-preview.png'));
 for (const file of ['index.html', 'site.css', 'site.js', 'page.css', '_headers'])
@@ -29,7 +30,7 @@ for (const page of ['privacy', 'roadmap', 'releases']) {
   await mkdir(join(root, page), { recursive: true });
   let html = await readFile(`site/${page}/index.html`, 'utf8');
   if (!process.env.EMBER_WINDOWS_SHA256)
-    html = html.replace(/\s*<a[^>]+href="\/EmberBudgetSetup\.exe"[^>]*>[^<]*<\/a>/g, '');
+    html = html.replace(/\s*(?:·\s*)?<a[^>]+href="\/EmberBudgetSetup\.exe"[^>]*>[^<]*<\/a>/g, '');
   await writeFile(join(root, page, 'index.html'), html);
 }
 if (!process.env.EMBER_WINDOWS_SHA256) {

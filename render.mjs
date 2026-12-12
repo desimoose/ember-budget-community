@@ -354,7 +354,8 @@ export function screen({
     const rateTag = readonly
       ? `<span class="tag formula-tag">${(item.rate * 100).toLocaleString()}% of income</span>`
       : '';
-    const dayTag = item.dueDay == null ? '' : `<span class="tag">${dueLabel(item.dueDay)}</span>`;
+    const effectiveDay = billDay(state, item);
+    const dayTag = effectiveDay == null ? '' : `<span class="tag">${dueLabel(effectiveDay)}</span>`;
     const plan = item.planned == null ? null : item.planned;
     const actual = item.actual;
     const variance = isIncome
@@ -512,7 +513,10 @@ export function screen({
     return /* HTML */ `<div class="page-heading compact-heading">
         <div>
           <h1>Upcoming bills</h1>
-          <p class="heading-copy">Set reminders for credit cards, utilities and subscriptions.</p>
+          <p class="heading-copy">
+            Set a due date and mark each bill as paid. Add reminders for credit cards, utilities and
+            subscriptions.
+          </p>
         </div>
         <button class="button primary" id="add-category">+ Add bill</button
         ><button class="button secondary" data-view="budget">Edit amounts</button>

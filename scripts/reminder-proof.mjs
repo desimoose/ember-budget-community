@@ -85,6 +85,29 @@ try {
   assert.equal(await alert.count(), 0);
   await go('bills');
   await row.locator('[data-paid]').click();
+  const itemId = await row.locator('[data-paid]').getAttribute('data-paid');
+  await go('budget');
+  const planned = page.locator('#planned-' + itemId);
+  await planned.fill('50');
+  await planned.blur();
+  await go('bills');
+  await row.locator('summary').click();
+  await row.locator('[name=amount]').fill('50');
+  await row.locator('[data-payment] button').click();
+  assert.equal(await row.locator('[data-paid]').getAttribute('aria-pressed'), 'true');
+  await go('transactions');
+  await page.locator('[data-remove]').first().click();
+  await go('overview');
+  await alert.waitFor();
+  await go('transactions');
+  await page.locator('#undo-activity').click();
+  await go('overview');
+  assert.equal(await alert.count(), 0);
+  await go('bills');
+  await row.locator('[data-paid]').click();
+  await go('overview');
+  await alert.waitFor();
+  await alert.click();
   await row.locator('[data-edit-schedule]').click();
   const lead = page.locator('#schedule [name=reminderDays]');
   assert.equal(await lead.inputValue(), '3');
@@ -92,6 +115,32 @@ try {
   await page.locator('#schedule button').click();
   await go('overview');
   assert.equal(await alert.count(), 0);
+  await go('settings');
+  await page.locator('#checkpoint-label').fill('Before move');
+  await page.locator('#checkpoint').click();
+  await page
+    .locator('#history option')
+    .filter({ hasText: 'Before move' })
+    .first()
+    .waitFor({ state: 'attached' });
+  await page.evaluate(() => {
+    window.showSaveFilePicker = undefined;
+    window.showOpenFilePicker = undefined;
+  });
+  const secret = page.locator('#secret');
+  await secret.fill('private-fictional-test');
+  const download = page.waitForEvent('download');
+  await page.locator('#send').click();
+  const file = await (await download).path();
+  await page.locator('#transfer').filter({ hasText: 'download requested' }).waitFor();
+  await secret.fill('wrong-example-password');
+  await page.locator('#encrypted').setInputFiles(file);
+  await page.locator('#transfer').filter({ hasText: 'Check your passphrase' }).waitFor();
+  assert.equal(await page.locator('#encrypted').inputValue(), '');
+  await secret.fill('private-fictional-test');
+  await page.locator('#encrypted').setInputFiles(file);
+  await page.locator('#bill-reminders').waitFor({ state: 'attached' });
+  console.log('PASS payment removal, undo, immediate checkpoint, encrypted backup and retry');
   assert.deepEqual(errors, []);
   console.log('PASS', device || 'desktop', 'add, reload, reminder, payment, undo and disable');
 } finally {

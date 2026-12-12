@@ -192,6 +192,15 @@ export function validateExtras(input, monthsData, fail) {
         fail('invalid payment status.');
       p.paid = [...original.paid];
     }
+    if (original.autoPaid !== undefined) {
+      if (
+        !Array.isArray(original.autoPaid) ||
+        new Set(original.autoPaid).size !== original.autoPaid.length ||
+        original.autoPaid.some((id) => !p.paid?.includes(id))
+      )
+        fail('invalid automatic payment status.');
+      p.autoPaid = [...original.autoPaid];
+    }
     if (original.closed !== undefined) {
       if (
         !original.closed ||
@@ -289,4 +298,33 @@ export function billReminders(state, now = new Date()) {
     }
   }
   return reminders.sort((a, b) => a.days - b.days || a.item.name.localeCompare(b.item.name));
+}
+
+// Track only marks made by the payment flow. Older backups and manual marks
+// have no provenance, so a transaction edit must leave those marks alone.
+export function markCoveredBill(p, id) {
+  const item = rows(p).find((i) => i.id === id);
+  if (!item || p.paid?.includes(id) || !covered(p, item)) return;
+  (p.paid ??= []).push(id);
+  (p.autoPaid ??= []).push(id);
+}
+function covered(p, item) {
+  if (!(item.planned > 0)) return false;
+  const total = (p.transactions ?? []).reduce(
+    (sum, t) => (t.itemId === item.id ? sum + (t.refund ? -t.amount : t.amount) : sum),
+    item.actual ?? 0,
+  );
+  return total >= item.planned;
+}
+export function reconcileAutoPaid(state) {
+  for (const p of Object.values(state.months)) {
+    if (!p.autoPaid?.length || p.closed) continue;
+    const lines = new Map(rows(p).map((i) => [i.id, i]));
+    const automatic = new Set(p.autoPaid);
+    p.autoPaid = p.autoPaid.filter(
+      (id) => p.paid?.includes(id) && lines.has(id) && covered(p, lines.get(id)),
+    );
+    p.paid = (p.paid ?? []).filter((id) => !automatic.has(id) || p.autoPaid.includes(id));
+    if (!p.autoPaid.length) delete p.autoPaid;
+  }
 }

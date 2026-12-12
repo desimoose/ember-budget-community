@@ -12,7 +12,21 @@ With Node.js 24 installed, run `npm start` and open [Ember](http://127.0.0.1:417
 
 Budgets live in the browser profile for the address you opened. In Settings choose **Download JSON backup** and store the file privately. **Restore from JSON** replaces the collection on the receiving device. Use the encrypted file export if you need a passphrase. Always export before clearing browser data or changing hosts.
 
-## Develop and self-host
+## Standalone ledger
+
+Use this option when you want to run just the app under your own control. Ember needs no database, API key, cloud account, analytics service or marketing site. The host delivers app files. Your records stay in the browser profile for that address. Hosting the files yourself does not synchronize devices or encrypt local browser storage.
+
+1. Start from a clean Community source checkout. Install Node.js 24. For one computer, run `npm start` and open http://127.0.0.1:4173/. This address is local to that computer. Use the same port next time.
+2. For an independent static deployment, run `npm run build:ledger`. This command uses only built-in Node modules. It prints a fresh folder under `output/ledger-…`. Inspect it before publishing. It includes blank categories, a fictional sample month, Help images and license notices. Never serve your repository, Downloads, backups or a private workbook build.
+3. Serve only that folder at the root of a dedicated HTTPS address you control. Serve .mjs as JavaScript and .webmanifest as application/manifest+json. Apply the included `_headers` rules in your server configuration if your host does not read them. Keep the worker URL uncached. Keep other apps, scripts and analytics off this address. Restrict access at your host if the app itself should be private.
+4. Open the address, try the fictional month, and check Settings for offline readiness. Disconnect and reload before depending on offline access. On a phone, install first and open the new icon. Enter real records only in the regular ledger.
+5. Before an upgrade or move, export an encrypted copy and keep its passphrase separately. Try loading it in a fresh browser profile you control and compare your balances. Restore replaces all budgets there. Keep the original until verified. For upgrades, replace the served files together at the same address. Keep the previous app files separately. An older release may not read newer backup fields.
+
+### Ownership and privacy
+
+The MIT license applies to the Community software. Preserve it and the bundled font notices when redistributing. Your records are separate. Anyone using your unlocked browser profile can read local records and recovery history. A host can change the code delivered to your browser. Review updates and control who can write to the host. If you publish for others, document your own logs, retention, operators and contact details. The public website's Cloudflare notice describes that site only.
+
+## Develop and host the full website
 
 Run `npm ci`, then `npm test`. For the browser journey, install Chromium with `npx playwright install chromium` and run `npm run test:browser` with the CI environment variable set to true. On Windows the default test uses Microsoft Edge.
 

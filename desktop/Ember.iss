@@ -20,6 +20,8 @@ SolidCompression=yes
 Name: "desktopicon"; Description: "Create a desktop shortcut"
 
 [Files]
+Source: "..\site\community-license.txt"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\inter-license.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\output\EmberBudget.exe"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]

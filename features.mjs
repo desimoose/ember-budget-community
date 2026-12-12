@@ -145,8 +145,8 @@ export function year(s) {
     `<section class="panel records year"><table><thead><tr><th>Month</th><th>Income</th><th>Spending</th><th>Savings</th><th>Left</th></tr></thead><tbody>${[...data, totals].map((r) => `<tr><th>${r.month ? short(r.month) : 'Total'}</th>${[...fields.map((k) => r[k]), r.income == null ? null : r.income - (r.spending ?? 0) - (r.savings ?? 0)].map((v) => `<td>${format(v, s.currency)}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`
   );
 }
-export const recovery = `<article class="panel setting-card"><h2>Automatic backups</h2><p>The last ten distinct saves before a change stay in this browser. Clearing site data removes these copies too.</p><div id="copies" aria-live="polite">Checking backups…</div><div class="checkpoint-row"><label>Checkpoint label<input id="checkpoint-label" maxlength="80" placeholder="Optional"></label><button class="button secondary" id="checkpoint">Save named checkpoint</button></div></article>
-<article class="panel setting-card"><h2>Sync by encrypted file</h2><p>Save to a shared folder, wait for it to sync, then open the file on the other device. Work on one device at a time. Loading replaces all budgets. Keep the passphrase safe. It cannot be recovered.</p><label>Passphrase (12+ characters)<input id="secret" type="password" autocomplete="off"></label><div class="setting-actions"><button class="button primary" id="send">Save encrypted copy</button><button class="button secondary" id="receive">Load encrypted copy</button><input hidden type="file" id="encrypted" accept=".ember"><button class="button secondary" id="update-file" hidden>Update shared file</button></div><p id="transfer" role="status"></p></article>
+export const recovery = `<article class="panel setting-card"><h2>Automatic backups</h2><p>This browser keeps up to 10 automatic saves and 10 named checkpoints, including copies made before restoring. The oldest in each group drops off first. Clearing site data removes both groups.</p><div id="copies" aria-live="polite">Checking backups…</div><div class="checkpoint-row"><label>Checkpoint label<input id="checkpoint-label" maxlength="80" placeholder="Optional"></label><button class="button secondary" id="checkpoint">Save named checkpoint</button></div></article>
+<article class="panel setting-card"><h2>Move an encrypted copy</h2><p>Save a .ember file to a private folder or USB drive. Check that it exists before switching devices. The file is encrypted, but this browser’s ledger remains readable. Loading replaces all budgets. Keep your passphrase separately. Ember cannot reset it.</p><label>Passphrase (12+ characters)<input id="secret" type="password" autocomplete="off"></label><div class="setting-actions"><button class="button primary" id="send">Save encrypted copy</button><button class="button secondary" id="receive">Load encrypted copy</button><input hidden type="file" id="encrypted" accept=".ember"><button class="button secondary" id="update-file" hidden>Update shared file</button></div><p id="transfer" role="status"></p></article>
 <article class="panel setting-card"><h2>Install Ember</h2><p id="offline">Checking offline support…</p><button class="button secondary" hidden id="install">Install app</button><p>In Edge or Chrome, use the browser’s Install app menu. On iPhone, use Safari’s Share menu and Add to Home Screen. On Android, open Chrome’s menu and choose Add to Home screen, then Install. Use Settings to download a full backup before switching devices.</p></article>`;
 
 let prompt,
@@ -311,32 +311,38 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
       }
     }
   };
-  copies()
-    .then((list) => {
-      area.innerHTML = list.length
-        ? '<label>Previous save<select id="history">' +
-          list
-            .map(
-              (c, i) =>
-                `<option value="${i}">${new Date(c.time).toLocaleString()}${c.label ? ' · ' + esc(c.label) : ''} · ${i + 1}</option>`,
-            )
-            .join('') +
-          '</select></label><button class="button secondary" id="recover">Restore previous save</button>'
-        : 'Your first change will create a recovery copy.';
-      if (list.length)
-        area.querySelector('button').onclick = task(() =>
-          restore(list[area.querySelector('select').value].raw),
-        );
-      $('#checkpoint').onclick = task(async () => {
-        const raw = budgetStore().getItem(STORAGE_KEY);
-        if (!raw) throw Error('No data to checkpoint.');
-        const label = $('#checkpoint-label').value.trim() || 'Manual checkpoint';
-        await copies(raw, label);
-        notice.textContent = label ? `Checkpoint "${label}" saved.` : 'Checkpoint saved.';
-        status(notice.textContent, false);
-      });
-    })
-    .catch(() => (area.textContent = 'Automatic backups unavailable. Download a JSON copy.'));
+  const refreshHistory = async () => {
+    const list = await copies();
+    if (!area.isConnected) return;
+    area.innerHTML = list.length
+      ? '<label>Previous save<select id="history">' +
+        list
+          .map(
+            (c, i) =>
+              `<option value="${i}">${new Date(c.time).toLocaleString()}${c.label ? ' · ' + esc(c.label) : ''} · ${i + 1}</option>`,
+          )
+          .join('') +
+        '</select></label><button class="button secondary" id="recover">Restore previous save</button>'
+      : 'Your first change will create a recovery copy.';
+    if (list.length)
+      area.querySelector('button').onclick = task(() =>
+        restore(list[area.querySelector('select').value].raw),
+      );
+    $('#checkpoint').onclick = task(async () => {
+      const raw = budgetStore().getItem(STORAGE_KEY);
+      if (!raw) throw Error('No data to checkpoint.');
+      const label = $('#checkpoint-label').value.trim() || 'Manual checkpoint';
+      await copies(raw, label);
+      await refreshHistory();
+      if (!area.isConnected) return;
+      $('#checkpoint-label').value = '';
+      notice.textContent = label ? `Checkpoint "${label}" saved.` : 'Checkpoint saved.';
+      status(notice.textContent, false);
+    });
+  };
+  refreshHistory().catch(
+    () => (area.textContent = 'Automatic backups unavailable. Download a JSON copy.'),
+  );
   const fileOptions = {
     types: [
       { description: 'Encrypted Ember budget', accept: { 'application/octet-stream': ['.ember'] } },
@@ -376,7 +382,9 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       }
       backupSent(dest ? 'Encrypted file written' : 'Encrypted download requested');
-      notice.textContent = 'Encrypted copy saved. Wait for your folder to finish syncing.';
+      notice.textContent = dest
+        ? 'Encrypted file written. Check your chosen folder.'
+        : 'Encrypted download requested. Check Downloads for the .ember file.';
     } finally {
       transferring = false;
     }
@@ -398,5 +406,10 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
     const [source] = await window.showOpenFilePicker(fileOptions);
     await load(await source.getFile(), source);
   });
-  $('#encrypted').onchange = task(() => load($('#encrypted').files[0]));
+  $('#encrypted').onchange = task(async () => {
+    const input = $('#encrypted');
+    const file = input.files[0];
+    input.value = '';
+    if (file) await load(file);
+  });
 }

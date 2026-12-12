@@ -160,11 +160,22 @@ paper().catch(() => {
 });
 
 const platforms = [...document.querySelectorAll('#install details')];
-const platformIndex = /Android/i.test(navigator.userAgent) ? 1 :
- /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints>1) ? 0 : 2;
+const platformIndex = /Android/i.test(navigator.userAgent)
+  ? 1
+  : /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+    ? 0
+    : 2;
 if (platforms[platformIndex]) {
- platforms.forEach((item,i)=>item.open=i===platformIndex);
- platforms[0].parentNode.prepend(platforms[platformIndex]);
- const windowsLink = document.querySelector('.windows');
- if(windowsLink && platformIndex!==2) platforms[2].append(windowsLink);
+  platforms.forEach((item, i) => (item.open = i === platformIndex));
+  platforms[0].parentNode.prepend(platforms[platformIndex]);
+  const windowsLink = document.querySelector('.windows');
+  if (windowsLink && platformIndex !== 2) platforms[2].append(windowsLink);
 }
+
+function showHostingGuide() {
+  const guide = document.getElementById('self-host');
+  if (guide && location.hash === '#self-host') guide.open = true;
+}
+window.addEventListener('hashchange', showHostingGuide);
+showHostingGuide();

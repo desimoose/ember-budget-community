@@ -109,7 +109,7 @@ $20 under plan, so it shows +$20. For income, a positive variance means you earn
 planned.</p>
 <p>In <b>Bills</b>, choose <b>+ Add bill</b>. For example, name it Visa, choose Debt, set day 15 and select 3 days before. Enter its planned amount in Budget. For an existing line, use Set reminder or Manage recurring bills. Choose the months due and save. A due day of 31 moves to the last day of shorter months.</p>
 <p>From the 12th, Overview shows Visa until you mark it paid. Tap the reminder to open that month's bill. Mark paid only clears the reminder without changing Actual. Undo restores it. Choose Off in Manage recurring bills to stop alerts without removing the deadline.</p>
-<p>Reminders run inside Ember for open months in this budget containing the category. Copy your plan to carry custom bills forward. No background notifications are sent. Include your schedules in a full JSON backup.</p>
+<p>Reminders run inside Ember for open months in this budget containing the category. Copy your plan to carry custom bills forward. No background notifications are sent. A full backup includes your schedules. Payments recorded through Bills or quick bill entry mark the bill paid when they cover its plan. If you remove that payment or record a refund, check Overview again. Manual paid marks stay until you undo them.</p>
 <h3>Close the
 month</h3>
 <p>Fill Actual using the table. Enter the four set-asides individually as 50, 500, 1500 and 750 if you
@@ -131,7 +131,7 @@ forward.</p></section>
 <section id="backup"><h2>Save a copy you can
 restore</h2>
 <p>Ember saves in this browser on this device. Clearing site data, closing a private session or using a
-different browser or address can make your budget unavailable. Local data, JSON and CSV are unencrypted. The optional .ember file is encrypted.</p>
+different browser or address can make your budget unavailable. Local data, JSON and CSV are unencrypted. The optional .ember file is encrypted. Use a locked browser profile on a shared computer.</p><p><b>Try a recovery drill.</b> Save an encrypted copy. In a fresh browser profile, open the same trusted Ember address and load the file in Settings. Check a familiar balance and your next bill before relying on the copy. Keep the original profile until you finish.</p>
 ${photo(
   'backup',
   'Settings with currency, JSON backup, CSV export and restore controls',

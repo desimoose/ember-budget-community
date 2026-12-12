@@ -1,7 +1,7 @@
 import { esc, money } from './format.mjs';
 import { parseMoney } from './core.mjs';
 
-import { signed } from './ledger.mjs';
+import { signed, markCoveredBill } from './ledger.mjs';
 let undoActivity;
 export function transactions(s, p) {
   const month = s.selectedMonth;
@@ -126,23 +126,6 @@ export function billActions(s, p, i) {
 
 export function bindBills({ s, p, change, status }) {
   const month = s.selectedMonth;
-  const calcActual = (profile, itemId, monthStr) => {
-    const item = profile.groups.flatMap((g) => g.items).find((i) => i.id === itemId);
-    if (!item) return 0;
-    const manual = item.actual ?? 0;
-    const linkedNet = (profile.transactions ?? [])
-      .filter((t) => t.itemId === itemId && t.date && t.date.slice(0, 7) === monthStr)
-      .reduce((sum, t) => sum + (t.refund ? -t.amount : t.amount), 0);
-    return manual + linkedNet;
-  };
-  const updatePaid = (profile, itemId, monthStr) => {
-    const item = profile.groups.flatMap((g) => g.items).find((i) => i.id === itemId);
-    if (!item || item.planned == null) return;
-    const total = calcActual(profile, itemId, monthStr);
-    if (total >= item.planned && !(profile.paid ?? []).includes(itemId)) {
-      profile.paid = [...(profile.paid ?? []), itemId];
-    }
-  };
   document.querySelectorAll('form[data-payment]').forEach((form) => {
     form.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -176,7 +159,7 @@ export function bindBills({ s, p, change, status }) {
         )
           return;
         pr.transactions = [...(pr.transactions ?? []), newTxn];
-        updatePaid(pr, itemId, month);
+        markCoveredBill(pr, itemId);
       });
       form.reset();
     });
@@ -192,9 +175,8 @@ export function bindBills({ s, p, change, status }) {
       change((st, pr) => {
         const txn = (pr.transactions ?? []).find((t) => t.id === txnId);
         if (txn) {
-          if (pr.paid) pr.paid = pr.paid.filter((id) => id !== txn.itemId);
           txn.itemId = itemId;
-          updatePaid(pr, itemId, month);
+          markCoveredBill(pr, itemId);
         }
       });
     });
@@ -457,6 +439,7 @@ export function bindActivity({ s, p, change, render, status }) {
     if (success) {
       undoActivity = {
         previous: previousTransactions,
+        autoPaid: [...(p.autoPaid ?? [])],
         profile: s.selectedProfile,
         month: s.selectedMonth,
         after: newTransactions,
@@ -490,6 +473,7 @@ export function bindActivity({ s, p, change, render, status }) {
       if (success) {
         undoActivity = {
           previous: previousTransactions,
+          autoPaid: [...(p.autoPaid ?? [])],
           profile: s.selectedProfile,
           month: s.selectedMonth,
           after: (p.transactions || []).filter((t) => t.id !== id),
@@ -513,6 +497,7 @@ export function bindActivity({ s, p, change, render, status }) {
           if (JSON.stringify(pr.transactions ?? []) !== JSON.stringify(undoActivity.after))
             throw Error('Transactions changed. Cannot undo.');
           pr.transactions = undoActivity.previous;
+          for (const id of undoActivity.autoPaid) markCoveredBill(pr, id);
           return true;
         });
         undoActivity = null;

@@ -4,7 +4,7 @@ import { getProfile, calculate, validateBackup } from './core.mjs';
 import { amountInputCents, inputValue, esc } from './format.mjs';
 import { STORAGE_KEY, loadState, readFreshState, setProfileName } from './state.mjs';
 import { assertClosedUnchanged, financialChange, restorePreview } from './close.mjs';
-import { signed } from './ledger.mjs';
+import { signed, reconcileAutoPaid } from './ledger.mjs';
 
 import { bindFeatures, reminderSelect, reminderPanel } from './features.mjs';
 import { copies } from './vault.mjs';
@@ -35,6 +35,7 @@ function commitState(change, checkpointLabel = '') {
 
     const prior = structuredClone(latest);
     change(latest);
+    reconcileAutoPaid(latest);
     validateBackup(latest);
     const isFinancialChange = financialChange(prior, latest);
     assertClosedUnchanged(prior, latest, view === 'close');
@@ -736,8 +737,9 @@ async function start() {
       <span class="ember-mark" aria-hidden="true"></span>
       <h1>Budget unavailable</h1>
       <p>${esc("Couldn't open your budget. Your saved data hasn't been changed.")}</p>
-      <button class="button secondary" onclick="location.reload()">Try again</button>
+      <button class="button secondary" id="retry-load">Try again</button>
     </div>`;
+    $('#retry-load').onclick = () => location.reload();
   }
 }
 window.addEventListener('storage', (event) => {

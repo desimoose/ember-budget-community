@@ -1,3 +1,4 @@
+import { scheduledDay } from './ledger.mjs';
 import { budgetStore, backupSent } from './workspace.mjs';
 import { calculate } from './core.mjs';
 import { backupPayload, loadState } from './state.mjs';
@@ -27,16 +28,18 @@ export function exportCSV(state, profile) {
     ['Section', 'Category', 'Source', 'Due day', 'Planned', 'Actual', 'Variance'],
   ];
   for (const g of calculate(profile).groups)
-    for (const i of g.items)
+    for (const i of g.items) {
+      const rule = state.schedules?.find((r) => r.profile === profile.id && r.itemId === i.id);
       rows.push([
         g.name,
         i.name,
         i.source,
-        i.dueDay,
+        scheduledDay(state.selectedMonth, rule?.day ?? i.dueDay, rule?.active),
         i.planned == null ? '' : i.planned / 100,
         i.actual == null ? '' : i.actual / 100,
         i.variance == null ? '' : i.variance / 100,
       ]);
+    }
   download(
     `ember-budget-${state.selectedMonth}-${state.selectedProfile}.csv`,
     rows.map((row) => row.map(csvCell).join(',')).join('\r\n'),

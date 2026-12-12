@@ -46,6 +46,9 @@ const server = createServer(async (req, res) => {
       'content-length': body.length,
       'x-content-type-options': 'nosniff',
       'cache-control': 'no-store',
+      'referrer-policy': 'no-referrer',
+      'content-security-policy':
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
     });
     res.end(req.method === 'HEAD' ? undefined : body);
   } catch {

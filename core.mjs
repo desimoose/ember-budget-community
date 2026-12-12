@@ -198,6 +198,7 @@ function cleanProfile(profile, fail) {
   const optionalKeys = [
     'transactions',
     'paid',
+    'autoPaid',
     'closed',
     'transfers',
     'statementRows',
