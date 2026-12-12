@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Ember Budget — Spend it on purpose.</title>
+    <meta
+      name="description"
+      content="Plan a month, track what changed and check your accounts. Ember is a free, private budget you can keep on your device."
+    />
+    <meta name="theme-color" content="#f8f7f3" />
+    <link rel="icon" href="/app/icon-192.png" />
+    <link rel="stylesheet" href="/site.css" />
+    <link rel="preload" href="/display.woff2" as="font" type="font/woff2" crossorigin />
+    <script type="module" src="/site.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/" class="word"><i></i>Ember</a>
+      <nav>
+        <a href="#month">How it works</a><a href="#privacy">Privacy</a
+        ><a href="#install">Install</a>
+      </nav>
+      <a href="/app/" class="cta">Open Ember <span>↗</span></a>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="copy">
+          <h1>
+            <span>Spend it</span><span>on <em>purpose.</em></span>
+          </h1>
+          <p>Make a plan for payday. See what’s left after real life happens.</p>
+          <a class="cta orange" href="/app/">Start my budget <span>↗</span></a>
+        </div>
+        <div id="art" aria-hidden="true"><canvas></canvas></div>
+        <div class="foot">
+          <a href="#month"><b>↓</b> See how it works</a
+          ><button id="motion" aria-label="Pause motion">Ⅱ</button>
+        </div>
+      </section>
+      <section class="example" id="month">
+        <div class="intro reveal">
+          <div class="tag">A month with Ember</div>
+          <h2>You had a plan.<br /><em>Then came Tuesday.</em></h2>
+          <p>
+            Groceries went over. The train cost less. See where that leaves you before you get to
+            the checkout.
+          </p>
+        </div>
+        <div class="demo reveal">
+          <div class="top"><strong>January</strong><span>Example budget</span></div>
+          <div class="balance"><small>Left to spend</small><output id="left">$285</output></div>
+          <div class="bars"><i></i><i></i><i></i></div>
+          <div class="line"><span>Take-home pay</span><b>$3,000</b></div>
+          <div class="line"><span>Rent &amp; bills</span><b>−$1,800</b></div>
+          <div class="line"><span>Savings</span><b>−$500</b></div>
+          <div class="line"><span>Transit</span><b>−$100</b></div>
+          <label class="line" for="food"><span>Groceries</span><b id="amount">−$315</b></label>
+          <input id="food" type="range" min="100" max="800" step="5" value="315" /><small
+            >Drag to change the grocery bill</small
+          >
+        </div>
+      </section>
+      <section class="ledger">
+        <div class="reveal">
+          <div class="tag">Statement review</div>
+          <h2>One transfer.<br /><em>Zero spending.</em></h2>
+          <p>
+            Move $300 into savings and Ember follows both sides. Import your statements, match the
+            entries and see every dollar accounted for.
+          </p>
+        </div>
+        <div class="transfer reveal">
+          <div><span>Chequing</span><strong id="cheque">$950</strong></div>
+          <div class="track"><i>$300</i></div>
+          <div><span>Savings</span><strong id="saving">$150</strong></div>
+          <button id="move">Move $300 <span>→</span></button>
+        </div>
+      </section>
+      <section id="privacy" class="private">
+        <div class="tag">Private by design</div>
+        <h2 class="reveal">Your budget<br />stays <em>with you.</em></h2>
+        <p>
+          Ember saves your numbers on this device. You can use it offline, skip the sign-up and keep
+          your bank login to yourself.
+        </p>
+        <p>
+          Moving devices? Download a full backup in Settings, then restore it on the new one. Each
+          device keeps its own copy.
+        </p>
+      </section>
+      <section id="install">
+        <div class="reveal">
+          <div class="tag">Get Ember</div>
+          <h2>Start with<br /><em>this month.</em></h2>
+          <a class="cta orange" href="/app/">Open Ember <span>↗</span></a>
+        </div>
+        <div class="faq">
+          <details open>
+            <summary>iPhone</summary>
+            <p>
+              Open Ember in Safari. Tap Share, then Add to Home Screen. Turn on Open as Web App if
+              shown, then tap Add. Open the new icon before entering your budget.
+            </p>
+          </details>
+          <details>
+            <summary>Android</summary>
+            <p>
+              Open Ember in Chrome. Tap the three dots, choose Add to Home screen, then Install.
+              Launch Ember from its icon.
+            </p>
+          </details>
+          <details>
+            <summary>Windows &amp; Mac</summary>
+            <p>
+              Open Ember in your browser. In Chrome or Edge, look for the install icon in the
+              address bar to give it a window of its own.
+            </p>
+          </details>
+          <details>
+            <summary>How do I back up?</summary>
+            <p>
+              In Settings, choose Download JSON backup. Keep the file somewhere private. Restore
+              from JSON replaces all budgets on the receiving device. Back up before clearing your
+              browser data.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a href="/" class="word"><i></i>Ember</a><a href="https://github.com/desimoose/ember-budget-community">Source code ↗</a><a href="/app/#help">User guide ↗</a
+      ><a href="#">Back to top ↑</a>
+    </footer>
+  </body>
+</html>

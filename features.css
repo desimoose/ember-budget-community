@@ -1,0 +1,172 @@
+#app [hidden] {
+  display: none;
+}
+.flow,
+.records,
+.roll {
+  padding: 24px;
+  margin: 0 0 24px;
+  min-width: 0;
+}
+.flow,
+.records article {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.flow label,
+.flow p,
+.track {
+  flex: 1 1 165px;
+  min-width: 0;
+}
+.flow label,
+.records small {
+  display: block;
+  font-size: 13px;
+  color: #60646c;
+}
+.flow input,
+.flow select,
+#secret,
+#history {
+  display: block;
+  margin-top: 6px;
+  border: 1px solid #b9bbc6;
+  background: #fff;
+  color: #15191e;
+  border-radius: 10px;
+  padding: 10px 12px;
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+}
+.flow fieldset {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  border: 0;
+  padding: 0;
+}
+.flow fieldset input {
+  display: inline;
+  width: auto;
+  min-height: auto;
+  margin-right: 5px;
+  accent-color: #ff5900;
+}
+.flow legend {
+  margin-bottom: 8px;
+}
+.roll summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.roll .flow {
+  margin: 16px 0 0;
+  padding: 0;
+}
+.roll p,
+.records p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #60646c;
+}
+.records article {
+  border-top: 1px solid #e1e2e7;
+  padding: 18px 0;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+.records article div {
+  flex: 1;
+  min-width: 115px;
+}
+.records h2 {
+  margin: 0 0 16px;
+}
+.records progress {
+  display: block;
+  width: 100%;
+  accent-color: #ff5900;
+  height: 12px;
+  margin-top: 8px;
+}
+.year {
+  overflow: auto;
+}
+.year table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.year th,
+.year td {
+  text-align: right;
+  padding: 14px 8px;
+  border-bottom: 1px solid #eee;
+  white-space: nowrap;
+}
+.year th:first-child {
+  text-align: left;
+}
+.year tr:last-child {
+  background: #f3f3f7;
+  font-weight: 600;
+}
+.pay {
+  background: none;
+  border: 0;
+  padding: 6px 0;
+  text-decoration: underline;
+  color: #60646c;
+  cursor: pointer;
+  text-align: left;
+}
+.pay[aria-pressed='true'] {
+  color: #15191e;
+  font-weight: 600;
+}
+#copies button,
+#transfer {
+  margin-top: 14px;
+}
+#app .setting-actions {
+  flex-wrap: wrap;
+}
+@media (max-width: 650px) {
+  #app .sidebar nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #app .sidebar nav .nav-item {
+    font-size: clamp(10px, 2.85vw, 12px);
+    padding: 0;
+    white-space: nowrap;
+  }
+  .flow,
+  .records,
+  .roll {
+    padding: 16px;
+  }
+  .flow > * {
+    flex-basis: 100%;
+  }
+  .records article {
+    gap: 10px;
+  }
+  .records article span {
+    width: 100%;
+  }
+  .year {
+    padding: 6px;
+  }
+  .year th,
+  .year td {
+    font-size: 12px;
+    padding: 12px 6px;
+  }
+}

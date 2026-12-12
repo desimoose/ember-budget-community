@@ -1,0 +1,525 @@
+import { esc, money } from './format.mjs';
+import { parseMoney } from './core.mjs';
+
+import { signed } from './ledger.mjs';
+let undoActivity;
+export function transactions(s, p) {
+  const month = s.selectedMonth;
+  const [year, mon] = month.split('-').map(Number);
+  const daysInMonth = new Date(year, mon, 0).getDate();
+  const minDate = `${month}-01`;
+  const maxDate = `${month}-${String(daysInMonth).padStart(2, '0')}`;
+  const accounts = (s.accounts ?? []).filter((a) => a.profile === p.id);
+  const accountsHtml = accounts.length
+    ? `<label for="account-select">Account</label>
+       <select name="accountId" id="account-select" form="purchase">
+         <option value="">No account</option>
+         ${accounts.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}
+       </select>`
+    : '';
+  const itemOptions = p.groups
+    .flatMap((g) => g.items)
+    .map((i) => `<option value="${esc(i.id)}">${esc(i.name)}</option>`)
+    .join('');
+  const filteredTransactions = (p.transactions || []).filter(
+    (t) => t.date && t.date.startsWith(month + '-'),
+  );
+  const subtotal = filteredTransactions.reduce(
+    (sum, t) => sum + (t.refund ? -t.amount : t.amount),
+    0,
+  );
+  const transactionRows = filteredTransactions
+    .map((t) => {
+      const item = p.groups.flatMap((g) => g.items).find((i) => i.id === t.itemId);
+      const itemName = item ? item.name : t.itemId;
+      const account = accounts.find((a) => a.id === t.accountId);
+      const accountName = account ? account.name : '';
+      const refundClass = t.refund ? ' class="refund"' : '';
+      return `<div class="transaction-row" data-txn-id="${esc(t.id)}">
+        <span>${esc(t.date)}</span>
+        <span>${esc(itemName)}</span>
+        <span${refundClass}>${money(t.amount, s.currency)}${t.refund ? ' (Refund)' : ''}</span>
+        <span>${esc(t.note)}</span>
+        <span>${esc(accountName)}</span>
+        <button type="button" data-edit="${esc(t.id)}" aria-label="Edit transaction">Edit</button>
+        <button type="button" data-remove="${esc(t.id)}" aria-label="Remove transaction">Remove</button>
+      </div>`;
+    })
+    .join('');
+  const formHtml = `
+    <form id="purchase" method="post" action="#">
+      <label for="itemId">Category</label>
+      <select name="itemId" id="itemId" required>
+        <option value="">Select category</option>
+        ${itemOptions}
+      </select>
+      <label for="amount">Amount</label>
+      <input type="number" name="amount" id="amount" step="0.01" min="0.01" required>
+      <label for="date">Date</label>
+      <input type="date" name="date" id="date" min="${minDate}" max="${maxDate}" value="${month}-01" required>
+      <label for="note">Note</label>
+      <input type="text" name="note" id="note" maxlength="120" placeholder="Merchant or note">
+      <label class="refund-label">
+        <input type="checkbox" name="refund" value="true"> Refund
+      </label>
+      <button type="submit">Add transaction</button>
+    </form>
+    ${accountsHtml}
+  `;
+  return `
+    <section class="activity"><h1>Transactions</h1><p>Record each purchase once. A refund reverses the amount for its category.</p>
+      ${formHtml}
+      <div class="transactions-summary">All entries, net of refunds: ${money(subtotal, s.currency)}</div>
+      ${filterControls(s, p)}<div class="transactions-list">
+        ${transactionRows}
+      </div>
+
+    </section>
+  `;
+}
+
+export function billActions(s, p, i) {
+  const itemId = i.id;
+  const currency = s.currency;
+  const month = s.selectedMonth;
+  const isPaid = (p.paid ?? []).includes(itemId);
+  const manual = p.groups.flatMap((g) => g.items).find((x) => x.id === itemId)?.actual ?? 0;
+  const txns = (p.transactions ?? []).filter(
+    (t) => t.itemId === itemId && t.date && t.date.slice(0, 7) === month,
+  );
+  const linkedNet = txns.reduce((sum, t) => sum + (t.refund ? -t.amount : t.amount), 0);
+  const totalActual = manual + linkedNet;
+  const planned = i.planned;
+  const outstanding = planned != null ? Math.max(0, planned - totalActual) : null;
+  const accounts = (s.accounts ?? []).filter((a) => a.profile === p.id);
+  const paidBtn = `<button type="button" data-paid="${esc(itemId)}" aria-pressed="${isPaid}" class="pay" aria-label="${isPaid ? 'Undo paid status for' : 'Mark paid only for'} ${esc(i.name)}">${isPaid ? 'Paid · Undo' : 'Mark paid only'}</button>`;
+  const note = `<small>Status-only doesn't change actual.</small>`;
+  const linkedDisplay = `<span class="linked-summary">Linked: ${money(linkedNet, currency)} (refunds ${money(
+    txns.filter((t) => t.refund).reduce((n, t) => n + t.amount, 0),
+    currency,
+  )})</span>`;
+  const outstandingDisplay = `<span class="linked-summary">Outstanding: ${outstanding === null ? 'Unknown' : money(outstanding, currency)}</span>`;
+  let detailsHtml = '<details><summary>Record or link payment</summary>';
+  detailsHtml += `<form data-payment="${esc(itemId)}" class="flow">
+    <label>Amount <input type="number" step="0.01" min="0.01" name="amount" required></label>
+    <label>Date <input type="date" name="date" value="${month}-01" min="${month}-01" max="${month}-${new Date(Number(month.slice(0, 4)), Number(month.slice(-2)), 0).getDate()}" required></label>
+    <label>Account <select name="account"><option value="">None</option>${accounts.map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('')}</select></label>
+    <button type="submit" class="button primary">Record payment</button>
+  </form>`;
+  const candidates = (p.transactions ?? []).filter(
+    (t) =>
+      !t.refund &&
+      !p.groups.find((g) => g.id === 'income')?.items.some((x) => x.id === t.itemId) &&
+      t.itemId !== itemId &&
+      t.date &&
+      t.date.slice(0, 7) === month,
+  );
+  if (candidates.length) {
+    detailsHtml += `<form data-link="${esc(itemId)}" class="flow">
+      <label>Link transaction <select name="txnId">${candidates.map((t) => `<option value="${esc(t.id)}">${esc(t.note || '')} · ${esc(t.date)} · ${money(t.amount, currency)}</option>`).join('')}</select></label>
+      <button type="submit" class="button secondary">Move to this category</button>
+    </form>`;
+  }
+  detailsHtml += '</details>';
+  return paidBtn + note + linkedDisplay + outstandingDisplay + detailsHtml;
+}
+
+export function bindBills({ s, p, change, status }) {
+  const month = s.selectedMonth;
+  const calcActual = (profile, itemId, monthStr) => {
+    const item = profile.groups.flatMap((g) => g.items).find((i) => i.id === itemId);
+    if (!item) return 0;
+    const manual = item.actual ?? 0;
+    const linkedNet = (profile.transactions ?? [])
+      .filter((t) => t.itemId === itemId && t.date && t.date.slice(0, 7) === monthStr)
+      .reduce((sum, t) => sum + (t.refund ? -t.amount : t.amount), 0);
+    return manual + linkedNet;
+  };
+  const updatePaid = (profile, itemId, monthStr) => {
+    const item = profile.groups.flatMap((g) => g.items).find((i) => i.id === itemId);
+    if (!item || item.planned == null) return;
+    const total = calcActual(profile, itemId, monthStr);
+    if (total >= item.planned && !(profile.paid ?? []).includes(itemId)) {
+      profile.paid = [...(profile.paid ?? []), itemId];
+    }
+  };
+  document.querySelectorAll('form[data-payment]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const itemId = form.dataset.payment;
+      const amountInput = form.querySelector('[name=amount]');
+      const dateInput = form.querySelector('[name=date]');
+      const accountSelect = form.querySelector('[name=account]');
+      const amountCents = parseMoney(amountInput.value);
+      if (!amountCents || amountCents <= 0) {
+        status('Invalid amount', true);
+        return;
+      }
+      const dateValue = dateInput.value || month + '-01';
+      const accountId = accountSelect.value || undefined;
+      const newTxn = {
+        id: crypto.randomUUID(),
+        itemId,
+        amount: amountCents,
+        date: dateValue,
+        note: '',
+        refund: false,
+        accountId,
+      };
+      change((st, pr) => {
+        if (
+          pr.transactions?.some(
+            (t) =>
+              t.itemId === itemId && t.date === dateValue && t.amount === amountCents && !t.refund,
+          ) &&
+          !confirm('This payment may already exist. Record again?')
+        )
+          return;
+        pr.transactions = [...(pr.transactions ?? []), newTxn];
+        updatePaid(pr, itemId, month);
+      });
+      form.reset();
+    });
+  });
+  document.querySelectorAll('form[data-link]').forEach((form) => {
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const itemId = form.dataset.link;
+      const select = form.querySelector('[name=txnId]');
+      const txnId = select.value;
+      if (!txnId) return;
+      if (!confirm('Move this transaction to this category?')) return;
+      change((st, pr) => {
+        const txn = (pr.transactions ?? []).find((t) => t.id === txnId);
+        if (txn) {
+          if (pr.paid) pr.paid = pr.paid.filter((id) => id !== txn.itemId);
+          txn.itemId = itemId;
+          updatePaid(pr, itemId, month);
+        }
+      });
+    });
+  });
+}
+
+export function filterControls(s, p) {
+  const categories = (p.groups || []).flatMap((g) => g.items || []);
+  let options = '<option value="">All categories</option>';
+  for (const item of categories) {
+    options += `<option value="${esc(item.id)}">${esc(item.name)}</option>`;
+  }
+  return `
+    <div class="filter-controls filters">
+      <input type="search" id="filter-search" aria-label="Search transactions" placeholder="Search merchant or category">
+      <input type="date" id="filter-date-start" aria-label="From date">
+      <input type="date" id="filter-date-end" aria-label="Through date">
+      <select id="filter-category" aria-label="Filter category">${options}</select>
+      <button id="undo-activity">Undo</button>
+      <button id="cancel-edit">Cancel Edit</button>
+      <button data-export-csv>Export CSV</button>
+      <span id="display-count"></span>
+      </div><details><summary>Manual and linked amounts</summary><p>Manual totals plus the filtered transactions.</p><div id="category-breakdown"></div></details><div>
+    </div>
+  `;
+}
+
+export function bindFilters(s, p) {
+  const searchEl = document.getElementById('filter-search');
+  const startEl = document.getElementById('filter-date-start');
+  const endEl = document.getElementById('filter-date-end');
+  const catEl = document.getElementById('filter-category');
+  const countEl = document.getElementById('display-count');
+  const breakdownEl = document.getElementById('category-breakdown');
+  const exportBtn = document.querySelector('[data-export-csv]');
+  const transactions = p.transactions || [];
+  const itemMap = Object.create(null);
+  for (const group of p.groups || []) {
+    for (const item of group.items || []) {
+      itemMap[item.id] = item;
+    }
+  }
+
+  function applyFilters() {
+    const searchTerm = searchEl.value.trim().toLowerCase();
+    const startDate = startEl.value;
+    const endDate = endEl.value;
+    const catValue = catEl.value;
+    let visibleCount = 0;
+    const visibleTxns = [];
+    const rows = document.querySelectorAll('.transaction-row');
+    for (const row of rows) {
+      const txnId = row.getAttribute('data-txn-id');
+      const txn = transactions.find((t) => t.id === txnId);
+      let show = true;
+      if (!txn) {
+        show = false;
+      } else {
+        if (catValue && txn.itemId !== catValue) show = false;
+        if (show && startDate && txn.date < startDate) show = false;
+        if (show && endDate && txn.date > endDate) show = false;
+        if (show && searchTerm) {
+          const categoryName = (itemMap[txn.itemId]?.name || '').toLowerCase();
+          const note = (txn.note || '').toLowerCase();
+          if (!note.includes(searchTerm) && !categoryName.includes(searchTerm)) {
+            show = false;
+          }
+        }
+      }
+      row.hidden = !show;
+      if (show) {
+        visibleCount++;
+        if (txn) visibleTxns.push(txn);
+      }
+    }
+    countEl.textContent = `${visibleCount} transaction${visibleCount !== 1 ? 's' : ''}`;
+    updateBreakdown(visibleTxns);
+  }
+
+  function updateBreakdown(visibleTxns) {
+    const items = (p.groups || []).flatMap((g) => g.items || []);
+    const breakdownHtml = [];
+    for (const item of items) {
+      const manual = item.actual;
+      const linkedSum = visibleTxns
+        .filter((t) => t.itemId === item.id)
+        .reduce((sum, t) => sum + signed(t), 0);
+      if (
+        (manual !== null && manual !== undefined) ||
+        linkedSum !== 0 ||
+        visibleTxns.some((t) => t.itemId === item.id)
+      ) {
+        const combined = (manual || 0) + linkedSum;
+        breakdownHtml.push(
+          `<div class="breakdown-item"><span class="cat-name">${esc(item.name)}</span> <span class="manual">Manual ${esc(money(manual, s.currency))}</span> <span class="linked">Linked ${esc(money(linkedSum, s.currency))}</span> <span class="combined">Total ${esc(money(combined, s.currency))}</span></div>`,
+        );
+      }
+    }
+    breakdownEl.innerHTML = breakdownHtml.join('');
+  }
+
+  [searchEl, startEl, endEl, catEl].forEach((el) => el.addEventListener('input', applyFilters));
+  catEl.addEventListener('change', applyFilters);
+  exportBtn.addEventListener('click', () => {
+    const rows = document.querySelectorAll('.transaction-row:not([hidden])');
+    const visibleTxnIds = Array.from(rows).map((r) => r.getAttribute('data-txn-id'));
+    const visibleTxns = transactions.filter((t) => visibleTxnIds.includes(t.id));
+    exportCSV(visibleTxns, s, itemMap);
+  });
+
+  function exportCSV(txns, s, itemMap) {
+    const headers = ['ID', 'Date', 'Note', 'Category', 'Amount', 'Refund', 'Account ID'];
+    const lines = [headers.join(',')];
+    for (const t of txns) {
+      const fields = [
+        t.id,
+        t.date || '',
+        t.note || '',
+        itemMap[t.itemId]?.name || t.itemId,
+        Number((signed(t) / 100).toFixed(2)),
+        t.refund ? 'Yes' : 'No',
+        t.accountId || '',
+      ];
+      const escapedFields = fields.map((f) => {
+        let str = String(f);
+        if ((typeof f !== 'number' && /^[=+\-@\t\r ]/.test(str)) || /[\n\r]/.test(str)) {
+          str = "'" + str;
+        }
+        return '"' + str.replace(/"/g, '""') + '"';
+      });
+      lines.push(escapedFields.join(','));
+    }
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'transactions.csv';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  applyFilters();
+}
+
+export function bindActivity({ s, p, change, render, status }) {
+  if (typeof bindBills === 'function') {
+    bindBills({ s, p, change, status });
+  }
+
+  const form = document.querySelector('#purchase');
+  if (!form) return;
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const originalSubmitLabel = submitBtn ? submitBtn.textContent : 'Add';
+  const cancelBtn = document.querySelector('#cancel-edit');
+  if (cancelBtn) cancelBtn.style.display = 'none';
+
+  if (typeof bindFilters === 'function') {
+    bindFilters(s, p);
+  }
+
+  function setEditMode(id) {
+    const txn = (p.transactions || []).find((t) => t.id === id);
+    if (!txn) return;
+    form.dataset.editId = id;
+    form.elements.itemId.value = txn.itemId;
+    form.elements.amount.value = (txn.amount / 100).toFixed(2);
+    form.scrollIntoView({ block: 'center' });
+    form.elements.date.value = txn.date;
+    form.elements.note.value = txn.note || '';
+    form.elements.refund.checked = !!txn.refund;
+    if (form.elements.accountId) form.elements.accountId.value = txn.accountId ?? '';
+    if (submitBtn) submitBtn.textContent = 'Update';
+    if (cancelBtn) cancelBtn.style.display = '';
+  }
+
+  function clearEditMode() {
+    form.reset();
+    delete form.dataset.editId;
+    if (submitBtn) submitBtn.textContent = originalSubmitLabel;
+    if (cancelBtn) cancelBtn.style.display = 'none';
+  }
+
+  function handleSubmit(e) {
+    e.preventDefault();
+    const fd = new FormData(form);
+    const itemId = fd.get('itemId');
+    const amountRaw = fd.get('amount');
+    let amount;
+    try {
+      amount = parseMoney(amountRaw);
+    } catch {
+      status('Invalid amount.', true);
+      return;
+    }
+    const date = fd.get('date');
+    const note = fd.get('note') || '';
+    const refund = fd.get('refund') ? true : false;
+    const accountId = fd.get('accountId') || '';
+
+    if (!amount || amount <= 0) {
+      status('Amount must be positive.', true);
+      return;
+    }
+    if (!date || date.slice(0, 7) !== s.selectedMonth) {
+      status('Date must be within selected month.', true);
+      return;
+    }
+
+    const editingId = form.dataset.editId;
+    const transactions = p.transactions || [];
+    const isDuplicate = transactions.some((t) => {
+      if (editingId && t.id === editingId) return false;
+      return (
+        Math.abs(t.amount - amount) < 0.001 &&
+        t.date === date &&
+        t.itemId === itemId &&
+        !!t.refund === refund
+      );
+    });
+    if (isDuplicate) {
+      if (!confirm('Duplicate transaction exists. Add anyway?')) return;
+    }
+
+    let newTransactions;
+    if (editingId) {
+      newTransactions = transactions.map((t) => {
+        if (t.id === editingId) {
+          return {
+            id: editingId,
+            itemId,
+            amount,
+            date,
+            note,
+            refund,
+            ...(accountId ? { accountId } : {}),
+          };
+        }
+        return t;
+      });
+    } else {
+      const newTxn = {
+        id: crypto.randomUUID(),
+        itemId,
+        amount,
+        date,
+        note,
+        refund,
+        ...(accountId ? { accountId } : {}),
+      };
+      newTransactions = [...transactions, newTxn];
+    }
+
+    const previousTransactions = [...transactions];
+    const success = change((st, pr) => {
+      if (JSON.stringify(pr.transactions ?? []) !== JSON.stringify(transactions))
+        throw Error('Transactions changed. Reload and try again.');
+      pr.transactions = newTransactions;
+      return true;
+    });
+    if (success) {
+      undoActivity = {
+        previous: previousTransactions,
+        profile: s.selectedProfile,
+        month: s.selectedMonth,
+        after: newTransactions,
+      };
+      clearEditMode();
+    }
+  }
+
+  form.addEventListener('submit', handleSubmit);
+
+  form.closest('.activity').addEventListener('click', (e) => {
+    const editBtn = e.target.closest('[data-edit]');
+    if (editBtn) {
+      const id = editBtn.dataset.edit;
+      if (id) setEditMode(id);
+      return;
+    }
+
+    const removeBtn = e.target.closest('[data-remove]');
+    if (removeBtn) {
+      const id = removeBtn.dataset.remove;
+      if (!id) return;
+      if (!confirm('Delete this transaction?')) return;
+      const previousTransactions = [...(p.transactions || [])];
+      const success = change((st, pr) => {
+        if (JSON.stringify(pr.transactions ?? []) !== JSON.stringify(previousTransactions))
+          throw Error('Transactions changed. Reload first.');
+        pr.transactions = (pr.transactions || []).filter((t) => t.id !== id);
+        return true;
+      });
+      if (success) {
+        undoActivity = {
+          previous: previousTransactions,
+          profile: s.selectedProfile,
+          month: s.selectedMonth,
+          after: (p.transactions || []).filter((t) => t.id !== id),
+        };
+      }
+      return;
+    }
+
+    if (e.target.closest('#cancel-edit')) {
+      clearEditMode();
+      return;
+    }
+
+    if (e.target.closest('#undo-activity')) {
+      if (
+        undoActivity &&
+        undoActivity.profile === s.selectedProfile &&
+        undoActivity.month === s.selectedMonth
+      ) {
+        change((st, pr) => {
+          if (JSON.stringify(pr.transactions ?? []) !== JSON.stringify(undoActivity.after))
+            throw Error('Transactions changed. Cannot undo.');
+          pr.transactions = undoActivity.previous;
+          return true;
+        });
+        undoActivity = null;
+      } else {
+        status('Nothing to undo or target mismatch.', true);
+      }
+      return;
+    }
+  });
+}

@@ -1,0 +1,481 @@
+import { getProfile, calculate, validateBackup } from './core.mjs';
+import { amountInputCents, inputValue, esc } from './format.mjs';
+import { STORAGE_KEY, loadState, readFreshState, setProfileName } from './state.mjs';
+import { assertClosedUnchanged, financialChange, restorePreview } from './close.mjs';
+import { signed } from './ledger.mjs';
+
+import { bindFeatures } from './features.mjs';
+import { copies } from './vault.mjs';
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./worker.mjs').catch(() => {});
+const $ = (q, root = document) => root.querySelector(q);
+let seed,
+  state,
+  view = 'overview',
+  filterGroup = 'all',
+  searchTerm = '',
+  showBlanks = false,
+  saveStatus = 'Saved on this device',
+  saveError = false,
+  persistenceBlocked = false;
+
+function currentProfile() {
+  return getProfile(state, seed, state.selectedMonth, state.selectedProfile);
+}
+function saveState() {
+  commitState(() => {});
+}
+function commitState(change, checkpointLabel = '') {
+  try {
+    const latest = readFreshState(localStorage, seed);
+    const before = localStorage.getItem(STORAGE_KEY);
+
+    const prior = structuredClone(latest);
+    change(latest);
+    validateBackup(latest);
+    const isFinancialChange = financialChange(prior, latest);
+    assertClosedUnchanged(prior, latest, view === 'close');
+    const after = JSON.stringify(latest);
+    if (before && isFinancialChange) {
+      copies(before, checkpointLabel).catch(() =>
+        setStatus('Saved. Automatic backup unavailable.', true),
+      );
+    }
+    localStorage.setItem(STORAGE_KEY, after);
+    state = latest;
+    persistenceBlocked = false;
+    setStatus('Saved on this device');
+    return true;
+  } catch (error) {
+    persistenceBlocked = loadState(localStorage, seed).persistenceBlocked;
+    setStatus(
+      `Not saved. Your last saved value is still there. ${error.message || ''}`.trim(),
+      true,
+    );
+    return false;
+  }
+}
+function setStatus(message, error = false) {
+  saveStatus = message;
+  saveError = error;
+  const el = $('#save-status');
+  if (el) {
+    el.textContent = message;
+    el.classList.toggle('error-text', error);
+  }
+}
+function edit(mutator) {
+  const month = state.selectedMonth;
+  const profileId = state.selectedProfile;
+  try {
+    commitState((latest) => mutator(getProfile(latest, seed, month, profileId)));
+    render();
+  } catch (error) {
+    setStatus(error.message || 'Not saved. Your last saved value is still there.', true);
+  }
+}
+function getComputed() {
+  const profile = currentProfile();
+  return { profile, result: calculate(profile) };
+}
+import { screen, GROUP_NAMES } from './render.mjs';
+import { downloadJSON, exportCSV } from './io.mjs';
+const helpHashes = [
+  '#help',
+  '#example',
+  '#tracking',
+  '#backup',
+  '#trouble',
+  '#tools',
+  '#reconcile',
+  '#statements',
+];
+function openChapter() {
+  if (helpHashes.includes(location.hash)) {
+    view = 'help';
+    render();
+    document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  } else if (view === 'help') {
+    view = 'overview';
+    render();
+  }
+}
+window.addEventListener('hashchange', openChapter);
+let previousScreen;
+function animateBudget(screen, before) {
+  const content = document.querySelector('.content');
+  if (!content || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const arriving = previousScreen !== screen;
+  previousScreen = screen;
+  if (arriving) {
+    [...content.children].slice(0, 8).forEach((section, index) => {
+      section.animate(
+        [
+          { opacity: 0, translate: '0 14px' },
+          { opacity: 1, translate: '0 0' },
+        ],
+        {
+          duration: 410,
+          delay: index * 38,
+          easing: 'cubic-bezier(.16,1,.3,1)',
+          fill: 'backwards',
+        },
+      );
+    });
+    content
+      .querySelectorAll('progress')
+      .forEach((bar) =>
+        bar.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }], {
+          duration: 660,
+          easing: 'cubic-bezier(.2,.8,.2,1)',
+        }),
+      );
+  } else {
+    content
+      .querySelectorAll('.budget-total strong,.remaining-value,.metric-card strong,.big')
+      .forEach((element, i) => {
+        if (before[i] !== undefined && before[i] !== element.textContent)
+          element.animate(
+            [
+              { color: '#b63f00', translate: '0 5px' },
+              { color: 'inherit', translate: '0 0' },
+            ],
+            { duration: 450, easing: 'ease-out' },
+          );
+      });
+  }
+}
+
+function render() {
+  const before = [
+    ...document.querySelectorAll(
+      '.content :is(.budget-total strong,.remaining-value,.metric-card strong,.big)',
+    ),
+  ].map((el) => el.textContent);
+  $('#app').innerHTML = screen({
+    seed,
+    state,
+    view,
+    filterGroup,
+    searchTerm,
+    showBlanks,
+    saveStatus,
+    saveError,
+    persistenceBlocked,
+    getComputed,
+  });
+  animateBudget(view, before);
+  bind();
+  bindFeatures({
+    s: state,
+    p: currentProfile(),
+    seed,
+    commit: commitState,
+    render,
+    restore: replaceAll,
+    status: setStatus,
+    blocked: persistenceBlocked,
+  });
+}
+function bind() {
+  document.querySelectorAll('[data-view]').forEach((el) =>
+    el.addEventListener('click', (event) => {
+      event.preventDefault();
+      view = el.dataset.view;
+      if (view === 'help') history.pushState(null, '', '#help');
+      else if (helpHashes.includes(location.hash))
+        history.replaceState(null, '', location.pathname);
+      if (view === 'budget') {
+        filterGroup = el.dataset.filter || 'all';
+        showBlanks = el.hasAttribute('data-blanks');
+        searchTerm = '';
+      }
+      render();
+      window.scrollTo(0, 0);
+    }),
+  );
+  $('#profile-select').addEventListener('change', (e) => {
+    commitState((latest) => {
+      latest.selectedProfile = e.target.value;
+    });
+    render();
+  });
+  $('#month-select').addEventListener('change', (e) => {
+    commitState((latest) => {
+      latest.selectedMonth = e.target.value;
+    });
+    render();
+  });
+  $('#year-select')?.addEventListener('change', (e) => {
+    const year = e.target.value;
+    const current = state.selectedMonth;
+    const month = current.slice(5, 7);
+    commitState((latest) => {
+      latest.selectedMonth = `${year}-${month}`;
+    });
+    render();
+  });
+  $('#show-blanks')?.addEventListener('change', (e) => {
+    showBlanks = e.target.checked;
+    render();
+  });
+  document.querySelectorAll('[data-rename]').forEach((form) =>
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = form.querySelector('input').value;
+      commitState((latest) => setProfileName(latest, form.dataset.rename, name));
+      render();
+    }),
+  );
+  $('#search')?.addEventListener('input', (e) => {
+    const pos = e.target.selectionStart;
+    searchTerm = e.target.value;
+    render();
+    const next = $('#search');
+    next.focus();
+    next.setSelectionRange(pos, pos);
+  });
+  $('#group-filter')?.addEventListener('change', (e) => {
+    filterGroup = e.target.value;
+    render();
+  });
+  document.querySelectorAll('input[data-item]').forEach((input) =>
+    input.addEventListener('change', (e) => {
+      const { item: id, field } = e.target.dataset;
+      const savedItem = calculate(currentProfile())
+        .groups.flatMap((group) => group.items)
+        .find((item) => item.id === id);
+      let cents;
+      try {
+        cents = amountInputCents(e.target.value, e.target.validity.badInput);
+      } catch (error) {
+        e.target.value = inputValue(savedItem?.[field] ?? null);
+        e.target.setCustomValidity(error.message);
+        e.target.reportValidity();
+        return;
+      }
+      e.target.setCustomValidity('');
+      edit((profile) => {
+        const item = profile.groups.flatMap((g) => g.items).find((x) => x.id === id);
+        if (!item) return;
+        if (field === 'actual') {
+          const total = (profile.transactions ?? [])
+            .filter((t) => t.itemId === id)
+            .reduce((n, t) => n + signed(t), 0);
+          if (cents == null) {
+            item.actual = null;
+          } else {
+            const manual = cents - total;
+            if (manual < 0) {
+              throw new Error(
+                'Manual portion cannot be negative. Remove an entry in Transactions first.',
+              );
+            }
+            item.actual = manual;
+          }
+        } else {
+          item[field] = cents;
+        }
+      });
+    }),
+  );
+  $('#add-category')?.addEventListener('click', openAddDialog);
+  document.querySelectorAll('.delete-item').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const profile = currentProfile(),
+        item = profile.groups.flatMap((g) => g.items).find((x) => x.id === btn.dataset.item);
+      if (!item || !confirm(`Delete “${item.name}” from this profile and month?`)) return;
+      edit((p) => {
+        if (p.transactions?.some((t) => t.itemId === btn.dataset.item))
+          throw Error('Remove linked transactions first.');
+        if (p.paid) p.paid = p.paid.filter((id) => id !== btn.dataset.item);
+        for (const g of p.groups) g.items = g.items.filter((i) => i.id !== btn.dataset.item);
+      });
+    }),
+  );
+  $('#currency-select')?.addEventListener('change', (e) => {
+    commitState((latest) => {
+      latest.currency = e.target.value;
+    });
+    render();
+  });
+  $('#backup-json')?.addEventListener('click', () => downloadJSON(seed));
+  $('#export-csv')?.addEventListener('click', () => exportCSV(state, currentProfile()));
+  $('#restore-file')?.addEventListener('change', restoreJSON);
+
+  // Disable edits if closed, add banner
+  const profile = currentProfile();
+  if (profile?.closed && ['budget', 'transactions', 'bills', 'import'].includes(view)) {
+    document
+      .querySelectorAll(
+        'input[data-item], button.delete-item, #add-category, #roll button, #purchase button, [data-edit], [data-remove], [data-paid], [data-payment] button, [data-link] button, #import-confirm',
+      )
+      .forEach((el) => {
+        el.disabled = true;
+      });
+    if (!$('[data-view="close"].closed-banner')) {
+      const banner = document.createElement('button');
+      banner.className = 'button secondary closed-banner';
+      banner.dataset.view = 'close';
+      banner.textContent = 'This month is closed. Tap to reopen.';
+      $('.content').prepend(banner);
+      banner.addEventListener('click', (event) => {
+        event.preventDefault();
+        view = 'close';
+        render();
+        window.scrollTo(0, 0);
+      });
+    }
+  } else {
+    $('[data-view="close"].closed-banner')?.remove();
+  }
+}
+function openAddDialog() {
+  const dialog = document.createElement('dialog');
+  dialog.className = 'category-dialog';
+  dialog.innerHTML = /* HTML */ `<form method="dialog" id="category-form">
+    <div class="dialog-heading">
+      <div>
+        <p class="eyebrow">New line item</p>
+        <h2>Add category</h2>
+      </div>
+      <button class="icon-button close-dialog" aria-label="Close">×</button>
+    </div>
+    <label>Category name<input name="name" required maxlength="80" autocomplete="off" /></label
+    ><label
+      >Section<select name="group">
+        ${Object.entries(GROUP_NAMES)
+          .map(([id, name]) => /* HTML */ `<option value="${id}">${name}</option>`)
+          .join('')}
+      </select></label
+    ><label
+      >Due day <span class="optional">(optional)</span
+      ><input name="dueDay" type="number" min="1" max="31" placeholder="—"
+    /></label>
+    <div class="dialog-actions">
+      <button class="button secondary cancel-dialog">Cancel</button
+      ><button class="button primary" type="submit">Add category</button>
+    </div>
+  </form>`;
+  document.body.append(dialog);
+  dialog.showModal();
+  dialog.querySelector('[name="name"]').focus();
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+  dialog.querySelector('#category-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget),
+      name = String(fd.get('name')).trim(),
+      groupId = String(fd.get('group')),
+      dayText = String(fd.get('dueDay')).trim(),
+      day = dayText ? Number(dayText) : null;
+    if (!name || (day != null && (!Number.isInteger(day) || day < 1 || day > 31))) return;
+    edit((profile) => {
+      if (profile.groups.reduce((n, g) => n + g.items.length, 0) >= 1000)
+        throw new Error('This profile has reached the 1,000 category limit.');
+      const g = profile.groups.find((x) => x.id === groupId);
+      if (!g) return;
+      let id = `custom-${Date.now().toString(36)}`;
+      while (profile.groups.some((x) => x.items.some((i) => i.id === id))) id += 'x';
+      g.items.push({
+        id,
+        name,
+        planned: null,
+        actual: null,
+        rate: null,
+        dueDay: day,
+        source: null,
+        formula: null,
+      });
+    });
+    dialog.close();
+    dialog.remove();
+  });
+  dialog.querySelector('.cancel-dialog').addEventListener('click', (e) => {
+    e.preventDefault();
+    dialog.close();
+    dialog.remove();
+  });
+  dialog.querySelector('.close-dialog').addEventListener('click', (e) => {
+    e.preventDefault();
+    dialog.close();
+    dialog.remove();
+  });
+  dialog.addEventListener('close', () => dialog.remove(), { once: true });
+}
+async function replaceAll(raw) {
+  const clean = validateBackup(JSON.parse(raw));
+  const before = localStorage.getItem(STORAGE_KEY);
+  const current = loadState(localStorage, seed).state;
+  const proceed = confirm(restorePreview(current, clean));
+  if (!proceed) return false;
+  if (localStorage.getItem(STORAGE_KEY) !== before)
+    throw Error('Budget changed during confirmation. Review a fresh preview.');
+  if (before) {
+    try {
+      await copies(before, 'Before restore');
+    } catch (error) {
+      if (!confirm('Warning: Could not create a backup before restore. Continue anyway?'))
+        return false;
+    }
+  }
+  if (localStorage.getItem(STORAGE_KEY) !== before)
+    throw new Error('Budget changed during restore. Try again.');
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+  state = clean;
+  persistenceBlocked = false;
+  view = 'overview';
+  setStatus('Backup restored.');
+  render();
+  return true;
+}
+async function restoreJSON(e) {
+  const file = e.target.files?.[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    if (file.size > 16 * 1024 * 1024) throw new Error('Backup file must be 16 MB or smaller.');
+    await replaceAll(await file.text());
+  } catch (error) {
+    setStatus(`Backup not restored: ${error.message || 'invalid file'}`, true);
+  }
+}
+async function start() {
+  try {
+    const response = await fetch('./data/seed.json');
+    if (!response.ok) throw new Error(`Seed data could not be loaded (${response.status}).`);
+    seed = await response.json();
+    const loaded = loadState(localStorage, seed);
+    state = loaded.state;
+    persistenceBlocked = loaded.persistenceBlocked;
+    if (loaded.error)
+      setStatus(
+        `Saved data is invalid: ${loaded.error.message}. Existing storage was left untouched.`,
+        true,
+      );
+    if (loaded.raw === null) saveState();
+    if (helpHashes.includes(location.hash)) openChapter();
+    else render();
+  } catch (error) {
+    $('#app').innerHTML = /* HTML */ `<div class="fatal-error">
+      <span class="ember-mark" aria-hidden="true"></span>
+      <h1>Budget unavailable</h1>
+      <p>${esc("Couldn't open your budget. Your saved data hasn't been changed.")}</p>
+      <button class="button secondary" onclick="location.reload()">Try again</button>
+    </div>`;
+  }
+}
+window.addEventListener('storage', (event) => {
+  if (event.key !== STORAGE_KEY && event.key !== null) return;
+  const loaded = loadState(localStorage, seed);
+  state = loaded.state;
+  persistenceBlocked = loaded.persistenceBlocked;
+  if (loaded.error)
+    setStatus(
+      `Saved data is invalid: ${loaded.error.message}. Existing storage was left untouched.`,
+      true,
+    );
+  else setStatus('Saved on this device');
+  render();
+});
+start();

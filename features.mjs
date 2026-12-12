@@ -1,0 +1,335 @@
+import { esc, money as format } from './format.mjs';
+import { parseMoney, getProfile, validateBackup } from './core.mjs';
+import { rows, annual, months, progress, copyPlan, scheduledDay } from './ledger.mjs';
+import { copies, seal, unseal, sendFile } from './vault.mjs';
+import { STORAGE_KEY } from './state.mjs';
+import { bindActivity } from './activity.mjs';
+import { bindInsights } from './insights.mjs';
+import { bindImports } from './imports.mjs';
+import { bindPhase9 } from './phase9-ui.mjs';
+import { bindClose } from './close.mjs';
+
+const short = (m) => new Date(m + '-01T12:00').toLocaleString('en', { month: 'short' });
+const options = (p, groups) =>
+  p.groups
+    .filter((g) => !groups || groups.includes(g.id))
+    .map(
+      (g) =>
+        `<optgroup label="${esc(g.name)}">${g.items.map((i) => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('')}</optgroup>`,
+    )
+    .join('');
+const heading = (s, title, copy) =>
+  `<div class="page-heading compact-heading"><div><p class="eyebrow">${esc(s.profileNames[s.selectedProfile])} · ${s.selectedMonth}</p><h1>${title}</h1><p class="heading-copy">${copy}</p></div></div>`;
+const number = (name, label, min = '0.01') =>
+  `<label>${label}<input type="number" inputmode="decimal" required name="${name}" min="${min}" step=".01" ${min === '0' ? 'value="0"' : ''}></label>`;
+
+export function rollover(s) {
+  const savedMonths = Object.entries(s.months ?? {})
+    .filter(([key]) => key.endsWith('|' + s.selectedProfile))
+    .map(([key]) => key.split('|')[0])
+    .filter((m) => m !== s.selectedMonth)
+    .sort((a, b) => b.localeCompare(a));
+  const defaultMonth = savedMonths.find((m) => m < s.selectedMonth) || savedMonths[0] || '';
+  const formatMonth = (m) => {
+    const [year] = m.split('-');
+    return `${short(m)} ${year}`;
+  };
+  const optionsHtml = savedMonths.length
+    ? savedMonths
+        .map(
+          (m) =>
+            `<option value="${m}" ${m === defaultMonth ? 'selected' : ''}>${formatMonth(m)}</option>`,
+        )
+        .join('')
+    : '<option value="">No saved months</option>';
+  return `<details class="panel roll"><summary>Copy a monthly plan</summary><form class="flow" id="roll">
+    <label>Copy from<select name="source">${optionsHtml}</select></label>
+    <label><input type="checkbox" name="overwrite"> Overwrite existing planned amounts</label>
+    <p>Fill empty plans and due days in ${formatMonth(s.selectedMonth)}. Keep actuals, payments and transactions.</p>
+    <button class="button secondary">Copy plan</button></form></details>`;
+}
+
+const match = (s, id) => (r) => r.profile === s.selectedProfile && r.itemId === id;
+export function billDay(s, i) {
+  const rule = s.schedules?.find(match(s, i.id));
+  return scheduledDay(s.selectedMonth, rule?.day ?? i.dueDay, rule?.active);
+}
+export function schedule(s, p) {
+  return `<details class="panel roll"><summary>Manage recurring bills</summary><form class="flow" id="schedule"><label>Category<select name="itemId">${options(p, ['bills', 'business', 'debt', 'living', 'savings', 'adjustments', 'income'])}</select></label><label>Due day<input required name="day" type="number" min="1" max="31" value="1"></label><fieldset><legend>Months due</legend>${months.map((m, i) => `<label><input type="checkbox" name="active" checked value="${i + 1}">${short(m)}</label>`).join('')}</fieldset><button class="button primary">Save schedule</button></form><p>Applies wherever this category exists. Copy your plan to carry custom lines forward. Paid status does not change Actual.</p></details>`;
+}
+export function goals(s, p) {
+  const money = (n) => format(n, s.currency);
+  return (
+    heading(
+      s,
+      'Goals & debt',
+      'Progress includes actual contributions and payments from all saved months through the selected month.',
+    ) +
+    `<form class="panel flow" id="goal"><label>Savings or debt line<select name="itemId">${options(p, ['savings', 'debt'])}</select></label><label>Name<input name="name" placeholder="Emergency fund" required maxlength="100"></label>${number('target', 'Goal or starting debt')}${number('opening', 'Savings before tracking', '0')}<button class="button primary">Save tracker</button></form>
+<section class="panel records"><h2>Through this month</h2><p>One tracker per line. Debt assumes all payments reduce principal. Interest and new borrowing are excluded.</p>${
+      (s.goals ?? [])
+        .filter((g) => g.profile === s.selectedProfile)
+        .map((g) => {
+          const n = progress(s, g),
+            pct = Math.min(100, Math.floor((n / g.target) * 100));
+          return `<article><div class="track"><strong>${esc(g.name)}</strong><small>${g.kind === 'debt' ? 'Paid' : 'Saved'} ${money(n)} of ${money(g.target)} · ${money(Math.max(0, g.target - n))} left</small><progress aria-label="${esc(g.name)}" max="100" value="${pct}"></progress></div><b>${pct}%</b><button class="button secondary" data-forget="${esc(g.itemId)}">Remove</button></article>`;
+        })
+        .join('') || '<p>Choose a savings or debt category above to start tracking.</p>'
+    }</section>`
+  );
+}
+export function year(s) {
+  const data = annual(s),
+    fields = ['income', 'spending', 'savings'],
+    totals = Object.fromEntries(
+      fields.map((k) => [k, data.reduce((n, r) => (r[k] == null ? n : (n ?? 0) + r[k]), null)]),
+    );
+  const yearNum = s.selectedMonth.slice(0, 4);
+  return (
+    heading(
+      s,
+      `${yearNum} in review`,
+      'Actual amounts by month. Spending includes deductions and debt payments. A dash means no entry.',
+    ) +
+    `<section class="panel records year"><table><thead><tr><th>Month</th><th>Income</th><th>Spending</th><th>Savings</th><th>Left</th></tr></thead><tbody>${[...data, totals].map((r) => `<tr><th>${r.month ? short(r.month) : 'Total'}</th>${[...fields.map((k) => r[k]), r.income == null ? null : r.income - (r.spending ?? 0) - (r.savings ?? 0)].map((v) => `<td>${format(v, s.currency)}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`
+  );
+}
+export const recovery = `<article class="panel setting-card"><h2>Automatic backups</h2><p>The last ten distinct saves before a change stay in this browser. Clearing site data removes these copies too.</p><div id="copies" aria-live="polite">Checking backups…</div><div class="checkpoint-row"><label>Checkpoint label<input id="checkpoint-label" maxlength="80" placeholder="Optional"></label><button class="button secondary" id="checkpoint">Save named checkpoint</button></div></article>
+<article class="panel setting-card"><h2>Sync by encrypted file</h2><p>Save to a shared folder, wait for it to sync, then open the file on the other device. Work on one device at a time. Loading replaces all budgets. Keep the passphrase safe. It cannot be recovered.</p><label>Passphrase (12+ characters)<input id="secret" type="password" autocomplete="off"></label><div class="setting-actions"><button class="button primary" id="send">Save encrypted copy</button><button class="button secondary" id="receive">Load encrypted copy</button><input hidden type="file" id="encrypted" accept=".ember"><button class="button secondary" id="update-file" hidden>Update shared file</button></div><p id="transfer" role="status"></p></article>
+<article class="panel setting-card"><h2>Install Ember</h2><p id="offline">Checking offline support…</p><button class="button secondary" hidden id="install">Install app</button><p>In Edge or Chrome, use the browser’s Install app menu. On iPhone, use Safari’s Share menu and Add to Home Screen. On Android, open Chrome’s menu and choose Add to Home screen, then Install. Use Settings to download a full backup before switching devices.</p></article>`;
+
+let prompt,
+  handle,
+  previous,
+  transferring = false;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  prompt = e;
+  const b = document.querySelector('#install');
+  if (b) b.hidden = false;
+});
+
+export function bindFeatures({ s, p, seed, commit, render, restore, status, blocked }) {
+  const $ = (q) => document.querySelector(q);
+  const change = (fn, label) => {
+    const success = commit((latest) => {
+      if (latest.selectedMonth !== s.selectedMonth || latest.selectedProfile !== p.id)
+        throw Error('Selection changed. Reload first.');
+      fn(latest, getProfile(latest, seed, s.selectedMonth, p.id));
+    }, label);
+    if (success) render();
+    return success;
+  };
+
+  bindActivity({ s, p, change, render, status });
+  bindInsights({ s, p, change, render, status });
+  if ($('#import-csv')) bindImports({ s, p, change, render, status });
+  bindClose({ s, p, change, render, status });
+  bindPhase9({ s, p, change, render, status });
+
+  const form = (id, fn) =>
+    $(id)?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const data = new FormData(e.currentTarget);
+      change(
+        (st, pr) => fn(st, pr, Object.fromEntries(data), data),
+        id === '#roll' ? 'Before rollover' : '',
+      );
+    });
+
+  form('#roll', (st, pr, d) => {
+    const sourceMonth = d.source;
+    if (!sourceMonth) throw Error('No saved month selected.');
+    const source = st.months[sourceMonth + '|' + p.id];
+    if (!source) throw Error('No saved plan for that month.');
+    const overwrite = !!d.overwrite;
+    const changes = [];
+    const previousRows = rows(pr);
+    const previousMap = new Map(previousRows.map((item) => [item.id, item]));
+    const preview = structuredClone(pr);
+    copyPlan(source, preview, overwrite);
+    const previewRows = rows(preview);
+    for (const item of previewRows) {
+      const oldItem = previousMap.get(item.id);
+      if (!oldItem) {
+        changes.push(
+          `New: ${item.name} planned ${format(item.planned, s.currency)} due day ${item.dueDay ?? '—'}`,
+        );
+      } else if (oldItem.planned !== item.planned || oldItem.dueDay !== item.dueDay) {
+        changes.push(
+          `${item.name}: ${format(oldItem.planned, s.currency)} (due day ${oldItem.dueDay ?? '—'}) -> ${format(item.planned, s.currency)} (due day ${item.dueDay ?? '—'})`,
+        );
+      }
+    }
+    if (changes.length === 0) {
+      status('No changes to apply.', false);
+      return;
+    }
+    const summary =
+      `Copy plan from ${sourceMonth} to ${s.selectedMonth}?\n\n` +
+      `Changes (${changes.length}):\n` +
+      changes.slice(0, 10).join('\n') +
+      (changes.length > 10 ? `\n... and ${changes.length - 10} more` : '') +
+      `\n\nOverwrite existing values: ${overwrite ? 'Yes' : 'No'}`;
+    if (!confirm(summary)) return;
+    copyPlan(source, pr, overwrite);
+  });
+
+  form('#goal', (st, pr, d) => {
+    const kind = pr.groups.find((g) => g.items.some((i) => i.id === d.itemId)).id;
+    if (st.goals?.some(match(s, d.itemId)) && !confirm('Replace this line’s tracker?')) return;
+    st.goals = (st.goals ?? []).filter((r) => !match(s, d.itemId)(r));
+    st.goals.push({
+      ...d,
+      profile: p.id,
+      kind,
+      target: parseMoney(d.target),
+      opening: kind === 'debt' ? 0 : parseMoney(d.opening),
+    });
+  });
+
+  const scheduleForm = $('#schedule');
+  if (scheduleForm) {
+    const refresh = () => {
+      const id = scheduleForm.elements.itemId.value,
+        rule = s.schedules?.find(match(s, id));
+      scheduleForm.elements.day.value = rule?.day ?? rows(p).find((i) => i.id === id)?.dueDay ?? 1;
+      for (const c of scheduleForm.querySelectorAll('[name=active]'))
+        c.checked = !rule || rule.active.includes(Number(c.value));
+    };
+    scheduleForm.elements.itemId.onchange = refresh;
+    refresh();
+  }
+  form('#schedule', (st, pr, d, data) => {
+    const active = data.getAll('active').map(Number);
+    if (!active.length) throw Error('Select at least one month.');
+    st.schedules = (st.schedules ?? []).filter((r) => !match(s, d.itemId)(r));
+    st.schedules.push({ itemId: d.itemId, profile: p.id, day: Number(d.day), active });
+  });
+
+  for (const button of document.querySelectorAll('[data-paid],[data-forget]'))
+    button.onclick = () => {
+      const { paid, forget } = button.dataset;
+      if (!paid && !confirm('Remove this tracker?')) return;
+      change((st, pr) => {
+        if (paid)
+          pr.paid = pr.paid?.includes(paid)
+            ? pr.paid.filter((id) => id !== paid)
+            : [...(pr.paid ?? []), paid];
+        if (forget) st.goals = st.goals.filter((g) => !match(s, forget)(g));
+      });
+    };
+
+  if (!$('#copies')) return;
+  const area = $('#copies'),
+    notice = $('#transfer'),
+    install = $('#install'),
+    offline = $('#offline');
+  install.hidden = !prompt;
+  install.onclick = async () => {
+    await prompt.prompt();
+    prompt = null;
+    install.hidden = true;
+  };
+  offline.textContent = 'Offline copy unavailable until the app finishes caching.';
+  navigator.serviceWorker?.ready.then(
+    () => (offline.textContent = 'Offline copy ready on this device.'),
+  );
+  const task = (fn) => async () => {
+    try {
+      await fn();
+    } catch (e) {
+      if (e.name !== 'AbortError') {
+        notice.textContent = e.message;
+        status(e.message, true);
+      }
+    }
+  };
+  copies()
+    .then((list) => {
+      area.innerHTML = list.length
+        ? '<label>Previous save<select id="history">' +
+          list
+            .map(
+              (c, i) =>
+                `<option value="${i}">${new Date(c.time).toLocaleString()}${c.label ? ' · ' + esc(c.label) : ''} · ${i + 1}</option>`,
+            )
+            .join('') +
+          '</select></label><button class="button secondary" id="recover">Restore previous save</button>'
+        : 'Your first change will create a recovery copy.';
+      if (list.length)
+        area.querySelector('button').onclick = task(() =>
+          restore(list[area.querySelector('select').value].raw),
+        );
+      $('#checkpoint').onclick = task(async () => {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) throw Error('No data to checkpoint.');
+        const label = $('#checkpoint-label').value.trim() || 'Manual checkpoint';
+        await copies(raw, label);
+        notice.textContent = label ? `Checkpoint "${label}" saved.` : 'Checkpoint saved.';
+        status(notice.textContent, false);
+      });
+    })
+    .catch(() => (area.textContent = 'Automatic backups unavailable. Download a JSON copy.'));
+  const fileOptions = {
+    types: [
+      { description: 'Encrypted Ember budget', accept: { 'application/octet-stream': ['.ember'] } },
+    ],
+  };
+  const save = async (update) => {
+    if (blocked) throw Error('Recover your saved data first.');
+    const secret = $('#secret').value;
+    if (secret.length < 12) throw Error('Use at least 12 characters.');
+    const rawAtStart = localStorage.getItem(STORAGE_KEY);
+    validateBackup(JSON.parse(rawAtStart));
+    if (transferring) throw Error('Another transfer is in progress.');
+    transferring = true;
+    try {
+      const expected = update ? previous : '';
+      const dest = update
+        ? handle
+        : await window.showSaveFilePicker?.({
+            ...fileOptions,
+            suggestedName: `Budget-${s.selectedMonth.slice(0, 4)}.ember`,
+          });
+      const rawNow = localStorage.getItem(STORAGE_KEY);
+      if (rawNow !== rawAtStart) throw Error('Data changed while saving. Try again.');
+      const encrypted = await seal(rawNow, secret);
+      if (localStorage.getItem(STORAGE_KEY) !== rawNow)
+        throw Error('Data changed while saving. Try again.');
+      if (dest) {
+        await sendFile(dest, expected, encrypted);
+        handle = dest;
+        previous = encrypted;
+        $('#update-file').hidden = false;
+      } else {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([encrypted]));
+        a.download = `Budget-${s.selectedMonth.slice(0, 4)}.ember`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }
+      notice.textContent = 'Encrypted copy saved. Wait for your folder to finish syncing.';
+    } finally {
+      transferring = false;
+    }
+  };
+  const load = async (file, source) => {
+    if (transferring) throw Error('Another transfer is in progress.');
+    if (file.size > 16000000) throw Error('Encrypted file is too large.');
+    const text = await file.text();
+    if (await restore(await unseal(text, $('#secret').value))) {
+      handle = source;
+      previous = text;
+    }
+  };
+  $('#send').onclick = task(() => save(false));
+  $('#update-file').hidden = !handle;
+  $('#update-file').onclick = task(() => save(true));
+  $('#receive').onclick = task(async () => {
+    if (!window.showOpenFilePicker) return $('#encrypted').click();
+    const [source] = await window.showOpenFilePicker(fileOptions);
+    await load(await source.getFile(), source);
+  });
+  $('#encrypted').onchange = task(() => load($('#encrypted').files[0]));
+}

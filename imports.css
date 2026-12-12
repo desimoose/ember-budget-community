@@ -1,0 +1,146 @@
+.import-view {
+  width: min(100%, 72rem);
+  margin: 0 auto;
+  padding: 1.25rem;
+}
+.import-form {
+  display: grid;
+  gap: 0.65rem;
+}
+.import-form textarea {
+  width: 100%;
+  min-height: 12rem;
+  resize: vertical;
+}
+.mapping-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+.mapping-grid label {
+  display: grid;
+  gap: 0.35rem;
+}
+.import-preview {
+  overflow-x: auto;
+  margin-top: 1rem;
+}
+.import-preview table {
+  width: 100%;
+  min-width: 48rem;
+  border-collapse: collapse;
+}
+.import-preview th,
+.import-preview td {
+  padding: 0.6rem;
+  border-bottom: 1px solid var(--line, #d8d7d1);
+  text-align: left;
+}
+.import-preview th {
+  font-size: 0.8rem;
+}
+.import-preview .duplicate-row {
+  background: color-mix(in srgb, #b42318 8%, transparent);
+}
+.dup-reason,
+.import-warning {
+  display: block;
+  color: var(--danger, #b42318);
+  font-size: 0.8rem;
+}
+.import-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.status-error {
+  color: var(--danger, #b42318);
+}
+.status-success {
+  color: var(--success, #176b45);
+}
+@media (max-width: 40rem) {
+  .import-view {
+    padding: 0.75rem;
+  }
+  .import-preview th,
+  .import-preview td {
+    padding: 0.4rem;
+  }
+}
+.import-view input,
+.import-view select,
+.import-view button {
+  padding: 0.6rem 1rem;
+  border: 1px solid #ccc;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  background: #fff;
+  color: #15191e;
+}
+
+.import-view input:focus,
+.import-view select:focus,
+.import-view button:focus {
+  outline: 2px solid #ff5900;
+  outline-offset: 2px;
+}
+
+.import-view button {
+  background: #ff5900;
+  color: #000;
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.import-view button:hover {
+  background: #e04e00;
+}
+
+.import-view textarea {
+  border: 1px solid #b9bbc6;
+  border-radius: 12px;
+  padding: 12px;
+  font: inherit;
+}
+.import-view select {
+  max-width: 100%;
+}
+.import-view button:disabled {
+  opacity: 0.55;
+}
+.import-form {
+  margin: 24px 0;
+}
+.row-category {
+  max-width: 190px;
+}
+
+.import-view,
+.import-form,
+.import-mapping,
+.import-actions,
+.import-form > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.import-form {
+  grid-template-columns: minmax(0, 1fr);
+}
+.import-view input,
+.import-view select,
+.import-view textarea {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.import-view input[type='checkbox'] {
+  width: auto;
+}
+.import-view textarea {
+  white-space: pre;
+  overflow: auto;
+}

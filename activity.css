@@ -1,0 +1,533 @@
+.activity {
+  background: #fff;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  padding: 1rem;
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.activity *,
+.activity *::before,
+.activity *::after {
+  box-sizing: border-box;
+}
+
+.activity .filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.activity .filters > * {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.activity #account-select {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  color: #333;
+  max-width: 100%;
+}
+
+.activity details {
+  margin-bottom: 0.5rem;
+}
+
+.activity details summary {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.4rem 0.6rem;
+  background: #fafafa;
+  border: 1px solid #eee;
+  border-radius: 4px;
+  font-weight: 500;
+  user-select: none;
+}
+
+.activity details summary::-webkit-details-marker {
+  display: none;
+}
+
+.activity details summary::after {
+  content: '▸';
+  font-size: 0.9em;
+  margin-left: 0.5rem;
+  transition: transform 0.15s ease;
+}
+
+.activity details[open] summary::after {
+  transform: rotate(90deg);
+}
+
+.activity details .bill-controls {
+  display: flex;
+  gap: 0.3rem;
+  flex: 0 0 auto;
+}
+
+.bill-name details {
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.bill-name details summary {
+  background: #f9f9f9;
+}
+
+.bill-name details .bill-controls {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+#purchase {
+  display: grid;
+  grid-template-columns: repeat(6, auto);
+  gap: 0.5rem;
+  align-items: end;
+  padding: 0.8rem;
+  background: #fafafa;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  margin: 1rem 0;
+}
+
+#purchase label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8rem;
+  color: #555;
+  gap: 0.2rem;
+}
+
+#purchase input,
+#purchase select,
+#purchase textarea {
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #ccc;
+  border-radius: 4px;
+  font: inherit;
+  color: #333;
+  background: #fff;
+  min-width: 0;
+}
+
+#purchase input[type='checkbox'] {
+  width: auto;
+  margin-top: 0.2rem;
+}
+
+#purchase button {
+  background: #4a90d9;
+  color: #fff;
+  border: none;
+  padding: 0.4rem 0.8rem;
+  border-radius: 12px;
+  cursor: pointer;
+  font: inherit;
+  white-space: nowrap;
+}
+
+#purchase button:hover {
+  background: #3a7bc8;
+}
+
+.transactions-list {
+  margin-top: 1rem;
+}
+
+.transaction-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto auto;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.5rem 0.6rem;
+  border-bottom: 1px solid #f0f0f0;
+  background: #fff;
+  transition: background 0.1s;
+}
+
+.transaction-row:hover {
+  background: #f9f9f9;
+}
+
+.transaction-row > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.transaction-row [data-edit],
+.transaction-row [data-remove] {
+  cursor: pointer;
+  background: none;
+  border: 1px solid #ccc;
+  border-radius: 12px;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8rem;
+  color: #333;
+  white-space: nowrap;
+}
+
+.transaction-row [data-edit]:hover {
+  background: #f0f0f0;
+}
+
+.transaction-row [data-remove] {
+  color: #c00;
+  border-color: #f0c0c0;
+}
+
+.transaction-row [data-remove]:hover {
+  background: #fde;
+}
+
+[data-payment],
+[data-link] {
+  color: #4a90d9;
+  cursor: pointer;
+  text-decoration: none;
+  font-size: 0.9em;
+  display: inline-block;
+}
+
+[data-payment]:hover,
+[data-link]:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 650px) {
+  .activity {
+    padding: 0.75rem;
+    font-size: 13px;
+  }
+
+  .activity .filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #purchase {
+    grid-template-columns: 1fr;
+    gap: 0.4rem;
+  }
+
+  #purchase button {
+    width: 100%;
+  }
+
+  .transaction-row {
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+    padding: 0.6rem 0.4rem;
+  }
+
+  .transaction-row > * {
+    white-space: normal;
+    overflow: visible;
+  }
+
+  .transaction-row [data-edit],
+  .transaction-row [data-remove] {
+    align-self: flex-start;
+    margin-top: 0.2rem;
+  }
+
+  .bill-name details .bill-controls {
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .activity details summary {
+    flex-wrap: wrap;
+    row-gap: 0.3rem;
+  }
+
+  .activity details summary::after {
+    align-self: center;
+  }
+}
+
+@media (max-width: 390px) {
+  .activity {
+    padding: 0.5rem;
+    font-size: 12px;
+  }
+
+  #purchase {
+    padding: 0.5rem;
+  }
+
+  .transaction-row [data-edit],
+  .transaction-row [data-remove] {
+    width: 100%;
+    text-align: center;
+  }
+
+  .activity .filters > * {
+    width: 100%;
+  }
+
+  .activity #account-select {
+    width: 100%;
+  }
+}
+
+.activity > h1 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.activity > p {
+  font-size: 1rem;
+  color: #444;
+  margin-bottom: 1.5rem;
+}
+
+.activity .filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.activity .filters input,
+.activity .filters select,
+.activity .filters button {
+  padding: 0.6rem 1rem;
+  border: 1px solid #ccc;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  background: #fff;
+  color: #15191e;
+}
+
+.activity .filters input:focus,
+.activity .filters select:focus,
+.activity .filters button:focus {
+  outline: 2px solid #ff5900;
+  outline-offset: 2px;
+}
+
+.activity .filters button {
+  background: #ff5900;
+  color: #000;
+  border: none;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.activity .filters button:hover {
+  background: #e04e00;
+}
+
+/* Breakdown item */
+.breakdown-item {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border-radius: 12px;
+  margin-bottom: 0.5rem;
+  align-items: center;
+}
+
+.breakdown-item span {
+  font-size: 0.9rem;
+}
+
+@media (max-width: 600px) {
+  .breakdown-item {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Transaction row */
+.transaction-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: #fff;
+  border-radius: 12px;
+  margin-bottom: 0.5rem;
+  align-items: center;
+  font-size: 0.9rem;
+}
+
+.transaction-row > * {
+  min-width: 0;
+}
+
+.transaction-row button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #15191e;
+  padding: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.transaction-row button:hover {
+  color: #ff5900;
+}
+
+@media (max-width: 1049px) {
+  .transaction-row {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .transaction-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Purchase form */
+#purchase {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  padding: 1.5rem;
+  background: #fff;
+  border-radius: 12px;
+  max-width: 800px;
+}
+
+#purchase label {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+#purchase input,
+#purchase select {
+  width: 100%;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid #ccc;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  background: #fff;
+  color: #15191e;
+}
+
+#purchase input:focus,
+#purchase select:focus {
+  outline: 2px solid #ff5900;
+  outline-offset: 2px;
+}
+
+#purchase label.refund-label {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#purchase button[type='submit'] {
+  grid-column: 1 / -1;
+  padding: 0.75rem 1.5rem;
+  background: #ff5900;
+  color: #000;
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  justify-self: start;
+}
+
+#purchase button[type='submit']:hover {
+  background: #e04e00;
+}
+
+@media (max-width: 600px) {
+  #purchase {
+    grid-template-columns: 1fr;
+  }
+
+  #purchase label,
+  #purchase input,
+  #purchase select {
+    grid-column: 1;
+  }
+
+  #purchase button[type='submit'] {
+    justify-self: stretch;
+  }
+}
+
+/* Bill name details */
+.bill-name details {
+  margin-bottom: 0.5rem;
+}
+
+.bill-name summary {
+  cursor: pointer;
+  padding: 0.5rem 0;
+  font-weight: 600;
+}
+
+.bill-name form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.75rem;
+  background: #f9f9fc;
+  border-radius: 12px;
+}
+
+.bill-name form input,
+.bill-name form select,
+.bill-name form button {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  background: #fff;
+  color: #15191e;
+}
+
+.bill-name form button {
+  background: #ff5900;
+  color: #000;
+  border: none;
+  cursor: pointer;
+}
+
+.bill-name form button:hover {
+  background: #e04e00;
+}
+
+/* Data attributes */
+[data-payment],
+[data-link] {
+  text-decoration: none;
+  color: inherit;
+}
+
+[data-payment]:hover,
+[data-link]:hover {
+  color: #ff5900;
+}

@@ -1,0 +1,546 @@
+import { transferPanel, reconciliationPanel, statementPanel } from './phase9-ui.mjs';
+import { esc, inputValue, money as formatMoney } from './format.mjs';
+import { manual } from './help.mjs';
+import { goals, year, recovery, rollover, schedule, billDay } from './features.mjs';
+import { transactions, billActions } from './activity.mjs';
+import { accounts, insights } from './insights.mjs';
+import { statement } from './imports.mjs';
+import { closing, dashboard } from './close.mjs';
+
+const CURRENCIES = ['CAD', 'USD', 'GBP', 'EUR'];
+export const GROUP_NAMES = {
+  income: 'Income',
+  adjustments: 'Adjustments',
+  bills: 'Bills',
+  debt: 'Debt',
+  business: 'Business bills',
+  living: 'Daily living',
+  savings: 'Savings',
+};
+
+function dueLabel(day) {
+  const ending = day >= 11 && day <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[day % 10] || 'th';
+  return 'Due on the ' + day + ending;
+}
+export function screen({
+  seed,
+  state,
+  view,
+  filterGroup,
+  searchTerm,
+  showBlanks,
+  saveStatus,
+  saveError,
+  persistenceBlocked,
+  getComputed,
+}) {
+  const money = (cents) => formatMoney(cents, state.currency);
+  const profileName = (id) => state.profileNames[id];
+  function navButton(id, label, icon) {
+    return /* HTML */ `<button
+      class="nav-item ${view === id ? 'active' : ''}"
+      data-view="${id}"
+      ${view === id ? 'aria-current="page"' : ''}
+    >
+      <span class="nav-icon" aria-hidden="true">${icon}</span>${label}
+    </button>`;
+  }
+  function percent(n, d) {
+    return d > 0 ? Math.min(100, Math.max(0, (n / d) * 100)) : 0;
+  }
+  function header() {
+    const selectedYear = state.selectedMonth.slice(0, 4);
+    const yearOptions = Array.from({ length: 100 }, (_, i) => String(2000 + i))
+      .map(
+        (y) =>
+          /* HTML */ `<option value="${y}" ${selectedYear === y ? 'selected' : ''}>${y}</option>`,
+      )
+      .join('');
+    const monthOptions = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, '0'))
+      .map(
+        (m) =>
+          /* HTML */ `<option
+            value="${selectedYear}-${m}"
+            ${state.selectedMonth === `${selectedYear}-${m}` ? 'selected' : ''}
+          >
+            ${new Date(`${selectedYear}-${m}-02T00:00:00`).toLocaleDateString(undefined, { month: 'long' })}
+          </option>`,
+      )
+      .join('');
+    const profileOptions = seed.profiles
+      .map(
+        (p) =>
+          /* HTML */ `<option
+            value="${esc(p.id)}"
+            ${state.selectedProfile === p.id ? 'selected' : ''}
+          >
+            ${esc(profileName(p.id))}
+          </option>`,
+      )
+      .join('');
+    return /* HTML */ `<header class="topbar">
+      <button class="mobile-brand" data-view="overview">
+        <span class="ember-mark" aria-hidden="true"></span><b>Ember</b>
+      </button>
+      <div class="context-controls">
+        <label
+          >Profile<select id="profile-select">
+            ${profileOptions}
+          </select></label
+        >
+        <label
+          >Year<select id="year-select">
+            ${yearOptions}
+          </select></label
+        >
+        <label
+          >Month<select id="month-select">
+            ${monthOptions}
+          </select></label
+        >
+      </div>
+      <span id="save-status" class="save-status ${saveError ? 'error-text' : ''}" aria-live="polite"
+        >${esc(saveStatus)}</span
+      >
+    </header>`;
+  }
+  function shell(content) {
+    return /* HTML */ `<aside class="sidebar">
+        <a class="brand" href="#overview" aria-label="Ember Budget overview"
+          ><span class="ember-mark" aria-hidden="true"></span
+          ><span>Ember <small>Budget</small></span></a
+        >
+        <nav aria-label="Main navigation">
+          ${navButton('overview', 'Overview', '◫')} ${navButton('budget', 'Budget', '▤')}
+          ${navButton('transactions', 'Transactions', '↔')} ${navButton('bills', 'Bills', '◷')}
+          ${navButton('goals', 'Goals & debt', '◎')} ${navButton('year', 'Year', '▥')}
+          ${navButton('accounts', 'Accounts', '▣')} ${navButton('insights', 'Insights', '◔')}
+          ${navButton('import', 'Import', '⇪')} ${navButton('close', 'Reconcile', '✓')}
+          ${navButton('settings', 'Settings', '⚙')} ${navButton('help', 'Help', '?')}
+        </nav>
+        <div class="side-footer">${state.selectedMonth.slice(0, 4)} · Saved on this device</div>
+      </aside>
+      <main class="main-area">
+        ${header()}
+        <div class="content">${content}</div>
+      </main>`;
+  }
+  function sectionTotals(result) {
+    return result.groups
+      .map(
+        (g) =>
+          /* HTML */ `<a
+            class="breakdown-row"
+            href="#budget"
+            data-view="budget"
+            data-filter="${esc(g.id)}"
+            ><span>${esc(g.name || GROUP_NAMES[g.id] || g.id)}</span><span>${money(g.planned)}</span
+            ><span class="breakdown-bar"
+              ><i style="width:${percent(g.planned, result.allocated)}%"></i></span
+          ></a>`,
+      )
+      .join('');
+  }
+  function overview() {
+    const { result } = getComputed();
+    const remain = result.remaining;
+    const railLabel =
+      result.income == null
+        ? 'Allocation breakdown unavailable until income is entered'
+        : `${money(result.allocated)} allocated from ${money(result.income)}`;
+    const blankButton =
+      '<button class="button secondary" data-view="budget" data-blanks>Show blank lines</button>';
+    const progress = Number.isFinite(result.completion) ? result.completion : 0;
+    const lines = result.groups.flatMap((group) => group.items);
+    const filled = lines.filter((i) => i.planned != null).length;
+    const heading =
+      result.income == null
+        ? "Start with this month's income."
+        : remain == null
+          ? "Enter your income to see what's left."
+          : remain < 0
+            ? `${money(-remain)} over plan`
+            : remain === 0
+              ? result.balanced
+                ? 'Every dollar is assigned.'
+                : 'Review your blank lines.'
+              : `${money(remain)} left to assign`;
+    const helper =
+      result.income == null
+        ? "Enter this month's income to see what's left to plan."
+        : remain == null
+          ? "Enter your income to see what's left."
+          : remain < 0
+            ? `You've planned ${money(-remain)} more than you earn this month.`
+            : "Income minus everything you've planned.";
+    return /* HTML */ `<div class="page-heading">
+        <div>
+          <p class="eyebrow">
+            ${esc(state.selectedMonth)} · ${esc(profileName(state.selectedProfile))}
+          </p>
+          <h1>${esc(heading)}</h1>
+        </div>
+        <button class="button primary" data-view="budget">Open budget</button>
+      </div>
+      <section class="hero-summary">
+        <div>
+          <div class="label">Remaining to assign</div>
+          <div class="remaining-value" data-testid="remaining">${money(remain)}</div>
+          <p>${esc(helper)}</p>
+        </div>
+        <div class="rail-wrap">
+          <div class="rail-labels"><span>Income</span><span>Allocated</span></div>
+          <div class="allocation-rail" role="img" aria-label="${railLabel}">
+            <span class="rail-income"></span
+            ><span
+              class="rail-allocated"
+              style="width:${percent(result.allocated, result.income)}%"
+            ></span>
+          </div>
+          <div class="rail-labels">
+            <span>${money(result.income)}</span><span>${money(result.allocated)} allocated</span>
+          </div>
+        </div>
+      </section>
+      <div class="metric-grid">
+        <article class="metric-card">
+          <span class="label">Planned income</span><strong>${money(result.income)}</strong
+          ><small>Actual ${money(result.actualIncome)}</small>
+        </article>
+        <article class="metric-card">
+          <span class="label">Planned allocated</span><strong>${money(result.allocated)}</strong
+          ><small>Actual ${money(result.actualAllocated)}</small>
+        </article>
+        <article class="metric-card">
+          <span class="label">Actual remaining</span
+          ><strong>${money(result.actualRemaining)}</strong><small>Based on actual entries</small>
+        </article>
+      </div>
+      ${dashboard(state, getComputed().profile)}
+      <div class="overview-lower">
+        <section class="panel breakdown">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow">Your plan</p>
+              <h2>Where it's planned to go</h2>
+            </div>
+            <button class="text-button" data-view="budget">View budget →</button>
+          </div>
+          <div class="breakdown-list">${sectionTotals(result)}</div>
+        </section>
+        <section class="panel progress-panel">
+          <p class="eyebrow">Filled in</p>
+          <div class="progress-number">${progress}<span>%</span></div>
+          <progress
+            max="100"
+            value="${progress}"
+            aria-label="Budget entry completion ${progress}%"
+          ></progress>
+          <p>${filled} of ${lines.length} lines filled in. Blank lines aren't counted as $0.</p>
+          ${remain > 0 ? /* HTML */ `<p>${money(remain)} still to assign.</p>` : ''}
+          ${filled < lines.length ? blankButton : ''}
+        </section>
+      </div>`;
+  }
+  function itemRow(group, item) {
+    const isIncome = group.id === 'income';
+    const readonly = item.rate != null;
+    const rateTag = readonly
+      ? `<span class="tag formula-tag">${(item.rate * 100).toLocaleString()}% of income</span>`
+      : '';
+    const dayTag = item.dueDay == null ? '' : `<span class="tag">${dueLabel(item.dueDay)}</span>`;
+    const plan = item.planned == null ? null : item.planned;
+    const actual = item.actual;
+    const variance = isIncome
+      ? plan == null || actual == null
+        ? null
+        : actual - plan
+      : plan == null || actual == null
+        ? null
+        : plan - actual;
+    const symbol =
+      new Intl.NumberFormat(undefined, {
+        style: 'currency',
+        currency: state.currency,
+        currencyDisplay: 'narrowSymbol',
+      })
+        .formatToParts(0)
+        .find((p) => p.type === 'currency')?.value || state.currency;
+    return /* HTML */ `<tr data-row="${esc(item.id)}">
+      <td class="name-cell">
+        <strong>${esc(item.name)}</strong><span class="item-meta">${rateTag}${dayTag}</span>
+      </td>
+      <td>
+        <label class="sr-only" for="planned-${esc(item.id)}">${esc(item.name)} planned amount</label
+        ><span class="amount-input ${readonly ? 'readonly' : ''}"
+          ><span>${esc(symbol)}</span
+          ><input
+            id="planned-${esc(item.id)}"
+            inputmode="decimal"
+            type="number"
+            min="0"
+            step="0.01"
+            value="${inputValue(plan)}"
+            placeholder="—"
+            data-item="${esc(item.id)}"
+            data-field="planned"
+            ${readonly ? 'readonly aria-label="Calculated planned amount"' : ''}
+        /></span>
+      </td>
+      <td>
+        <label class="sr-only" for="actual-${esc(item.id)}">${esc(item.name)} actual amount</label
+        ><span class="amount-input"
+          ><span>${esc(symbol)}</span
+          ><input
+            id="actual-${esc(item.id)}"
+            inputmode="decimal"
+            type="number"
+            min="0"
+            step="0.01"
+            value="${inputValue(actual)}"
+            placeholder="—"
+            data-item="${esc(item.id)}"
+            data-field="actual"
+        /></span>
+      </td>
+      <td class="variance ${variance > 0 ? 'positive' : variance < 0 ? 'negative' : ''}">
+        ${money(variance)}
+      </td>
+      <td class="row-actions">
+        <button
+          class="icon-button delete-item"
+          data-item="${esc(item.id)}"
+          aria-label="Delete ${esc(item.name)}"
+        >
+          ×
+        </button>
+      </td>
+    </tr>`;
+  }
+  function budget() {
+    const { result } = getComputed();
+    const term = searchTerm.trim().toLocaleLowerCase();
+    const sections = result.groups
+      .filter((g) => filterGroup === 'all' || g.id === filterGroup)
+      .map((g) => {
+        const items = g.items.filter(
+          (it) => (!showBlanks || it.planned == null) && it.name.toLocaleLowerCase().includes(term),
+        );
+        if (!items.length) return '';
+        const calculated = result.groups.find((x) => x.id === g.id);
+        return /* HTML */ `<section class="budget-section">
+          <div class="section-title">
+            <div>
+              <p class="eyebrow">${esc(g.id)}</p>
+              <h2>${esc(g.name || GROUP_NAMES[g.id])}</h2>
+            </div>
+            <div class="section-total">
+              <span>Planned</span><strong>${money(calculated?.planned)}</strong>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Category</th>
+                  <th scope="col">Planned</th>
+                  <th scope="col">Actual</th>
+                  <th scope="col">Variance</th>
+                  <th scope="col"><span class="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                ${items.map((it) => itemRow(g, calculated?.items.find((x) => x.id === it.id) || it)).join('')}
+              </tbody>
+            </table>
+          </div>
+        </section>`;
+      })
+      .join('');
+    return /* HTML */ `<div class="page-heading compact-heading">
+        <div>
+          <p class="eyebrow">
+            ${esc(state.selectedMonth)} · ${esc(profileName(state.selectedProfile))}
+          </p>
+          <h1>Budget ${state.selectedMonth.slice(0, 4)}</h1>
+          <p class="heading-copy">Plan each line, then record what actually happened.</p>
+        </div>
+        <button class="button primary" id="add-category">+ Add category</button>
+      </div>
+      <div class="budget-toolbar">
+        <label class="search-box"
+          ><span aria-hidden="true">⌕</span><span class="sr-only">Search categories</span
+          ><input
+            id="search"
+            type="search"
+            placeholder="Search categories"
+            value="${esc(searchTerm)}" /></label
+        ><label class="filter-select"
+          >Section<select id="group-filter">
+            <option value="all">All sections</option>
+            ${Object.entries(GROUP_NAMES)
+              .map(
+                ([id, name]) =>
+                  /* HTML */ `<option value="${id}" ${filterGroup === id ? 'selected' : ''}>
+                    ${name}
+                  </option>`,
+              )
+              .join('')}
+          </select></label
+        ><label class="blank-filter"
+          ><input id="show-blanks" type="checkbox" ${showBlanks ? 'checked' : ''} /> Show blank
+          lines</label
+        >
+        <div class="budget-total">Remaining <strong>${money(result.remaining)}</strong></div>
+      </div>
+      ${rollover(state)}
+      ${sections || '<div class="empty-state">No matching categories. Try another search or add a category.</div>'}
+      <p class="table-note">Variance: a positive number means you're better off than planned.</p>`;
+  }
+  function bills() {
+    const { profile, result } = getComputed();
+    const due = result.groups
+      .flatMap((g) =>
+        g.items
+          .map((i) => ({ ...i, dueDay: billDay(state, i) }))
+          .filter((i) => i.dueDay != null)
+          .map((i) => ({ ...i, groupName: g.name || GROUP_NAMES[g.id] })),
+      )
+      .sort((a, b) => a.dueDay - b.dueDay || a.name.localeCompare(b.name));
+    return /* HTML */ `<div class="page-heading compact-heading">
+        <div>
+          <p class="eyebrow">${esc(state.selectedMonth)}</p>
+          <h1>Upcoming bills</h1>
+          <p class="heading-copy">Due days from your spreadsheet and custom schedules.</p>
+        </div>
+        <button class="button secondary" data-view="budget">Edit amounts</button>
+      </div>
+      ${schedule(state, profile)}
+      ${
+        due.length
+          ? /* HTML */ `<section class="panel bill-list">
+              ${due
+                .map(
+                  (i) =>
+                    /* HTML */ `<article class="bill-row">
+                      <div class="bill-day"><strong>${dueLabel(i.dueDay)}</strong></div>
+                      <div class="bill-name">
+                        <strong>${esc(i.name)}</strong
+                        ><span>${esc(i.groupName)}</span>${billActions(state, profile, i)}
+                      </div>
+                      <div class="bill-amount">${money(i.planned)}<small>planned</small></div>
+                      <div class="bill-amount actual-amount">
+                        ${money(i.actual)}<small>actual</small>
+                      </div>
+                    </article>`,
+                )
+                .join('')}
+            </section>`
+          : '<div class="empty-state">No due days set for this budget.</div>'
+      }`;
+  }
+  function settings() {
+    const currencies = CURRENCIES.map(
+      (c) => /* HTML */ `<option ${state.currency === c ? 'selected' : ''}>${c}</option>`,
+    ).join('');
+    return /* HTML */ `<div class="page-heading compact-heading">
+        <div>
+          <p class="eyebrow">Your preferences</p>
+          <h1>Settings</h1>
+          <p class="heading-copy">Currency, backups and export.</p>
+        </div>
+      </div>
+      <section class="settings-grid">
+        <article class="panel setting-card">
+          <p class="eyebrow">Display</p>
+          <h2>Currency</h2>
+          <p>Changes the currency label only. No conversion is applied.</p>
+          <label
+            >Currency<select id="currency-select">
+              ${currencies}
+            </select></label
+          >
+        </article>
+        <article class="panel setting-card">
+          <p class="eyebrow">Your data</p>
+          <h2>Back up your budget</h2>
+          <p>
+            Your budget is stored only in this browser. It isn't encrypted, and clearing browser
+            data deletes it, so keep a backup somewhere else.
+          </p>
+          <div class="setting-actions">
+            <button class="button secondary" id="backup-json">
+              ${persistenceBlocked ? 'Download unvalidated saved text' : 'Download JSON backup'}</button
+            ><button
+              class="button secondary"
+              id="export-csv"
+              ${persistenceBlocked ? 'disabled' : ''}
+            >
+              Export current month as CSV
+            </button>
+          </div>
+          <label class="file-label"
+            >Restore from JSON<input id="restore-file" type="file" accept="application/json,.json"
+          /></label>
+        </article>
+      </section>
+      <p class="footnote">
+        One file holds every budget and month. Save it somewhere other than this computer.
+      </p>
+      <article class="panel setting-card">
+        <h2>Budget names</h2>
+        <div class="profile-rename-list">
+          ${seed.profiles
+            .map(
+              ({ id }, index) =>
+                /* HTML */ `<form data-rename="${id}" class="profile-rename-row">
+                  <label
+                    >Budget ${index + 1}<input
+                      required
+                      maxlength="100"
+                      type="text"
+                      id="profile-name-${id}"
+                      value="${esc(profileName(id))}"
+                  /></label>
+                  <button class="button secondary" id="rename-profile-${id}">Rename</button>
+                </form>`,
+            )
+            .join('')}
+        </div>
+      </article>
+      <article class="panel setting-card">
+        <h2>About Ember Budget</h2>
+        <p>
+          Your budget spreadsheet, rebuilt as an app that keeps your numbers on this device. Three
+          budgets, twelve months, percentage deductions worked out for you, and blanks never
+          mistaken for zeros. No account, no bank link. Back it up to one file or export to CSV
+          whenever you like.
+        </p>
+        <p>
+          Stored in this browser only and not encrypted. Clearing browser data deletes it, so keep a
+          backup somewhere else.
+        </p>
+      </article>
+      ${recovery}`;
+  }
+
+  return shell(
+    {
+      transactions: () => transactions(state, getComputed().profile),
+      accounts: () =>
+        accounts(state, getComputed().profile) + transferPanel(state, getComputed().profile),
+      insights: () => insights(state, getComputed().profile),
+      import: () =>
+        statementPanel(state, getComputed().profile) + statement(state, getComputed().profile),
+      close: () =>
+        reconciliationPanel(state, getComputed().profile) + closing(state, getComputed().profile),
+      goals: () => goals(state, getComputed().profile),
+      year: () => year(state),
+      help: () => manual,
+      overview,
+      budget,
+      bills,
+      settings,
+    }[view](),
+  );
+}
