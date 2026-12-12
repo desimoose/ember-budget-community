@@ -16,7 +16,7 @@ internal static class Launcher
     private const string Marker = "EmberBudgetDesktop/1";
     private static readonly Dictionary<string, string> Assets = BuildAssetMap();
     private static readonly Dictionary<string, string> Types = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
-        { ".html", "text/html; charset=utf-8" }, { ".mjs", "text/javascript; charset=utf-8" },
+        { ".woff2", "font/woff2" }, { ".html", "text/html; charset=utf-8" }, { ".mjs", "text/javascript; charset=utf-8" },
         { ".css", "text/css; charset=utf-8" }, { ".json", "application/json; charset=utf-8" },
         { ".webmanifest", "application/manifest+json" }, { ".png", "image/png" }
     };

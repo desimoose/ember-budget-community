@@ -33,7 +33,7 @@ function categoryFor(p, itemId) {
   return p?.groups?.find((g) => g.items?.some((item) => item.id === itemId))?.id;
 }
 
-function accountData(s, p) {
+export function accountData(s, p) {
   const transactions = profileTransactions(s, p);
   return (s?.accounts ?? [])
     .filter((a) => a.profile === s?.selectedProfile)

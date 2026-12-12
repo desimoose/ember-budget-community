@@ -1,4 +1,4 @@
-const cacheName = 'ember-budget-web-v9-4';
+const cacheName = 'ember-budget-web-v10-1';
 const cache = globalThis.caches;
 globalThis.addEventListener('install', (event) => {
   event.waitUntil(
@@ -19,7 +19,7 @@ globalThis.addEventListener('activate', (e) =>
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith('ember-budget-shell-') && k !== cacheName)
+            .filter((k) => k.startsWith('ember-budget-web-') && k !== cacheName)
             .map((k) => cache.delete(k)),
         ),
       )
@@ -31,7 +31,9 @@ globalThis.addEventListener('fetch', (event) => {
     return;
   event.respondWith(
     fetch(event.request).catch(async (error) => {
-      const cached = await (await cache.open(cacheName)).match(event.request);
+      const cached = await (
+        await cache.open(cacheName)
+      ).match(event.request, { ignoreSearch: event.request.mode === 'navigate' });
       if (!cached) throw error;
       return cached;
     }),

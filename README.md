@@ -1,5 +1,7 @@
 # Ember Budget
 
+[Open Ember](https://ember-budget.pages.dev/app/) · [Try a sample month](https://ember-budget.pages.dev/app/?demo=1) · [Phase 10 guide and verification](PHASE-10.md)
+
 Free, open-source budgeting for people who want to keep their records on their own devices. Plan a month, record purchases, review statement imports and reconcile accounts. The app includes an illustrated walkthrough and fictional examples.
 
 ## Run locally

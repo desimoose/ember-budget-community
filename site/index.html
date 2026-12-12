@@ -9,6 +9,23 @@
       content="Plan a month, track what changed and check your accounts. Ember is a free, private budget you can keep on your device."
     />
     <meta name="theme-color" content="#faf8f2" />
+    <meta name="color-scheme" content="light" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ember Budget" />
+    <meta property="og:title" content="Ember Budget | Spend it on purpose" />
+    <meta
+      property="og:description"
+      content="A private, open source budget that lives on your device."
+    />
+    <meta property="og:url" content="https://ember-budget.pages.dev/" />
+    <meta property="og:image" content="https://ember-budget.pages.dev/paper.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Ember Budget | Spend it on purpose" />
+    <meta
+      name="twitter:description"
+      content="A private, open source budget that lives on your device."
+    />
+    <link rel="canonical" href="https://ember-budget.pages.dev/" />
     <link rel="icon" href="/app/icon-192.png" />
     <link rel="stylesheet" href="/site.css" />
 
@@ -18,7 +35,8 @@
     <header>
       <a href="/" class="word"><i></i>Ember</a>
       <nav>
-        <a href="#month">How it works</a><a href="#privacy">Privacy</a
+        <a href="#month">How it works</a><a href="/privacy/">Privacy</a
+        ><a href="/roadmap/">Roadmap</a><a href="/releases/">Releases</a
         ><a href="#install">Install</a>
       </nav>
       <a href="/app/" class="cta">Open Ember</a>
@@ -28,7 +46,8 @@
         <div class="copy">
           <h1><span>Spend it</span><span>on purpose.</span></h1>
           <p>See what’s left after bills and savings. Free and open source.</p>
-          <a class="cta orange" href="/app/">Start my budget</a>
+          <a class="cta orange" href="/app/?demo=1">Try a sample month</a>
+          <a class="source-link" href="#install">Or install Ember on your device</a>
         </div>
         <div id="art" aria-hidden="true"><canvas></canvas></div>
         <div class="foot">
@@ -75,11 +94,29 @@
           <button id="move">Move $300</button>
         </div>
       </section>
+      <section class="inside10">
+        <div>
+          <h2>One month at a time.</h2>
+          <p>
+            Record a purchase with the plus button. See what remains in your plan, then check the
+            bills coming up next.
+          </p>
+          <a class="cta" href="/app/">Start my budget</a>
+        </div>
+        <figure class="app-preview">
+          <img
+            src="/app-preview.png"
+            alt="Ember Budget open on a phone, showing the overview and a prompt to open this month's budget"
+            loading="lazy"
+          />
+          <figcaption>A look inside Ember · your own budget stays on your device</figcaption>
+        </figure>
+      </section>
       <section id="privacy" class="private">
         <h2 class="reveal">Who sees your numbers?</h2>
         <p>
-          Your budget lives in this browser. Anyone who uses the same browser profile can see it.
-          Ember works offline and never asks for a bank login.
+          Your budget stays in this browser profile. Ember works offline and never asks for a bank
+          login. People who share this profile can see its data.
         </p>
         <p>
           Moving devices? Download a full backup in Settings, then restore it on the new one. Each
@@ -89,10 +126,8 @@
       <section id="install">
         <div class="reveal">
           <h2>Take Ember with you.</h2>
-          <a class="cta orange" href="/app/">Open Ember</a>
-          <a class="windows" href="https://ember-budget.pages.dev/EmberBudgetSetup.exe" download
-            >Download for Windows</a
-          >
+          <a class="cta orange" href="/app/">Open Ember <span aria-hidden="true">↗</span></a>
+          <a class="windows" href="/EmberBudgetSetup.exe" download>Download for Windows</a>
         </div>
         <div class="faq">
           <details open>
@@ -134,7 +169,8 @@
     <footer>
       <a href="/" class="word"><i></i>Ember</a
       ><a href="https://github.com/desimoose/ember-budget-community">Source code</a
-      ><a href="/app/#help">User guide</a><a href="#">Back to top</a>
+      ><a href="/app/#help">User guide</a><a href="/privacy/">Privacy</a
+      ><a href="/roadmap/">Roadmap</a><a href="/releases/">Releases</a><a href="#">Back to top</a>
     </footer>
   </body>
 </html>

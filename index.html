@@ -16,12 +16,18 @@
 <link rel="stylesheet" href="./activity.css">
 <link rel="stylesheet" href="./release.css">
 <link rel="stylesheet" href="./imports.css">
-<link rel="stylesheet" href="./install.css"></head>
+<link rel="stylesheet" href="./install.css"><link rel="preload" as="font" type="font/woff2" crossorigin href="./inter.woff2">
+<link rel="stylesheet" href="./mobile.css">
+<link rel="stylesheet" href="./quick.css">
+<link rel="stylesheet" href="./everyday.css">
+</head>
 <body>
   <div class="carbon-strip" aria-hidden="true"></div>
   <div id="app" class="app-shell">
     <div class="load-fallback" role="status">Opening your budget…</div>
   </div>
+  <script type="module" src="./everyday.mjs"></script>
+  <script type="module" src="./quick.mjs"></script>
   <script type="module" src="./app.mjs"></script>
 <script type="module" src="./install.mjs"></script></body>
 </html>

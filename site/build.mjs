@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 const modules = resolve(process.env.EMBER_TOOLS || 'site/node_modules');
@@ -15,15 +15,31 @@ if (
   )
 )
   throw Error('Expected blank public categories.');
-const files = JSON.parse(await readFile('assets.json','utf8'));
+const files = JSON.parse(await readFile('assets.json', 'utf8'));
 for (const name of files) {
-  const target=join(root,'app',name);
-  await mkdir(dirname(target),{recursive:true});
-  await copyFile(name,target);
+  const target = join(root, 'app', name);
+  await mkdir(dirname(target), { recursive: true });
+  await copyFile(name, target);
 }
-await copyFile('site/paper.png',join(root,'paper.png'));
-for (const file of ['index.html', 'site.css', 'site.js', '_headers'])
+await copyFile('site/paper.png', join(root, 'paper.png'));
+await copyFile('site/app-preview.png', join(root, 'app-preview.png'));
+for (const file of ['index.html', 'site.css', 'site.js', 'page.css', '_headers'])
   await copyFile('site/' + file, root + '/' + file);
+for (const page of ['privacy', 'roadmap', 'releases']) {
+  await mkdir(join(root, page), { recursive: true });
+  let html = await readFile(`site/${page}/index.html`, 'utf8');
+  if (!process.env.EMBER_WINDOWS_SHA256)
+    html = html.replace(/\s*<a[^>]+href="\/EmberBudgetSetup\.exe"[^>]*>[^<]*<\/a>/g, '');
+  await writeFile(join(root, page, 'index.html'), html);
+}
+if (!process.env.EMBER_WINDOWS_SHA256) {
+  await rm(join(root, 'EmberBudgetSetup.exe'), { force: true });
+  const home = await readFile(join(root, 'index.html'), 'utf8');
+  await writeFile(
+    join(root, 'index.html'),
+    home.replace(/\s*<a class="windows"[^>]*>[^<]*<\/a>/g, ''),
+  );
+}
 for (const [src, dest] of [
   ['@fontsource-variable/inter/files/inter-latin-wght-normal.woff2', 'inter.woff2'],
   ['@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2', 'display.woff2'],
@@ -44,11 +60,12 @@ await esbuild.build({
   outfile: root + '/three.js',
 });
 
-// Only include an explicitly requested, verified Windows release.
+// Publish a Windows installer only when the release job explicitly pins its digest.
 if (process.env.EMBER_WINDOWS_SHA256) {
   const { createHash } = await import('node:crypto');
   const installer = await readFile('output/EmberBudgetSetup.exe');
-  if (createHash('sha256').update(installer).digest('hex') !== process.env.EMBER_WINDOWS_SHA256.toLowerCase())
+  const expected = process.env.EMBER_WINDOWS_SHA256.toLowerCase();
+  if (createHash('sha256').update(installer).digest('hex') !== expected)
     throw Error('Installer hash mismatch');
   await writeFile(join(root, 'EmberBudgetSetup.exe'), installer);
 }

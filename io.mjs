@@ -1,9 +1,11 @@
+import { budgetStore, backupSent } from './workspace.mjs';
 import { calculate } from './core.mjs';
 import { backupPayload, loadState } from './state.mjs';
 export function downloadJSON(seed) {
-  const loaded = loadState(localStorage, seed);
+  const loaded = loadState(budgetStore(), seed);
   const { filename, contents, type } = backupPayload(loaded, loaded.state);
   download(filename, contents, type);
+  if (!loaded.persistenceBlocked) backupSent('JSON download requested');
 }
 function download(filename, contents, type) {
   const a = document.createElement('a');

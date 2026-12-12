@@ -87,7 +87,7 @@ footer {
   transform: skew(22deg) rotate(180deg);
 }
 nav {
-  gap: 42px;
+  gap: clamp(16px, 2.5vw, 36px);
   font-size: 15px;
   font-weight: 500;
 }
@@ -114,14 +114,14 @@ footer a:hover {
 }
 
 .orange {
-  color: var(--warm-ink);
+  color: #17191f;
   background: var(--accent);
   padding: 20px 27px;
   font-size: 17px;
   gap: 30px;
 }
 .orange:hover {
-  background: var(--highlight);
+  background: #ff7a3d;
 }
 .hero {
   height: calc(100svh - 96px);
@@ -631,4 +631,102 @@ summary {
 }
 .windows:hover {
   color: var(--burnt-orange);
+}
+
+.source-link {
+  display: block;
+  width: fit-content;
+  margin-top: 18px;
+  color: var(--secondary);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.source-link:hover {
+  color: var(--burnt-orange);
+}
+.app-preview {
+  margin: 38px 0 0;
+  max-width: 300px;
+}
+.app-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #d9d7d0;
+  border-radius: 12px;
+  box-shadow: 0 20px 48px #17191f20;
+}
+.app-preview figcaption {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+}
+
+.orange {
+  color: #fffaf0;
+  background: #ae3900;
+  font-weight: 600;
+}
+.orange:hover {
+  background: #8e2e00;
+  color: #fff;
+}
+.inside10 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7vw;
+  align-items: center;
+  padding: 7vw var(--edge);
+  background: #eeeae1;
+}
+.inside10 .app-preview {
+  margin: 0 auto;
+}
+.inside10 p {
+  max-width: 36ch;
+  line-height: 1.5;
+  font-size: 19px;
+  margin: 24px 0;
+}
+@media (max-width: 1000px) {
+  header nav {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .inside10 {
+    grid-template-columns: 1fr;
+    gap: 36px;
+    padding-block: 56px;
+  }
+  .inside10 p {
+    font-size: 17px;
+  }
+  .hero .copy p {
+    margin: 16px 0;
+  }
+  .source-link {
+    margin-top: 12px;
+  }
+  .hero {
+    padding-top: 3vh;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orange {
+    transition:
+      background 0.18s,
+      transform 0.24s;
+  }
+  .orange:active {
+    transform: scale(0.97);
+  }
 }

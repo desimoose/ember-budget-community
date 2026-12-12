@@ -3,6 +3,7 @@ const ios =
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const android = /Android/.test(navigator.userAgent);
 if (
+  !location.search.includes('demo=1') &&
   (android || ios) &&
   !window.matchMedia('(display-mode: standalone)').matches &&
   !navigator.standalone &&
@@ -19,6 +20,6 @@ if (
     localStorage.setItem('ember-install-dismissed', 'yes');
     box.remove();
   };
-  document.body.prepend(box);
+  document.body.append(box);
   window.addEventListener('appinstalled', () => box.remove());
 }

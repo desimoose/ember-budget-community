@@ -91,9 +91,31 @@ export function screen({
       )
       .join('');
     return /* HTML */ `<header class="topbar">
-      <button class="mobile-brand" data-view="overview">
-        <span class="ember-mark" aria-hidden="true"></span><b>Ember</b>
-      </button>
+      <div class="mobile-topline">
+        <button class="mobile-brand" data-view="overview" aria-label="Ember home">
+          <span class="ember-mark" aria-hidden="true"></span><b>Ember</b>
+        </button>
+        <div class="mobile-context">
+          <label class="mobile-month-label"
+            ><span class="sr-only">Month</span
+            ><select id="mobile-month-select">
+              ${monthOptions}</select
+            ><span aria-hidden="true">⌄</span></label
+          ><label class="mobile-year-label"
+            ><span class="sr-only">Year</span
+            ><select id="mobile-year-select">
+              ${yearOptions}</select
+            ><span aria-hidden="true">⌄</span></label
+          ><label class="mobile-profile-label"
+            ><span class="sr-only">Profile</span
+            ><select id="mobile-profile-select">
+              ${profileOptions}</select
+            ><span class="profile-avatar" aria-hidden="true"
+              >${esc(/^Budget [1-3]$/.test(profileName(state.selectedProfile)) ? state.selectedProfile.slice(-1) : (profileName(state.selectedProfile) || 'E').slice(0, 1).toUpperCase())}</span
+            ></label
+          >
+        </div>
+      </div>
       <div class="context-controls">
         <label
           >Profile<select id="profile-select">
@@ -141,7 +163,68 @@ export function screen({
       <main class="main-area">
         ${header()}
         <div class="content">${content}</div>
-      </main>`;
+      </main>
+      <nav class="mobile-bottom-nav" aria-label="Primary navigation">
+        <button
+          data-view="overview"
+          class="${view === 'overview' ? 'active' : ''}"
+          aria-current="${view === 'overview' ? 'page' : 'false'}"
+        >
+          <span aria-hidden="true">⌂</span>Home
+        </button>
+        <button
+          data-view="budget"
+          class="${view === 'budget' ? 'active' : ''}"
+          aria-current="${view === 'budget' ? 'page' : 'false'}"
+        >
+          <span aria-hidden="true">▤</span>Budget
+        </button>
+        <button class="mobile-add" data-quick aria-label="Add transaction">
+          <span aria-hidden="true">+</span>
+        </button>
+        <button
+          data-view="transactions"
+          class="${view === 'transactions' ? 'active' : ''}"
+          aria-current="${view === 'transactions' ? 'page' : 'false'}"
+        >
+          <span aria-hidden="true">↕</span>Activity
+        </button>
+        <button class="mobile-more-trigger" aria-expanded="false" aria-controls="mobile-more-sheet">
+          <span aria-hidden="true">•••</span>More
+        </button>
+      </nav>
+      <div class="mobile-more-backdrop" hidden></div>
+      <section
+        class="mobile-more-sheet"
+        id="mobile-more-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-label="More destinations"
+        hidden
+      >
+        <div class="more-sheet-grip" aria-hidden="true"></div>
+        <div class="more-sheet-heading">
+          <strong>More</strong><button class="more-close" aria-label="Close">×</button>
+        </div>
+        <div class="more-destinations">
+          ${[
+            ['bills', 'Bills', '▤'],
+            ['goals', 'Goals & debt', '◎'],
+            ['year', 'Year', '▦'],
+            ['accounts', 'Accounts', '▱'],
+            ['insights', 'Insights', '⌁'],
+            ['import', 'Import', '↓'],
+            ['close', 'Reconcile', '✓'],
+            ['settings', 'Settings', '⚙'],
+            ['help', 'Help', '?'],
+          ]
+            .map(
+              ([id, label, icon]) =>
+                `<button data-view="${id}" class="${view === id ? 'active' : ''}"><span aria-hidden="true">${icon}</span>${label}</button>`,
+            )
+            .join('')}
+        </div>
+      </section>`;
   }
   function sectionTotals(result) {
     return result.groups
@@ -420,7 +503,7 @@ export function screen({
     return /* HTML */ `<div class="page-heading compact-heading">
         <div>
           <h1>Upcoming bills</h1>
-          <p class="heading-copy">Due days from your spreadsheet and custom schedules.</p>
+          <p class="heading-copy">Set a due date and mark each bill as paid.</p>
         </div>
         <button class="button secondary" data-view="budget">Edit amounts</button>
       </div>

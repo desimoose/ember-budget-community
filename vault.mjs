@@ -1,3 +1,4 @@
+import { demo } from './workspace.mjs';
 const encoder = new globalThis.TextEncoder();
 function encode(bytes) {
   let s = '';
@@ -59,6 +60,7 @@ function open() {
   }));
 }
 export async function copies(raw, label = '') {
+  if (demo) return [];
   const database = await open();
   return new Promise((resolve, reject) => {
     const tx = database.transaction('copies', raw ? 'readwrite' : 'readonly'),

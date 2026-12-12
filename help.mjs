@@ -11,7 +11,17 @@ month</h1>
 <p class="intro">Start with what you expect to earn. Give every dollar a job, including the dollars you
 want to save. Then compare your plan with what actually
 happened.</p>
-<div class="chapters"><a href="#example">Plan January</a><a href="#tracking">Track spending</a><a
+<section class="first10"><h2>Start here</h2>
+<p>On a phone, use Home, Budget and Activity along the bottom. Open More for bills, accounts, Settings and the other tools. Tap the month or year above to change the period. The numbered circle switches budgets.</p>
+<p>On a blank budget, enter your monthly income, currency and any housing, groceries or savings amounts you know. Choose Create my budget. You can also try a sample month. Sample edits disappear on reload and never change your own budget.</p>
+<details><summary>Record a purchase or transfer</summary>
+<p>Tap the plus button, or choose Add transaction on desktop. For groceries, enter 12.50, check the category, account and date, then save. Repeat fills in the previous entry. Check it before saving again. Undo last entry reverses the most recent quick entry while it remains unchanged in this session.</p>
+<p>For a transfer, first add two accounts. Choose Transfer and select the source and destination. Check that the combined balance stays the same.</p>
+${photo('quick', 'Amount and category in the phone quick entry sheet', 'Review the amount and category before saving.')}</details>
+<details><summary>Appearance, backups and moving devices</summary>
+<p>In Settings choose Device setting, Light or Dark. Turn on weekly reminders for a prompt when you open Home. Check the downloaded file yourself. The browser can report a download request even if you cancel it.</p>
+<p>Changing web addresses also changes where the browser looks for budgets. Save a full JSON backup or encrypted copy at the old address. Back up the receiving device first, restore there, then compare totals before removing the old data. CSV exports cannot restore your budgets.</p>
+${photo('recovery', 'Settings with backup reminders and migration help', 'Settings keeps the last export request on this device.')}</details></section><div class="chapters"><a href="#example">Plan January</a><a href="#tracking">Track spending</a><a
 href="#backup">Back up</a><a href="#trouble">Get
 unstuck</a><a href="#tools">Accounts &amp; receipts</a><a href="#reconcile">Close your month</a><a href="#statements">Import a statement</a></div>
 <h2>Is this for

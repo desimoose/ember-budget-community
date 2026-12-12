@@ -1,0 +1,44 @@
+.subpage main {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 9vh 28px 12vh;
+}
+
+.subpage h1 {
+  font-size: clamp(52px, 8vw, 104px);
+  margin: 18px 0 28px;
+}
+.subpage h2 {
+  font-size: clamp(30px, 4vw, 48px);
+  margin: 56px 0 16px;
+}
+.subpage p,
+.subpage li {
+  max-width: 68ch;
+  font-size: 18px;
+  line-height: 1.65;
+  color: #414449;
+}
+.subpage ul {
+  padding-left: 1.3em;
+}
+.subpage .back {
+  display: inline-block;
+  margin-top: 30px;
+  color: #8e3308;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.subpage footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 22px;
+  height: auto;
+  min-height: 88px;
+  padding-block: 24px;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}

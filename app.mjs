@@ -1,3 +1,5 @@
+import { demoState, monthToday } from './plan.mjs';
+import { demo, budgetStore } from './workspace.mjs';
 import { getProfile, calculate, validateBackup } from './core.mjs';
 import { amountInputCents, inputValue, esc } from './format.mjs';
 import { STORAGE_KEY, loadState, readFreshState, setProfileName } from './state.mjs';
@@ -22,12 +24,14 @@ function currentProfile() {
   return getProfile(state, seed, state.selectedMonth, state.selectedProfile);
 }
 function saveState() {
-  commitState(() => {});
+  commitState((s) => {
+    if (!seed.source && !budgetStore().getItem(STORAGE_KEY)) s.selectedMonth = monthToday();
+  });
 }
 function commitState(change, checkpointLabel = '') {
   try {
-    const latest = readFreshState(localStorage, seed);
-    const before = localStorage.getItem(STORAGE_KEY);
+    const latest = readFreshState(budgetStore(), seed);
+    const before = budgetStore().getItem(STORAGE_KEY);
 
     const prior = structuredClone(latest);
     change(latest);
@@ -40,14 +44,14 @@ function commitState(change, checkpointLabel = '') {
         setStatus('Saved. Automatic backup unavailable.', true),
       );
     }
-    localStorage.setItem(STORAGE_KEY, after);
+    budgetStore().setItem(STORAGE_KEY, after);
     state = latest;
     savedRevision++;
     persistenceBlocked = false;
     setStatus('Saved on this device');
     return true;
   } catch (error) {
-    persistenceBlocked = loadState(localStorage, seed).persistenceBlocked;
+    persistenceBlocked = loadState(budgetStore(), seed).persistenceBlocked;
     setStatus(
       `Not saved. Your last saved value is still there. ${error.message || ''}`.trim(),
       true,
@@ -79,6 +83,35 @@ function getComputed() {
   const profile = currentProfile();
   return { profile, result: calculate(profile) };
 }
+function navigate(nextView, { historyEntry = true, filter = 'all', blanks = false } = {}) {
+  view = nextView;
+  if (view === 'budget') {
+    filterGroup = filter;
+    showBlanks = blanks;
+    searchTerm = '';
+  }
+  const cleanUrl = new URL(location.href);
+  cleanUrl.hash = '';
+  const url =
+    view === 'help'
+      ? '#help'
+      : helpHashes.includes(location.hash)
+        ? cleanUrl.pathname + cleanUrl.search
+        : location.href;
+  if (historyEntry) history.pushState({ emberView: view }, '', url);
+  render();
+  window.scrollTo(0, 0);
+}
+window.emberNavigate = (nextView) => navigate(nextView);
+window.addEventListener('popstate', (event) => {
+  if (event.state?.emberView) {
+    view = event.state.emberView;
+    render();
+  } else if (helpHashes.includes(location.hash)) {
+    view = 'help';
+    render();
+  }
+});
 import { screen, GROUP_NAMES } from './render.mjs';
 import { downloadJSON, exportCSV } from './io.mjs';
 const helpHashes = [
@@ -124,16 +157,14 @@ function animateChanges() {
       ],
       { id: 'ember-navigation', duration: 320, easing: ease },
     );
-    document
-      .querySelectorAll('.breakdown-bar i')
-      .forEach((bar, i) =>
-        bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
-          duration: 420,
-          delay: Math.min(i, 8) * 28,
-          fill: 'backwards',
-          easing: ease,
-        }),
-      );
+    document.querySelectorAll('.breakdown-bar i').forEach((bar, i) =>
+      bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
+        duration: 420,
+        delay: Math.min(i, 8) * 28,
+        fill: 'backwards',
+        easing: ease,
+      }),
+    );
   }
   if (changed)
     $('.content')?.animate(
@@ -200,6 +231,14 @@ function animateBudget(screen, before) {
 }
 
 function render() {
+  document.body.classList.remove('more-open');
+  const active = document.activeElement;
+  const focusKey =
+    active && active.matches('input,select,textarea,button') && active.id ? active.id : '';
+  const selection =
+    focusKey && typeof active.selectionStart === 'number'
+      ? [active.selectionStart, active.selectionEnd]
+      : null;
   const before = [
     ...document.querySelectorAll(
       '.content :is(.budget-total strong,.remaining-value,.metric-card strong,.big)',
@@ -230,23 +269,87 @@ function render() {
     status: setStatus,
     blocked: persistenceBlocked,
   });
+  if (focusKey) {
+    const next = document.getElementById(focusKey);
+    if (next) {
+      next.focus({ preventScroll: true });
+      if (selection && next.setSelectionRange) next.setSelectionRange(...selection);
+    }
+  }
+  window.dispatchEvent(
+    new window.CustomEvent('ember-ready', {
+      detail: { state, seed, view, commit: commitState, render, getComputed },
+    }),
+  );
 }
 function bind() {
+  document.querySelectorAll('input[data-item]').forEach((input) =>
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== 'Tab' && event.key !== 'Enter') return;
+      const fields = [
+        ...document.querySelectorAll('input[data-item]:not([readonly]):not(:disabled)'),
+      ];
+      const next = fields[fields.indexOf(input) + (event.shiftKey ? -1 : 1)];
+      if (!next) return;
+      event.preventDefault();
+      input.blur();
+      if (!input.validity.valid) {
+        input.focus();
+        return;
+      }
+      document.getElementById(next.id)?.focus();
+    }),
+  );
   document.querySelectorAll('[data-view]').forEach((el) =>
     el.addEventListener('click', (event) => {
       event.preventDefault();
-      view = el.dataset.view;
-      if (view === 'help') history.pushState(null, '', '#help');
-      else if (helpHashes.includes(location.hash))
-        history.replaceState(null, '', location.pathname);
-      if (view === 'budget') {
-        filterGroup = el.dataset.filter || 'all';
-        showBlanks = el.hasAttribute('data-blanks');
-        searchTerm = '';
-      }
-      render();
-      window.scrollTo(0, 0);
+      closeMore();
+      navigate(el.dataset.view, {
+        filter: el.dataset.filter || 'all',
+        blanks: el.hasAttribute('data-blanks'),
+      });
     }),
+  );
+  const moreSheet = $('#mobile-more-sheet'),
+    backdrop = $('.mobile-more-backdrop'),
+    trigger = $('.mobile-more-trigger');
+  function closeMore() {
+    if (!moreSheet) return;
+    moreSheet.hidden = true;
+    backdrop.hidden = true;
+    trigger?.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('more-open');
+  }
+  trigger?.addEventListener('click', () => {
+    const open = moreSheet.hidden;
+    moreSheet.hidden = !open;
+    backdrop.hidden = !open;
+    trigger.setAttribute('aria-expanded', String(open));
+    document.body.classList.toggle('more-open', open);
+    if (open) moreSheet.querySelector('.more-close')?.focus();
+  });
+  backdrop?.addEventListener('click', closeMore);
+  $('.more-close')?.addEventListener('click', closeMore);
+  moreSheet?.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      const buttons = moreSheet.querySelectorAll('button');
+      const first = buttons[0],
+        last = buttons[buttons.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+    if (e.key === 'Escape') {
+      closeMore();
+      trigger?.focus();
+    }
+  });
+  $('[data-quick]')?.addEventListener('click', () =>
+    window.dispatchEvent(new window.CustomEvent('ember-quick')),
   );
   $('#profile-select').addEventListener('change', (e) => {
     commitState((latest) => {
@@ -257,6 +360,25 @@ function bind() {
   $('#month-select').addEventListener('change', (e) => {
     commitState((latest) => {
       latest.selectedMonth = e.target.value;
+    });
+    render();
+  });
+  $('#mobile-month-select')?.addEventListener('change', (e) => {
+    commitState((latest) => {
+      latest.selectedMonth = e.target.value;
+    });
+    render();
+  });
+  $('#mobile-year-select')?.addEventListener('change', (e) => {
+    const month = state.selectedMonth.slice(5, 7);
+    commitState((latest) => {
+      latest.selectedMonth = `${e.target.value}-${month}`;
+    });
+    render();
+  });
+  $('#mobile-profile-select')?.addEventListener('change', (e) => {
+    commitState((latest) => {
+      latest.selectedProfile = e.target.value;
     });
     render();
   });
@@ -477,11 +599,11 @@ function openAddDialog() {
 }
 async function replaceAll(raw) {
   const clean = validateBackup(JSON.parse(raw));
-  const before = localStorage.getItem(STORAGE_KEY);
-  const current = loadState(localStorage, seed).state;
+  const before = budgetStore().getItem(STORAGE_KEY);
+  const current = loadState(budgetStore(), seed).state;
   const proceed = confirm(restorePreview(current, clean));
   if (!proceed) return false;
-  if (localStorage.getItem(STORAGE_KEY) !== before)
+  if (budgetStore().getItem(STORAGE_KEY) !== before)
     throw Error('Budget changed during confirmation. Review a fresh preview.');
   if (before) {
     try {
@@ -491,9 +613,9 @@ async function replaceAll(raw) {
         return false;
     }
   }
-  if (localStorage.getItem(STORAGE_KEY) !== before)
+  if (budgetStore().getItem(STORAGE_KEY) !== before)
     throw new Error('Budget changed during restore. Try again.');
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(clean));
+  budgetStore().setItem(STORAGE_KEY, JSON.stringify(clean));
   state = clean;
   persistenceBlocked = false;
   view = 'overview';
@@ -513,11 +635,17 @@ async function restoreJSON(e) {
   }
 }
 async function start() {
+  history.replaceState(
+    { emberView: helpHashes.includes(location.hash) ? 'help' : 'overview' },
+    '',
+    location.href,
+  );
   try {
-    const response = await fetch('./data/seed.json');
+    const response = await fetch(demo ? './data/example.json' : './data/seed.json');
     if (!response.ok) throw new Error(`Seed data could not be loaded (${response.status}).`);
     seed = await response.json();
-    const loaded = loadState(localStorage, seed);
+    if (demo) budgetStore().setItem(STORAGE_KEY, JSON.stringify(demoState(seed)));
+    const loaded = loadState(budgetStore(), seed);
     state = loaded.state;
     persistenceBlocked = loaded.persistenceBlocked;
     if (loaded.error)
@@ -538,8 +666,8 @@ async function start() {
   }
 }
 window.addEventListener('storage', (event) => {
-  if (event.key !== STORAGE_KEY && event.key !== null) return;
-  const loaded = loadState(localStorage, seed);
+  if (demo || (event.key !== STORAGE_KEY && event.key !== null)) return;
+  const loaded = loadState(budgetStore(), seed);
   state = loaded.state;
   persistenceBlocked = loaded.persistenceBlocked;
   if (loaded.error)

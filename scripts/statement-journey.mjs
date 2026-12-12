@@ -38,12 +38,30 @@ try {
     page.on('dialog', (d) => d.accept());
   };
   observe();
-  const go = (name) =>
-    page
-      .locator('nav [data-view="' + name + '"]')
-      .first()
-      .click();
+  const go = async (name) => {
+    const primary = page.locator(`nav [data-view="${name}"]:visible`).first();
+    if (await primary.count()) return primary.click();
+    await page.locator('.mobile-more-trigger:visible').click();
+    return page.locator(`.mobile-more-sheet [data-view="${name}"]`).click();
+  };
   await page.goto(base);
+  assert.equal(
+    await page.locator('.sidebar').isVisible(),
+    await page.evaluate(() => innerWidth > 900),
+    'desktop sidebar matches viewport',
+  );
+  assert.equal(
+    await page.locator('.mobile-bottom-nav').isVisible(),
+    await page.evaluate(() => innerWidth <= 900),
+    'mobile navigation matches viewport',
+  );
+  await page.locator('#mobile-month-select:visible, #month-select:visible').first().waitFor();
+  const year = page.locator('#mobile-year-select:visible, #year-select:visible').first();
+  if (await year.count()) await year.selectOption('2027');
+  await page
+    .locator('#mobile-month-select:visible, #month-select:visible')
+    .first()
+    .selectOption('2027-01');
   await go('accounts');
   for (const [name, opening] of [
     ['Chequing', '1000'],

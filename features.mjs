@@ -1,3 +1,4 @@
+import { budgetStore, backupSent } from './workspace.mjs';
 import { esc, money as format } from './format.mjs';
 import { parseMoney, getProfile, validateBackup } from './core.mjs';
 import { rows, annual, months, progress, copyPlan, scheduledDay } from './ledger.mjs';
@@ -262,7 +263,7 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
           restore(list[area.querySelector('select').value].raw),
         );
       $('#checkpoint').onclick = task(async () => {
-        const raw = localStorage.getItem(STORAGE_KEY);
+        const raw = budgetStore().getItem(STORAGE_KEY);
         if (!raw) throw Error('No data to checkpoint.');
         const label = $('#checkpoint-label').value.trim() || 'Manual checkpoint';
         await copies(raw, label);
@@ -280,7 +281,7 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
     if (blocked) throw Error('Recover your saved data first.');
     const secret = $('#secret').value;
     if (secret.length < 12) throw Error('Use at least 12 characters.');
-    const rawAtStart = localStorage.getItem(STORAGE_KEY);
+    const rawAtStart = budgetStore().getItem(STORAGE_KEY);
     validateBackup(JSON.parse(rawAtStart));
     if (transferring) throw Error('Another transfer is in progress.');
     transferring = true;
@@ -292,10 +293,10 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
             ...fileOptions,
             suggestedName: `Budget-${s.selectedMonth.slice(0, 4)}.ember`,
           });
-      const rawNow = localStorage.getItem(STORAGE_KEY);
+      const rawNow = budgetStore().getItem(STORAGE_KEY);
       if (rawNow !== rawAtStart) throw Error('Data changed while saving. Try again.');
       const encrypted = await seal(rawNow, secret);
-      if (localStorage.getItem(STORAGE_KEY) !== rawNow)
+      if (budgetStore().getItem(STORAGE_KEY) !== rawNow)
         throw Error('Data changed while saving. Try again.');
       if (dest) {
         await sendFile(dest, expected, encrypted);
@@ -309,6 +310,7 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 1000);
       }
+      backupSent(dest ? 'Encrypted file written' : 'Encrypted download requested');
       notice.textContent = 'Encrypted copy saved. Wait for your folder to finish syncing.';
     } finally {
       transferring = false;

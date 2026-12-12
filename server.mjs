@@ -9,6 +9,7 @@ const assets = JSON.parse(await readFile(join(root, 'assets.json'), 'utf8'));
 const files = new Map(assets.map((file) => ['/' + file, file]));
 files.set('/', 'index.html');
 const types = {
+  '.woff2': 'font/woff2',
   '.webmanifest': 'application/manifest+json',
   '.png': 'image/png',
   '.html': 'text/html; charset=utf-8',
