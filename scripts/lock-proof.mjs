@@ -107,6 +107,23 @@ try {
     for (const text of ['Fictional glacier card', 'Private checkpoint', one, two, pass])
       assert.ok(!JSON.stringify(data).includes(text));
   }
+  await go('goals');
+  await loc('[data-preset="Vacation"]').click();
+  await loc('#new-pot [name=target]').fill('1000');
+  await loc('#new-pot [name=opening]').fill('100');
+  await loc('#new-pot button').click();
+  const pot = page.locator('.pots article').filter({ hasText: 'Vacation' });
+  await pot.locator('summary').click();
+  await pot.locator('input[name=amount]').fill('250');
+  await pot.locator('form button').click();
+  assert.equal(await pot.locator('progress').getAttribute('value'), '35');
+  await pot.locator('summary').click();
+  await pot.locator('select').selectOption('release');
+  await pot.locator('input[name=amount]').fill('50');
+  await pot.locator('form button').click();
+  assert.equal(await pot.locator('progress').getAttribute('value'), '30');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  console.log('PASS savings pot $100 opening + $250 contribution - $50 release');
   await go('bills');
   await loc('#add-category').click();
   await loc('#category-form [name=name]').fill('Fictional glacier card');
@@ -219,6 +236,8 @@ try {
   await enter(two);
   await go('bills');
   await page.locator('.bill-name').filter({ hasText: 'Fictional glacier card' }).first().waitFor();
+  await go('goals');
+  assert.equal(await pot.locator('progress').getAttribute('value'), '30');
   await page.clock.fastForward(310000);
   await prompt();
   if (!device) {

@@ -268,6 +268,28 @@ export function validateExtras(input, monthsData, fail) {
     key,
   );
 
+  // Recheck all months on every save and restore, including edits from Transactions.
+  const pots = new Map();
+  for (const goal of input.goals ?? []) {
+    if (goal.kind === 'savings' && goal.itemId.startsWith('pot-'))
+      pots.set(key(goal), goal.opening);
+  }
+  if (pots.size)
+    for (const month of Object.keys(monthsData).sort()) {
+      const p = monthsData[month];
+      const totals = new Map();
+      for (const item of p.groups.find((g) => g.id === 'savings').items) {
+        const id = p.id + '|' + item.id;
+        if (pots.has(id)) totals.set(item.id, pots.get(id) + (item.actual ?? 0));
+      }
+      for (const t of p.transactions ?? [])
+        if (totals.has(t.itemId)) totals.set(t.itemId, totals.get(t.itemId) + signed(t));
+      for (const [itemId, balance] of totals) {
+        if (!Number.isSafeInteger(balance) || balance < 0)
+          fail('This change would overdraw a savings pot in ' + month.slice(0, 7) + '.');
+        pots.set(p.id + '|' + itemId, balance);
+      }
+    }
   return Object.fromEntries(
     ['goals', 'schedules', 'accounts']
       .filter((k) => input[k])
@@ -327,4 +349,88 @@ export function reconcileAutoPaid(state) {
     p.paid = (p.paid ?? []).filter((id) => !automatic.has(id) || p.autoPaid.includes(id));
     if (!p.autoPaid.length) delete p.autoPaid;
   }
+}
+
+function potLine(p, g) {
+  const group = p.groups.find((x) => x.id === 'savings');
+  if (!group.items.some((i) => i.id === g.itemId))
+    group.items.push({
+      id: g.itemId,
+      name: g.name.slice(0, 110) + ' pot',
+      planned: null,
+      actual: null,
+      rate: null,
+      dueDay: null,
+      source: null,
+      formula: null,
+    });
+}
+export function createPot(s, p, name, target, opening) {
+  name = name.trim();
+  if (p.closed || p.id !== s.selectedProfile) throw Error('Choose an open month.');
+  if (
+    !name ||
+    name.length > 80 ||
+    !Number.isSafeInteger(target) ||
+    target <= 0 ||
+    !Number.isSafeInteger(opening) ||
+    opening < 0
+  )
+    throw Error('Enter a name, a positive target and your starting savings.');
+  if (s.goals?.some((g) => g.profile === p.id && g.name.toLowerCase() === name.toLowerCase()))
+    throw Error('That tracker already exists. Choose a different name.');
+  const goal = {
+    profile: p.id,
+    itemId: 'pot-' + crypto.randomUUID(),
+    kind: 'savings',
+    name,
+    target,
+    opening,
+  };
+  potLine(p, goal);
+  (s.goals ??= []).push(goal);
+  return goal;
+}
+export function movePot(s, p, itemId, amount, release, id) {
+  if (p.closed || p.id !== s.selectedProfile || s.months[s.selectedMonth + '|' + p.id] !== p)
+    throw Error('Select an open month first.');
+  const goal = s.goals?.find(
+    (g) =>
+      g.profile === p.id &&
+      g.itemId === itemId &&
+      g.kind === 'savings' &&
+      itemId.startsWith('pot-'),
+  );
+  if (!goal || !Number.isSafeInteger(amount) || amount <= 0)
+    throw Error('Choose a pot and enter an amount.');
+  if (p.transactions?.some((t) => t.id === id)) return;
+  if (release) {
+    const future = Object.keys(s.months)
+      .filter((k) => k.endsWith('|' + p.id) && k.slice(0, 7) >= s.selectedMonth)
+      .sort();
+    let balance = progress(s, goal);
+    for (const k of future) {
+      if (k.slice(0, 7) > s.selectedMonth) {
+        const month = s.months[k];
+        balance += rows(month).find((i) => i.id === itemId)?.actual ?? 0;
+        for (const t of month.transactions ?? []) if (t.itemId === itemId) balance += signed(t);
+      }
+      if (balance < amount) throw Error('That would overdraw this pot in ' + k.slice(0, 7) + '.');
+    }
+  }
+  potLine(p, goal);
+  const now = new Date(),
+    prefix = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+  const date =
+    s.selectedMonth +
+    '-' +
+    (prefix === s.selectedMonth ? String(now.getDate()).padStart(2, '0') : '01');
+  (p.transactions ??= []).push({
+    id,
+    date,
+    itemId,
+    amount,
+    refund: release,
+    note: (release ? 'Released from ' : 'Saved for ') + goal.name.slice(0, 96),
+  });
 }

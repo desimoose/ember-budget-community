@@ -9,6 +9,8 @@ import {
   copyPlan,
   scheduledDay,
   billReminders,
+  createPot,
+  movePot,
 } from './ledger.mjs';
 import { copies, seal, unseal, sendFile } from './vault.mjs';
 import { STORAGE_KEY } from './state.mjs';
@@ -108,6 +110,29 @@ export function billReminderControl(s, i) {
 export function schedule(s, p) {
   return `<details class="panel roll"><summary>Manage recurring bills</summary><form class="flow" id="schedule"><label>Category<select name="itemId">${options(p, ['bills', 'business', 'debt', 'living', 'savings', 'adjustments', 'income'])}</select></label><label>Due day<input required name="day" type="number" min="1" max="31" value="1"></label>${reminderSelect()}<fieldset><legend>Months due</legend>${months.map((m, i) => `<label><input type="checkbox" name="active" checked value="${i + 1}">${short(m)}</label>`).join('')}</fieldset><button class="button primary">Save schedule</button></form><p>Reminders appear on Overview for unpaid bills in open months containing this category. No phone notifications. Copy your plan to carry custom lines forward. Paid status does not change Actual.</p></details>`;
 }
+function pots(s, p) {
+  const all = (s.goals ?? []).filter(
+    (g) => g.profile === p.id && g.kind === 'savings' && g.itemId.startsWith('pot-'),
+  );
+  const money = (n) => format(n, s.currency);
+  return `<section class="panel records pots"><h2>Savings pots</h2>
+<p>Set money aside for a specific purpose. Adding money counts once in Savings. Release it before recording what you spend. Your bank balances stay separate.</p>
+${all
+  .map((g) => {
+    const n = progress(s, g),
+      pct = Math.max(0, Math.min(100, Math.floor((100 * n) / g.target)));
+    return `<article><div class="track"><strong>${esc(g.name)}</strong><small>${money(n)} of ${money(g.target)} · ${n >= g.target ? 'Target reached' : money(g.target - n) + ' to go'}</small><progress aria-label="${esc(g.name)}" max="100" value="${pct}"></progress></div><b>${pct}%</b>
+ ${p.closed ? '' : `<details><summary>Manage pot</summary><form class="flow" data-pot="${esc(g.itemId)}"><label>For ${esc(s.selectedMonth)}<select name="direction"><option value="save">Add money</option><option value="release">Release money</option></select></label>${number('amount', 'Amount')}<button class="button primary">Record</button></form><button class="button secondary" data-forget="${esc(g.itemId)}">Stop tracking</button> <small>Entries stay in your ledger.</small></details>`}</article>`;
+  })
+  .join('')}
+${
+  p.closed
+    ? '<p>Choose an open month to change pots.</p>'
+    : `<details ${all.length ? '' : 'open'}><summary>New savings pot</summary><div class="pot-presets">${['Gifts', 'Life events', 'Vacation', 'Home repairs'].map((name) => `<button type="button" class="button secondary" data-preset="${name}">${name}</button>`).join('')}</div>
+<form id="new-pot" class="flow"><label>Pot name<input name="name" required maxlength="80" placeholder="Or name your own"></label>${number('target', 'Savings target')}${number('opening', 'Already set aside', '0')}<button class="button primary">Create pot</button></form></details>`
+}
+<p role="alert" id="pot-notice"></p></section>`;
+}
 export function goals(s, p) {
   const money = (n) => format(n, s.currency);
   return (
@@ -116,10 +141,11 @@ export function goals(s, p) {
       'Goals & debt',
       'Progress includes actual contributions and payments from all saved months through the selected month.',
     ) +
+    pots(s, p) +
     `<form class="panel flow" id="goal"><label>Savings or debt line<select name="itemId">${options(p, ['savings', 'debt'])}</select></label><label>Name<input name="name" placeholder="Emergency fund" required maxlength="100"></label>${number('target', 'Goal or starting debt')}${number('opening', 'Savings before tracking', '0')}<button class="button primary">Save tracker</button></form>
 <section class="panel records"><h2>Through this month</h2><p>One tracker per line. Debt assumes all payments reduce principal. Interest and new borrowing are excluded.</p>${
       (s.goals ?? [])
-        .filter((g) => g.profile === s.selectedProfile)
+        .filter((g) => g.profile === s.selectedProfile && !g.itemId.startsWith('pot-'))
         .map((g) => {
           const n = progress(s, g),
             pct = Math.min(100, Math.floor((n / g.target) * 100));
@@ -226,7 +252,43 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
     copyPlan(source, pr, overwrite);
   });
 
+  for (const preset of document.querySelectorAll('[data-preset]'))
+    preset.onclick = () => {
+      const pot = $('#new-pot');
+      pot.elements.namedItem('name').value = preset.dataset.preset;
+      pot.elements.namedItem('target').focus();
+    };
+  for (const pot of document.querySelectorAll('#new-pot,[data-pot]')) {
+    const operation = 'pot-entry-' + crypto.randomUUID();
+    pot.onsubmit = (e) => {
+      e.preventDefault();
+      if (!pot.isConnected) return;
+      const d = Object.fromEntries(new FormData(pot));
+      const success = change((st, pr) => {
+        if (!pot.dataset.pot)
+          createPot(st, pr, d.name, parseMoney(d.target), parseMoney(d.opening));
+        else
+          movePot(
+            st,
+            pr,
+            pot.dataset.pot,
+            parseMoney(d.amount),
+            d.direction === 'release',
+            operation,
+          );
+      });
+      const message = $('#pot-notice');
+      if (message)
+        message.textContent = success
+          ? pot.dataset.pot
+            ? 'Pot updated. See Transactions for the entry.'
+            : 'Savings pot created.'
+          : $('#save-status')?.textContent || 'Check the amount and try again.';
+    };
+  }
   form('#goal', (st, pr, d) => {
+    if (d.itemId.startsWith('pot-') && st.goals?.some(match(s, d.itemId)))
+      throw Error('Manage this pot above.');
     const kind = pr.groups.find((g) => g.items.some((i) => i.id === d.itemId)).id;
     if (st.goals?.some(match(s, d.itemId)) && !confirm('Replace this line’s tracker?')) return;
     st.goals = (st.goals ?? []).filter((r) => !match(s, d.itemId)(r));

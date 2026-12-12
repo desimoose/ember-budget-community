@@ -324,7 +324,9 @@ export function screen({
           ><strong>${money(result.actualRemaining)}</strong><small>Based on actual entries</small>
         </article>
       </div>
-      ${dashboard(state, getComputed().profile)}
+      ${dashboard(state, getComputed().profile)}<button class="button secondary" data-view="goals">
+        Savings pots
+      </button>
       <div class="overview-lower">
         <section class="panel breakdown">
           <div class="panel-heading">

@@ -170,3 +170,33 @@
     padding: 12px 6px;
   }
 }
+
+.pots details {
+  width: 100%;
+  min-width: 0;
+}
+.pots summary {
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  padding: 14px 0;
+}
+.pot-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pots .button {
+  min-height: 44px;
+}
+.pots .flow {
+  padding: 16px 0 0;
+}
+.pots #pot-notice:empty {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pots details[open] .flow {
+    animation: ledger-enter 0.2s ease-out;
+  }
+}
