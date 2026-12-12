@@ -1,20 +1,20 @@
 .install-guide {
-  background: #15191e;
-  color: white;
+  background: var(--carbon);
+  color: var(--paper);
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding: 16px 20px;
+  gap: var(--space-2);
+  padding: var(--space-2) 20px;
   font: 14px/1.5 system-ui;
 }
 .install-guide p {
   margin: 4px 0;
-  color: white;
+  color: var(--paper);
 }
 .install-guide button {
   margin-left: auto;
-  background: white;
-  color: #15191e;
+  background: var(--paper);
+  color: var(--carbon);
   border: 0;
   border-radius: 8px;
   padding: 12px;

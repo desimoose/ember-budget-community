@@ -1,4 +1,4 @@
-const cacheName = 'ember-budget-web-v9-2';
+const cacheName = 'ember-budget-web-v9-3';
 const cache = globalThis.caches;
 globalThis.addEventListener('install', (event) => {
   event.waitUntil(

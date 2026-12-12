@@ -5,23 +5,35 @@ food.oninput = () => {
   const amount = Number(food.value);
   select('#amount').textContent = '−$' + amount;
   select('#left').textContent = (amount > 600 ? '−' : '') + '$' + Math.abs(600 - amount);
-  select('.bars i:last-child').style.width = amount / 30 + '%';
+  select('.bars i:last-child').style.transform = 'scaleX(' + amount / 800 + ')';
   select('#left').style.color = amount > 600 ? '#ad3500' : '';
 };
+const track = select('.track');
+new ResizeObserver(() =>
+  track.style.setProperty(
+    '--travel',
+    Math.max(0, track.clientWidth - track.firstElementChild.offsetWidth) + 'px',
+  ),
+).observe(track);
 let moved = false;
+let transferFrame;
+let currentDelta = 0;
 select('#move').onclick = () => {
   moved = !moved;
   select('.transfer').classList.toggle('moved', moved);
-  select('#move').textContent = moved ? '↶ Reset example' : 'Move $300 →';
+  select('#move').textContent = moved ? 'Reset example' : 'Move $300';
+  cancelAnimationFrame(transferFrame);
+  const initial = currentDelta;
   const start = performance.now();
   function update(now) {
     const t = lowMotion.matches ? 1 : Math.min(1, (now - start) / 800);
-    const delta = Math.round(300 * (moved ? t : 1 - t));
+    const delta = Math.round(initial + ((moved ? 300 : 0) - initial) * t);
+    currentDelta = delta;
     select('#cheque').textContent = '$' + (950 - delta);
     select('#saving').textContent = '$' + (150 + delta);
-    if (t < 1) requestAnimationFrame(update);
+    if (t < 1) transferFrame = requestAnimationFrame(update);
   }
-  requestAnimationFrame(update);
+  transferFrame = requestAnimationFrame(update);
 };
 const observer = new IntersectionObserver((entries) => {
   for (const entry of entries)
@@ -104,7 +116,9 @@ async function paper() {
     geometry.computeVertexNormals();
     stack.add(new T.Mesh(geometry, layer % 9 === 0 ? edge : paper));
   }
+  let needsFrame = true;
   function resize() {
+    needsFrame = true;
     const { clientWidth: w, clientHeight: h } = art;
     const unit = Math.min(w, h) / 5.15;
     camera.right = w / (2 * unit);
@@ -127,7 +141,8 @@ async function paper() {
   function frame(now) {
     requestAnimationFrame(frame);
     if (document.hidden || art.getBoundingClientRect().bottom < 0 || now - last < 30) return;
-    if ((paused || lowMotion.matches) && last) return;
+    if ((paused || lowMotion.matches) && !needsFrame) return;
+    needsFrame = false;
     elapsed += Math.min(50, now - last) / 1000;
     last = now;
     const t = lowMotion.matches ? 0 : elapsed;

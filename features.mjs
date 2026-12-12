@@ -18,8 +18,8 @@ const options = (p, groups) =>
         `<optgroup label="${esc(g.name)}">${g.items.map((i) => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('')}</optgroup>`,
     )
     .join('');
-const heading = (s, title, copy) =>
-  `<div class="page-heading compact-heading"><div><p class="eyebrow">${esc(s.profileNames[s.selectedProfile])} · ${s.selectedMonth}</p><h1>${title}</h1><p class="heading-copy">${copy}</p></div></div>`;
+const heading = (_s, title, copy) =>
+  `<div class="page-heading compact-heading"><div><h1>${title}</h1><p class="heading-copy">${copy}</p></div></div>`;
 const number = (name, label, min = '0.01') =>
   `<label>${label}<input type="number" inputmode="decimal" required name="${name}" min="${min}" step=".01" ${min === '0' ? 'value="0"' : ''}></label>`;
 

@@ -105,30 +105,30 @@ function animateBudget(screen, before) {
   const content = document.querySelector('.content');
   if (!content || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const arriving = previousScreen !== screen;
+  const initial = previousScreen === undefined;
   previousScreen = screen;
+  if (initial) return;
   if (arriving) {
-    [...content.children].slice(0, 8).forEach((section, index) => {
+    const ease = 'cubic-bezier(.2,.8,.2,1)';
+    const sections =
+      content.children.length === 1 && content.firstElementChild.children.length
+        ? content.firstElementChild.children
+        : content.children;
+    [...sections].slice(0, 6).forEach((section, index) => {
       section.animate(
         [
-          { opacity: 0, translate: '0 14px' },
-          { opacity: 1, translate: '0 0' },
+          { opacity: 0.65, transform: 'translateY(7px)' },
+          { opacity: 1, transform: 'none' },
         ],
-        {
-          duration: 410,
-          delay: index * 38,
-          easing: 'cubic-bezier(.16,1,.3,1)',
-          fill: 'backwards',
-        },
+        { duration: 240, delay: index * 24, easing: ease, fill: 'backwards' },
       );
     });
-    content
-      .querySelectorAll('progress')
-      .forEach((bar) =>
-        bar.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }], {
-          duration: 660,
-          easing: 'cubic-bezier(.2,.8,.2,1)',
-        }),
-      );
+    content.querySelectorAll('.rail-allocated, progress').forEach((bar) =>
+      bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
+        duration: 420,
+        easing: ease,
+      }),
+    );
   } else {
     content
       .querySelectorAll('.budget-total strong,.remaining-value,.metric-card strong,.big')
@@ -335,7 +335,6 @@ function openAddDialog() {
   dialog.innerHTML = /* HTML */ `<form method="dialog" id="category-form">
     <div class="dialog-heading">
       <div>
-        <p class="eyebrow">New line item</p>
         <h2>Add category</h2>
       </div>
       <button class="icon-button close-dialog" aria-label="Close">×</button>

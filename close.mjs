@@ -230,7 +230,6 @@ export function closing(s, p) {
 
   return `
     <div class="compact-heading">
-      <p class="eyebrow">${esc(s.selectedMonth)} · ${esc(p.name)}</p>
       <h1>Reconcile month</h1>
       <p class="intro">Compare opening balance + actual income − allocations to your statement. Use balances for the entire budget.</p>
     </div>

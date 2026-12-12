@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Ember Budget — Spend it on purpose.</title>
+    <title>Ember Budget | Spend it on purpose.</title>
     <meta
       name="description"
       content="Plan a month, track what changed and check your accounts. Ember is a free, private budget you can keep on your device."
@@ -11,7 +11,7 @@
     <meta name="theme-color" content="#f8f7f3" />
     <link rel="icon" href="/app/icon-192.png" />
     <link rel="stylesheet" href="/site.css" />
-    <link rel="preload" href="/display.woff2" as="font" type="font/woff2" crossorigin />
+
     <script type="module" src="/site.js"></script>
   </head>
   <body>
@@ -21,16 +21,14 @@
         <a href="#month">How it works</a><a href="#privacy">Privacy</a
         ><a href="#install">Install</a>
       </nav>
-      <a href="/app/" class="cta">Open Ember <span>↗</span></a>
+      <a href="/app/" class="cta">Open Ember</a>
     </header>
     <main>
       <section class="hero">
         <div class="copy">
-          <h1>
-            <span>Spend it</span><span>on <em>purpose.</em></span>
-          </h1>
-          <p>Make a plan for payday. See what’s left after real life happens.</p>
-          <a class="cta orange" href="/app/">Start my budget <span>↗</span></a>
+          <h1><span>Spend it</span><span>on purpose.</span></h1>
+          <p>See what’s left after bills and savings. Free and open source.</p>
+          <a class="cta orange" href="/app/">Start my budget</a>
         </div>
         <div id="art" aria-hidden="true"><canvas></canvas></div>
         <div class="foot">
@@ -40,17 +38,18 @@
       </section>
       <section class="example" id="month">
         <div class="intro reveal">
-          <div class="tag">A month with Ember</div>
-          <h2>You had a plan.<br /><em>Then came Tuesday.</em></h2>
+          <h2>What’s left after groceries?</h2>
           <p>
-            Groceries went over. The train cost less. See where that leaves you before you get to
-            the checkout.
+            Try a bigger grocery bill. Watch what’s left of a $3,000 paycheque as you move the
+            slider.
           </p>
         </div>
         <div class="demo reveal">
           <div class="top"><strong>January</strong><span>Example budget</span></div>
-          <div class="balance"><small>Left to spend</small><output id="left">$285</output></div>
-          <div class="bars"><i></i><i></i><i></i></div>
+          <div class="balance">
+            <small>Left to spend</small><output id="left" aria-live="polite">$285</output>
+          </div>
+          <div class="bars" aria-hidden="true"><i></i><i></i><i></i></div>
           <div class="line"><span>Take-home pay</span><b>$3,000</b></div>
           <div class="line"><span>Rent &amp; bills</span><b>−$1,800</b></div>
           <div class="line"><span>Savings</span><b>−$500</b></div>
@@ -63,26 +62,24 @@
       </section>
       <section class="ledger">
         <div class="reveal">
-          <div class="tag">Statement review</div>
-          <h2>One transfer.<br /><em>Zero spending.</em></h2>
+          <h2>Where did the $300 go?</h2>
           <p>
-            Move $300 into savings and Ember follows both sides. Import your statements, match the
-            entries and see every dollar accounted for.
+            Move it from chequing to savings. Your two balances change, and the total stays at
+            $1,100.
           </p>
         </div>
         <div class="transfer reveal">
           <div><span>Chequing</span><strong id="cheque">$950</strong></div>
           <div class="track"><i>$300</i></div>
           <div><span>Savings</span><strong id="saving">$150</strong></div>
-          <button id="move">Move $300 <span>→</span></button>
+          <button id="move">Move $300</button>
         </div>
       </section>
       <section id="privacy" class="private">
-        <div class="tag">Private by design</div>
-        <h2 class="reveal">Your budget<br />stays <em>with you.</em></h2>
+        <h2 class="reveal">Who sees your numbers?</h2>
         <p>
-          Ember saves your numbers on this device. You can use it offline, skip the sign-up and keep
-          your bank login to yourself.
+          Your budget lives in this browser. Anyone who uses the same browser profile can see it.
+          Ember works offline and never asks for a bank login.
         </p>
         <p>
           Moving devices? Download a full backup in Settings, then restore it on the new one. Each
@@ -91,9 +88,8 @@
       </section>
       <section id="install">
         <div class="reveal">
-          <div class="tag">Get Ember</div>
-          <h2>Start with<br /><em>this month.</em></h2>
-          <a class="cta orange" href="/app/">Open Ember <span>↗</span></a>
+          <h2>Take Ember with you.</h2>
+          <a class="cta orange" href="/app/">Open Ember</a>
         </div>
         <div class="faq">
           <details open>
@@ -129,8 +125,9 @@
       </section>
     </main>
     <footer>
-      <a href="/" class="word"><i></i>Ember</a><a href="https://github.com/desimoose/ember-budget-community">Source code ↗</a><a href="/app/#help">User guide ↗</a
-      ><a href="#">Back to top ↑</a>
+      <a href="/" class="word"><i></i>Ember</a
+      ><a href="https://github.com/desimoose/ember-budget-community">Source code</a
+      ><a href="/app/#help">User guide</a><a href="#">Back to top</a>
     </footer>
   </body>
 </html>

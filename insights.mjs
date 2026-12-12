@@ -91,7 +91,7 @@ function accountScreen(s, p) {
     .filter((t) => t.accountId && data.some((a) => a.id === t.accountId))
     .sort((a, b) => b.date.localeCompare(a.date));
   return `<section class="insights-screen accounts-screen">
-    <header class="section-heading"><div><p class="eyebrow">Balances and activity</p><h1>Accounts</h1></div></header>
+    <header class="section-heading"><div><h1>Accounts</h1></div></header>
     <section class="panel"><h2>Net worth</h2><p class="big">${money(worth, currency)}</p><p class="muted">Assets and liabilities are shown with signed balances.</p></section>
     <section class="panel"><h2>Your accounts</h2><div class="table-wrap"><table><thead><tr><th>Name</th><th>Type</th><th>Opening balance</th><th>Current balance</th><th></th></tr></thead><tbody>
     ${data.map((a) => `<tr><td>${esc(a.name)}</td><td>${a.kind === 'liability' ? 'Liability' : 'Asset'}</td><td>${money(a.opening, currency)}</td><td>${money(a.balance, currency)}</td><td><button class="text-button" data-action="edit-opening" data-account-id="${esc(a.id)}">Edit opening</button></td></tr>`).join('') || '<tr><td colspan="5">No accounts for this profile yet.</td></tr>'}
@@ -132,7 +132,7 @@ function insightsScreen(s) {
       : savingsRate != null && savingsRate > 0
         ? `You have saved ${savingsRate}% of recorded income this year. Keep the pace and check it again next month.`
         : 'Income is covering recorded spending so far. Set a savings target to give the remaining amount a purpose.';
-  return `<section class="insights-screen"><header class="section-heading"><div><p class="eyebrow">Year to date · ${esc(s.selectedMonth.slice(0, 4))}</p><h1>Insights</h1></div></header>
+  return `<section class="insights-screen"><header class="section-heading"><div><h1>Insights</h1><p class="heading-copy">Year to date · ${esc(s.selectedMonth.slice(0, 4))}</p></div></header>
     <section class="metrics-grid"><article class="panel"><h2>Income</h2><p class="big">${money(data.displayTotals.income, currency)}</p></article><article class="panel"><h2>Spending</h2><p class="big">${money(data.displayTotals.spending, currency)}</p></article><article class="panel"><h2>Savings</h2><p class="big">${money(data.displayTotals.savings, currency)}</p></article></section>
     <section class="panel forecast-panel"><h2>Estimated full-year pace</h2><p class="muted">Annualised from months with recorded actuals. This is a simple estimate, not a prediction.</p><dl><dt>Income</dt><dd>${money(data.forecast.income, currency)}</dd><dt>Spending</dt><dd>${money(data.forecast.spending, currency)}</dd><dt>Savings</dt><dd>${money(data.forecast.savings, currency)}</dd><dt>Net cash flow (income − spending)</dt><dd>${money(data.forecast.income == null || data.forecast.spending == null ? null : data.forecast.income - data.forecast.spending, currency)}</dd></dl></section>
     <section class="panel"><h2>Monthly trends</h2><div class="table-wrap"><table><thead><tr><th>Month</th><th>Income</th><th>Spending</th><th>Savings</th></tr></thead><tbody>${rows || '<tr><td colspan="4">No data recorded yet.</td></tr>'}</tbody></table></div></section>

@@ -4,15 +4,15 @@
 .flow,
 .records,
 .roll {
-  padding: 24px;
-  margin: 0 0 24px;
+  padding: var(--space-3);
+  margin: 0 0 var(--space-3);
   min-width: 0;
 }
 .flow,
 .records article {
   display: flex;
   align-items: flex-end;
-  gap: 16px;
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 .flow label,
@@ -25,7 +25,7 @@
 .records small {
   display: block;
   font-size: 13px;
-  color: #60646c;
+  color: var(--graphite);
 }
 .flow input,
 .flow select,
@@ -33,9 +33,9 @@
 #history {
   display: block;
   margin-top: 6px;
-  border: 1px solid #b9bbc6;
-  background: #fff;
-  color: #15191e;
+  border: 1px solid var(--mist);
+  background: var(--paper);
+  color: var(--carbon);
   border-radius: 10px;
   padding: 10px 12px;
   min-height: 44px;
@@ -55,27 +55,27 @@
   width: auto;
   min-height: auto;
   margin-right: 5px;
-  accent-color: #ff5900;
+  accent-color: var(--ember);
 }
 .flow legend {
-  margin-bottom: 8px;
+  margin-bottom: var(--space-1);
 }
 .roll summary {
   cursor: pointer;
   font-weight: 600;
 }
 .roll .flow {
-  margin: 16px 0 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
 }
 .roll p,
 .records p {
   font-size: 14px;
   line-height: 1.5;
-  color: #60646c;
+  color: var(--graphite);
 }
 .records article {
-  border-top: 1px solid #e1e2e7;
+  border-top: 1px solid var(--line);
   padding: 18px 0;
   align-items: center;
   overflow-wrap: anywhere;
@@ -85,14 +85,14 @@
   min-width: 115px;
 }
 .records h2 {
-  margin: 0 0 16px;
+  margin: 0 0 var(--space-2);
 }
 .records progress {
   display: block;
   width: 100%;
-  accent-color: #ff5900;
+  accent-color: var(--ember);
   height: 12px;
-  margin-top: 8px;
+  margin-top: var(--space-1);
 }
 .year {
   overflow: auto;
@@ -106,15 +106,15 @@
 .year th,
 .year td {
   text-align: right;
-  padding: 14px 8px;
-  border-bottom: 1px solid #eee;
+  padding: 14px var(--space-1);
+  border-bottom: 1px solid var(--fog);
   white-space: nowrap;
 }
 .year th:first-child {
   text-align: left;
 }
 .year tr:last-child {
-  background: #f3f3f7;
+  background: var(--fog);
   font-weight: 600;
 }
 .pay {
@@ -122,12 +122,12 @@
   border: 0;
   padding: 6px 0;
   text-decoration: underline;
-  color: #60646c;
+  color: var(--graphite);
   cursor: pointer;
   text-align: left;
 }
 .pay[aria-pressed='true'] {
-  color: #15191e;
+  color: var(--carbon);
   font-weight: 600;
 }
 #copies button,
@@ -150,7 +150,7 @@
   .flow,
   .records,
   .roll {
-    padding: 16px;
+    padding: var(--space-2);
   }
   .flow > * {
     flex-basis: 100%;

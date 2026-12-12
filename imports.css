@@ -24,7 +24,7 @@
 }
 .import-preview {
   overflow-x: auto;
-  margin-top: 1rem;
+  margin-top: var(--space-2);
 }
 .import-preview table {
   width: 100%;
@@ -34,32 +34,32 @@
 .import-preview th,
 .import-preview td {
   padding: 0.6rem;
-  border-bottom: 1px solid var(--line, #d8d7d1);
+  border-bottom: 1px solid var(--line, var(--rail-tone));
   text-align: left;
 }
 .import-preview th {
   font-size: 0.8rem;
 }
 .import-preview .duplicate-row {
-  background: color-mix(in srgb, #b42318 8%, transparent);
+  background: color-mix(in srgb, var(--error) 8%, transparent);
 }
 .dup-reason,
 .import-warning {
   display: block;
-  color: var(--danger, #b42318);
+  color: var(--danger, var(--error));
   font-size: 0.8rem;
 }
 .import-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.6rem;
-  margin-top: 1rem;
+  margin-top: var(--space-2);
 }
 .status-error {
-  color: var(--danger, #b42318);
+  color: var(--danger, var(--error));
 }
 .status-success {
-  color: var(--success, #176b45);
+  color: var(--success, var(--success));
 }
 @media (max-width: 40rem) {
   .import-view {
@@ -73,35 +73,35 @@
 .import-view input,
 .import-view select,
 .import-view button {
-  padding: 0.6rem 1rem;
-  border: 1px solid #ccc;
+  padding: 0.6rem var(--space-2);
+  border: 1px solid var(--rail-tone);
   border-radius: 12px;
   font-size: 0.9rem;
-  background: #fff;
-  color: #15191e;
+  background: var(--paper);
+  color: var(--carbon);
 }
 
 .import-view input:focus,
 .import-view select:focus,
 .import-view button:focus {
-  outline: 2px solid #ff5900;
+  outline: 2px solid var(--ember);
   outline-offset: 2px;
 }
 
 .import-view button {
-  background: #ff5900;
-  color: #000;
+  background: var(--ember);
+  color: var(--ink);
   border: none;
   font-weight: 600;
   cursor: pointer;
 }
 
 .import-view button:hover {
-  background: #e04e00;
+  background: var(--ember-pressed);
 }
 
 .import-view textarea {
-  border: 1px solid #b9bbc6;
+  border: 1px solid var(--mist);
   border-radius: 12px;
   padding: 12px;
   font: inherit;
@@ -110,10 +110,13 @@
   max-width: 100%;
 }
 .import-view button:disabled {
+  background: var(--fog);
+  color: var(--graphite);
+  cursor: not-allowed;
   opacity: 0.55;
 }
 .import-form {
-  margin: 24px 0;
+  margin: var(--space-3) 0;
 }
 .row-category {
   max-width: 190px;

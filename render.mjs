@@ -42,7 +42,19 @@ export function screen({
       data-view="${id}"
       ${view === id ? 'aria-current="page"' : ''}
     >
-      <span class="nav-icon" aria-hidden="true">${icon}</span>${label}
+      <span class="nav-icon" aria-hidden="true"
+        ><svg
+          viewBox="0 0 24 24"
+          width="17"
+          height="17"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="${icon}" /></svg></span
+      >${label}
     </button>`;
   }
   function percent(n, d) {
@@ -111,12 +123,18 @@ export function screen({
           ><span>Ember <small>Budget</small></span></a
         >
         <nav aria-label="Main navigation">
-          ${navButton('overview', 'Overview', '◫')} ${navButton('budget', 'Budget', '▤')}
-          ${navButton('transactions', 'Transactions', '↔')} ${navButton('bills', 'Bills', '◷')}
-          ${navButton('goals', 'Goals & debt', '◎')} ${navButton('year', 'Year', '▥')}
-          ${navButton('accounts', 'Accounts', '▣')} ${navButton('insights', 'Insights', '◔')}
-          ${navButton('import', 'Import', '⇪')} ${navButton('close', 'Reconcile', '✓')}
-          ${navButton('settings', 'Settings', '⚙')} ${navButton('help', 'Help', '?')}
+          ${navButton('overview', 'Overview', 'M3 3h7v8H3z M14 3h7v5h-7z M3 15h7v6H3z M14 12h7v9h-7z')}
+          ${navButton('budget', 'Budget', 'M4 3h16v18H4z M4 9h16M4 15h16M13 9v12')}
+          ${navButton('transactions', 'Transactions', 'M3 7h17l-4-4M21 17H4l4 4')}
+          ${navButton('bills', 'Bills', 'M5 21V3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2z M9 10h6M9 14h4')}
+          ${navButton('goals', 'Goals & debt', 'M21 12a9 9 0 1 1-9-9 M16 12a4 4 0 1 1-4-4 M12 12l9-9')}
+          ${navButton('year', 'Year', 'M3 5h18v16H3z M3 10h18M8 3v4M16 3v4')}
+          ${navButton('accounts', 'Accounts', 'M21 9V7H4a2 2 0 0 1 0-4h13v4 M2 5v15h19v-5M22 10h-7v5h7z')}
+          ${navButton('insights', 'Insights', 'M4 20V10 M12 20V4 M20 20V7')}
+          ${navButton('import', 'Import', 'M12 3v12m-5-5 5 5 5-5M3 15v6h18v-6')}
+          ${navButton('close', 'Reconcile', 'M3 13l6 6L21 5')}
+          ${navButton('settings', 'Settings', 'M3 7h5m4 0h9M3 17h9m4 0h5M8 5h4v4H8zM12 15h4v4h-4z')}
+          ${navButton('help', 'Help', 'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M9 9a3 3 0 1 1 5 2l-2 2v1m0 3v.1')}
         </nav>
         <div class="side-footer">${state.selectedMonth.slice(0, 4)} · Saved on this device</div>
       </aside>
@@ -175,9 +193,6 @@ export function screen({
             : "Income minus everything you've planned.";
     return /* HTML */ `<div class="page-heading">
         <div>
-          <p class="eyebrow">
-            ${esc(state.selectedMonth)} · ${esc(profileName(state.selectedProfile))}
-          </p>
           <h1>${esc(heading)}</h1>
         </div>
         <button class="button primary" data-view="budget">Open budget</button>
@@ -221,15 +236,14 @@ export function screen({
         <section class="panel breakdown">
           <div class="panel-heading">
             <div>
-              <p class="eyebrow">Your plan</p>
-              <h2>Where it's planned to go</h2>
+              <h2>Planned allocations</h2>
             </div>
             <button class="text-button" data-view="budget">View budget →</button>
           </div>
           <div class="breakdown-list">${sectionTotals(result)}</div>
         </section>
         <section class="panel progress-panel">
-          <p class="eyebrow">Filled in</p>
+          <h2>Plan completion</h2>
           <div class="progress-number">${progress}<span>%</span></div>
           <progress
             max="100"
@@ -331,7 +345,6 @@ export function screen({
         return /* HTML */ `<section class="budget-section">
           <div class="section-title">
             <div>
-              <p class="eyebrow">${esc(g.id)}</p>
               <h2>${esc(g.name || GROUP_NAMES[g.id])}</h2>
             </div>
             <div class="section-total">
@@ -359,9 +372,6 @@ export function screen({
       .join('');
     return /* HTML */ `<div class="page-heading compact-heading">
         <div>
-          <p class="eyebrow">
-            ${esc(state.selectedMonth)} · ${esc(profileName(state.selectedProfile))}
-          </p>
           <h1>Budget ${state.selectedMonth.slice(0, 4)}</h1>
           <p class="heading-copy">Plan each line, then record what actually happened.</p>
         </div>
@@ -409,7 +419,6 @@ export function screen({
       .sort((a, b) => a.dueDay - b.dueDay || a.name.localeCompare(b.name));
     return /* HTML */ `<div class="page-heading compact-heading">
         <div>
-          <p class="eyebrow">${esc(state.selectedMonth)}</p>
           <h1>Upcoming bills</h1>
           <p class="heading-copy">Due days from your spreadsheet and custom schedules.</p>
         </div>
@@ -445,14 +454,12 @@ export function screen({
     ).join('');
     return /* HTML */ `<div class="page-heading compact-heading">
         <div>
-          <p class="eyebrow">Your preferences</p>
           <h1>Settings</h1>
           <p class="heading-copy">Currency, backups and export.</p>
         </div>
       </div>
       <section class="settings-grid">
         <article class="panel setting-card">
-          <p class="eyebrow">Display</p>
           <h2>Currency</h2>
           <p>Changes the currency label only. No conversion is applied.</p>
           <label
@@ -462,7 +469,6 @@ export function screen({
           >
         </article>
         <article class="panel setting-card">
-          <p class="eyebrow">Your data</p>
           <h2>Back up your budget</h2>
           <p>
             Your budget is stored only in this browser. It isn't encrypted, and clearing browser

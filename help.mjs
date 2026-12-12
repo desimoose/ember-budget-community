@@ -6,8 +6,6 @@ const photo = (name, alt, caption) => `<figure>
 
 export const manual = `<article class="manual"
 id="help">
-<p class="eyebrow">Ember Budget /
-Help</p>
 <h1>Your first
 month</h1>
 <p class="intro">Start with what you expect to earn. Give every dollar a job, including the dollars you
@@ -31,7 +29,7 @@ automatic set-asides. These are the default names. In Settings, rename a budget 
 recognize. The new name follows it across every saved year and month and into your JSON backup. Each budget
 keeps its original calculation
 rules.</p>
-<section id="example"><p class="eyebrow">01 / Make a plan</p><h2>January with $5,000 coming
+<section id="example"><h2>January with $5,000 coming
 in</h2>
 <p>These are fictional Canadian dollar amounts. Reading this guide leaves your budget alone. To follow
 along, first check that <b>January 2027</b> in <b>Budget 2</b> is unused, or choose another unused
@@ -84,7 +82,7 @@ once.</p>
 the plan gives all your income a purpose, including
 savings.</p>
 </section>
-<section id="tracking"><p class="eyebrow">02 / During the month</p><h2>Keep a running
+<section id="tracking"><h2>Keep a running
 total</h2>
 <p>When you get paid, enter 5000 in Gross Income 1 under <b>Actual</b>. After a $160 grocery trip,
 enter 160 in Grocery. After another $225 trip, replace 160 with <b>385</b>. Each field holds a monthly
@@ -122,7 +120,7 @@ visible.</p>
 <p>After backing up, select <b>February 2027</b>. Start with February’s expected income and re-enter
 the amounts you want to repeat. January stays saved. Balances and custom categories don’t roll
 forward.</p></section>
-<section id="backup"><p class="eyebrow">03 / Protect your work</p><h2>Save a copy you can
+<section id="backup"><h2>Save a copy you can
 restore</h2>
 <p>Ember saves in this browser on this device. Clearing site data, closing a private session or using a
 different browser or address can make your budget unavailable. Local data, JSON and CSV are unencrypted. The optional .ember file is encrypted.</p>
@@ -166,7 +164,7 @@ ${photo('statement-match', 'A $50 purchase included in the manual total and a $3
 <p>On <b>Reconcile</b>, compare the checked entries with each paper statement. Enter each ending balance and save when the difference is $0. Chequing ends at <b>$650</b> and Savings at <b>$450</b>, totaling <b>$1,100</b>. Grocery Actual is <b>$100</b>. Leave out either purchase and the account difference is $50.</p>
 ${photo('account-reconciled', 'Chequing and Savings reconciled to $650 and $450', 'Each account statement can be saved independently of the whole budget month.')}
 <p><b>Save a copy.</b> Open Settings and select <b>Download JSON backup</b>. Move the downloaded file to a private folder or USB drive. On a phone, use Files. On another device select <b>Restore from JSON</b>, choose that file, review the summary and confirm. Restore replaces every budget on that device. Check the restored accounts for $650 and $450. Monthly CSV export gives you a spreadsheet report. To correct a match, reopen its account statement, review the same CSV, and choose Release decision. The original receipt stays in the budget and can be linked again. Reopen later statements first if you need to correct an earlier month.</p></section>
-<section id="trouble"><p class="eyebrow">04 / Troubleshooting</p><h2>When something looks
+<section id="trouble"><h2>When something looks
 wrong</h2>
 <details><summary>Where did my entries go?</summary><p>Check Profile, Month, browser and address. Clear
 Search and choose All sections. Turn off the blank-line filter if it is active. On a phone, each line

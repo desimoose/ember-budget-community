@@ -1,8 +1,8 @@
 .activity {
-  background: #fff;
-  border: 1px solid #e0e0e0;
+  background: var(--paper);
+  border: 1px solid var(--line);
   border-radius: 6px;
-  padding: 1rem;
+  padding: var(--space-2);
   font-family:
     system-ui,
     -apple-system,
@@ -20,11 +20,11 @@
 .activity .filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-1);
   align-items: center;
-  margin-bottom: 1rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px solid #f0f0f0;
+  margin-bottom: var(--space-2);
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--fog);
 }
 
 .activity .filters > * {
@@ -33,17 +33,17 @@
 }
 
 .activity #account-select {
-  padding: 0.3rem 0.5rem;
-  border: 1px solid #ccc;
+  padding: 0.3rem var(--space-1);
+  border: 1px solid var(--rail-tone);
   border-radius: 4px;
-  background: #fff;
+  background: var(--paper);
   font: inherit;
-  color: #333;
+  color: var(--body-tone);
   max-width: 100%;
 }
 
 .activity details {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-1);
 }
 
 .activity details summary {
@@ -52,8 +52,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.4rem 0.6rem;
-  background: #fafafa;
-  border: 1px solid #eee;
+  background: var(--soft);
+  border: 1px solid var(--fog);
   border-radius: 4px;
   font-weight: 500;
   user-select: none;
@@ -66,7 +66,7 @@
 .activity details summary::after {
   content: '▸';
   font-size: 0.9em;
-  margin-left: 0.5rem;
+  margin-left: var(--space-1);
   transition: transform 0.15s ease;
 }
 
@@ -81,13 +81,13 @@
 }
 
 .bill-name details {
-  border: 1px solid #e0e0e0;
+  border: 1px solid var(--line);
   border-radius: 4px;
-  background: #fff;
+  background: var(--paper);
 }
 
 .bill-name details summary {
-  background: #f9f9f9;
+  background: var(--soft);
 }
 
 .bill-name details .bill-controls {
@@ -99,32 +99,32 @@
 #purchase {
   display: grid;
   grid-template-columns: repeat(6, auto);
-  gap: 0.5rem;
+  gap: var(--space-1);
   align-items: end;
   padding: 0.8rem;
-  background: #fafafa;
-  border: 1px solid #e0e0e0;
+  background: var(--soft);
+  border: 1px solid var(--line);
   border-radius: 4px;
-  margin: 1rem 0;
+  margin: var(--space-2) 0;
 }
 
 #purchase label {
   display: flex;
   flex-direction: column;
   font-size: 0.8rem;
-  color: #555;
+  color: var(--body-tone);
   gap: 0.2rem;
 }
 
 #purchase input,
 #purchase select,
 #purchase textarea {
-  padding: 0.35rem 0.5rem;
-  border: 1px solid #ccc;
+  padding: 0.35rem var(--space-1);
+  border: 1px solid var(--rail-tone);
   border-radius: 4px;
   font: inherit;
-  color: #333;
-  background: #fff;
+  color: var(--body-tone);
+  background: var(--paper);
   min-width: 0;
 }
 
@@ -134,8 +134,8 @@
 }
 
 #purchase button {
-  background: #4a90d9;
-  color: #fff;
+  background: var(--blue);
+  color: var(--paper);
   border: none;
   padding: 0.4rem 0.8rem;
   border-radius: 12px;
@@ -145,26 +145,26 @@
 }
 
 #purchase button:hover {
-  background: #3a7bc8;
+  background: var(--blue);
 }
 
 .transactions-list {
-  margin-top: 1rem;
+  margin-top: var(--space-2);
 }
 
 .transaction-row {
   display: grid;
   grid-template-columns: 1fr auto auto auto auto;
-  gap: 0.5rem;
+  gap: var(--space-1);
   align-items: center;
-  padding: 0.5rem 0.6rem;
-  border-bottom: 1px solid #f0f0f0;
-  background: #fff;
+  padding: var(--space-1) 0.6rem;
+  border-bottom: 1px solid var(--fog);
+  background: var(--paper);
   transition: background 0.1s;
 }
 
 .transaction-row:hover {
-  background: #f9f9f9;
+  background: var(--soft);
 }
 
 .transaction-row > * {
@@ -178,30 +178,30 @@
 .transaction-row [data-remove] {
   cursor: pointer;
   background: none;
-  border: 1px solid #ccc;
+  border: 1px solid var(--rail-tone);
   border-radius: 12px;
   padding: 0.2rem 0.6rem;
   font-size: 0.8rem;
-  color: #333;
+  color: var(--body-tone);
   white-space: nowrap;
 }
 
 .transaction-row [data-edit]:hover {
-  background: #f0f0f0;
+  background: var(--fog);
 }
 
 .transaction-row [data-remove] {
-  color: #c00;
-  border-color: #f0c0c0;
+  color: var(--error);
+  border-color: var(--error-line);
 }
 
 .transaction-row [data-remove]:hover {
-  background: #fde;
+  background: var(--error-surface);
 }
 
 [data-payment],
 [data-link] {
-  color: #4a90d9;
+  color: var(--blue);
   cursor: pointer;
   text-decoration: none;
   font-size: 0.9em;
@@ -267,12 +267,12 @@
 
 @media (max-width: 390px) {
   .activity {
-    padding: 0.5rem;
+    padding: var(--space-1);
     font-size: 12px;
   }
 
   #purchase {
-    padding: 0.5rem;
+    padding: var(--space-1);
   }
 
   .transaction-row [data-edit],
@@ -293,61 +293,61 @@
 .activity > h1 {
   font-size: 1.8rem;
   font-weight: 700;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-1);
 }
 
 .activity > p {
   font-size: 1rem;
-  color: #444;
-  margin-bottom: 1.5rem;
+  color: var(--body-tone);
+  margin-bottom: var(--space-3);
 }
 
 .activity .filters {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-3);
 }
 
 .activity .filters input,
 .activity .filters select,
 .activity .filters button {
-  padding: 0.6rem 1rem;
-  border: 1px solid #ccc;
+  padding: 0.6rem var(--space-2);
+  border: 1px solid var(--rail-tone);
   border-radius: 12px;
   font-size: 0.9rem;
-  background: #fff;
-  color: #15191e;
+  background: var(--paper);
+  color: var(--carbon);
 }
 
 .activity .filters input:focus,
 .activity .filters select:focus,
 .activity .filters button:focus {
-  outline: 2px solid #ff5900;
+  outline: 2px solid var(--ember);
   outline-offset: 2px;
 }
 
 .activity .filters button {
-  background: #ff5900;
-  color: #000;
+  background: var(--ember);
+  color: var(--ink);
   border: none;
   font-weight: 600;
   cursor: pointer;
 }
 
 .activity .filters button:hover {
-  background: #e04e00;
+  background: var(--ember-pressed);
 }
 
 /* Breakdown item */
 .breakdown-item {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  background: #fff;
+  gap: var(--space-1);
+  padding: 0.75rem var(--space-2);
+  background: var(--paper);
   border-radius: 12px;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-1);
   align-items: center;
 }
 
@@ -365,11 +365,11 @@
 .transaction-row {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  background: #fff;
+  gap: var(--space-1);
+  padding: 0.75rem var(--space-2);
+  background: var(--paper);
   border-radius: 12px;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-1);
   align-items: center;
   font-size: 0.9rem;
 }
@@ -382,13 +382,13 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: #15191e;
+  color: var(--carbon);
   padding: 0.25rem;
   font-size: 0.9rem;
 }
 
 .transaction-row button:hover {
-  color: #ff5900;
+  color: var(--ember);
 }
 
 @media (max-width: 1049px) {
@@ -407,10 +407,10 @@
 #purchase {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.75rem 1rem;
+  gap: 0.75rem var(--space-2);
   align-items: center;
-  padding: 1.5rem;
-  background: #fff;
+  padding: var(--space-3);
+  background: var(--paper);
   border-radius: 12px;
   max-width: 800px;
 }
@@ -424,16 +424,16 @@
 #purchase select {
   width: 100%;
   padding: 0.6rem 0.8rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--rail-tone);
   border-radius: 12px;
   font-size: 0.9rem;
-  background: #fff;
-  color: #15191e;
+  background: var(--paper);
+  color: var(--carbon);
 }
 
 #purchase input:focus,
 #purchase select:focus {
-  outline: 2px solid #ff5900;
+  outline: 2px solid var(--ember);
   outline-offset: 2px;
 }
 
@@ -441,14 +441,14 @@
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-1);
 }
 
 #purchase button[type='submit'] {
   grid-column: 1 / -1;
-  padding: 0.75rem 1.5rem;
-  background: #ff5900;
-  color: #000;
+  padding: 0.75rem var(--space-3);
+  background: var(--ember);
+  color: var(--ink);
   border: none;
   border-radius: 12px;
   font-size: 1rem;
@@ -458,7 +458,7 @@
 }
 
 #purchase button[type='submit']:hover {
-  background: #e04e00;
+  background: var(--ember-pressed);
 }
 
 @media (max-width: 600px) {
@@ -479,22 +479,22 @@
 
 /* Bill name details */
 .bill-name details {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-1);
 }
 
 .bill-name summary {
   cursor: pointer;
-  padding: 0.5rem 0;
+  padding: var(--space-1) 0;
   font-weight: 600;
 }
 
 .bill-name form {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: var(--space-1);
   align-items: center;
   padding: 0.75rem;
-  background: #f9f9fc;
+  background: var(--soft);
   border-radius: 12px;
 }
 
@@ -502,22 +502,22 @@
 .bill-name form select,
 .bill-name form button {
   padding: 0.4rem 0.6rem;
-  border: 1px solid #ccc;
+  border: 1px solid var(--rail-tone);
   border-radius: 8px;
   font-size: 0.85rem;
-  background: #fff;
-  color: #15191e;
+  background: var(--paper);
+  color: var(--carbon);
 }
 
 .bill-name form button {
-  background: #ff5900;
-  color: #000;
+  background: var(--ember);
+  color: var(--ink);
   border: none;
   cursor: pointer;
 }
 
 .bill-name form button:hover {
-  background: #e04e00;
+  background: var(--ember-pressed);
 }
 
 /* Data attributes */
@@ -529,5 +529,5 @@
 
 [data-payment]:hover,
 [data-link]:hover {
-  color: #ff5900;
+  color: var(--ember);
 }

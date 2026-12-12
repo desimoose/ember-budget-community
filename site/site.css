@@ -1,33 +1,40 @@
+/* Hallmark · theme: custom · signature: folded paper ledger · shape: live budget demonstration · job: start a budget */
+/* Hallmark · pre-emit critique: P5 H4 E4 S5 R4 V4 · weakest: hierarchy, removed repeated lead-ins and kept headings on one visual axis */
 @font-face {
   font-family: Inter;
   src: url(/inter.woff2);
   font-weight: 100 900;
   font-display: swap;
 }
-@font-face {
-  font-family: Instrument;
-  src: url(/display.woff2);
-  font-style: italic;
-  font-display: swap;
-}
+
 * {
   box-sizing: border-box;
 }
-html {
+:root {
   scroll-behavior: smooth;
+  --white: #fff;
   --paper: #f8f7f3;
+  --warm-ink: #16110d;
+  --night: #17191f;
+  --charcoal: #181b1e;
+  --secondary: #525456;
+  --muted: #616466;
+  --dim: #adafb4;
+  --burnt-orange: #bb4100;
+  --divider: #bcbcb8;
+  --hairline: #cbccc9;
+  --track: #d3d3ce;
+  --highlight: #ff7732;
+  --face: Inter, Arial, sans-serif;
   --ink: #15191e;
   --accent: #ff5900;
-  --edge: 6vw;
+  --edge: max(6vw, (100% - 1480px) / 2);
 }
 body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font:
-    16px Inter,
-    Arial,
-    sans-serif;
+  font: 16px var(--face);
   letter-spacing: -0.035em;
 }
 a,
@@ -85,11 +92,11 @@ nav {
 }
 nav a:hover,
 footer a:hover {
-  color: #bb4100;
+  color: var(--burnt-orange);
 }
 .cta {
   background: var(--ink);
-  color: white;
+  color: var(--white);
   display: inline-flex;
   padding: 15px 23px;
   gap: 22px;
@@ -100,26 +107,20 @@ footer a:hover {
     transform 0.35s,
     background 0.35s;
 }
-.cta span {
-  font-size: 21px;
-  line-height: 1;
-  transition: transform 0.35s;
-}
+
 .cta:hover {
   transform: translateY(-3px);
 }
-.cta:hover span {
-  transform: translate(3px, -3px);
-}
+
 .orange {
-  color: #16110d;
+  color: var(--warm-ink);
   background: var(--accent);
   padding: 20px 27px;
   font-size: 17px;
   gap: 30px;
 }
 .orange:hover {
-  background: #ff7732;
+  background: var(--highlight);
 }
 .hero {
   height: calc(100svh - 96px);
@@ -141,9 +142,9 @@ h1,
 h2 {
   font-weight: 520;
   margin: 0;
-  letter-spacing: -0.085em;
+  letter-spacing: -0.072em;
   line-height: 0.97;
-  font-size: clamp(62px, 8.55vw, 195px);
+  font-size: clamp(62px, 8.15vw, 137px);
 }
 h1 span {
   display: block;
@@ -152,17 +153,11 @@ h1 span {
 h1 span + span {
   animation-delay: 0.1s;
 }
-em {
-  font:
-    italic 1.115em/0.88 Instrument,
-    Georgia,
-    serif;
-  letter-spacing: -0.05em;
-}
+
 p {
   line-height: 1.48;
   font-size: clamp(18px, 1.48vw, 26px);
-  color: #525456;
+  color: var(--secondary);
   max-width: 34ch;
 }
 .copy p {
@@ -174,9 +169,9 @@ p {
 }
 #art {
   position: absolute;
-  width: 51vw;
+  width: min(50vw, 820px);
   height: 100%;
-  right: -1vw;
+  right: calc(var(--edge) - min(5vw, 80px));
   top: -2%;
   touch-action: pan-y;
   background: center/contain no-repeat;
@@ -197,7 +192,7 @@ canvas {
 #motion {
   display: inline-grid;
   place-items: center;
-  border: 1px solid #bcbcb8;
+  border: 1px solid var(--divider);
   border-radius: 50%;
   width: 42px;
   height: 42px;
@@ -211,7 +206,7 @@ canvas {
 }
 #motion:hover,
 .foot a:hover b {
-  background: white;
+  background: var(--white);
   border-color: var(--ink);
 }
 .example,
@@ -219,33 +214,20 @@ canvas {
 #install {
   padding: 10vw var(--edge);
   display: grid;
-  grid-template-columns: 1.08fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 7vw;
   align-items: center;
 }
 .example {
-  background: #181b1e;
-  color: white;
+  background: var(--charcoal);
+  color: var(--white);
 }
 .example p {
-  color: #cbccc9;
+  color: var(--hairline);
 }
-.tag {
-  font-size: 15px;
-  margin-bottom: 32px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.tag:before {
-  content: '';
-  height: 10px;
-  width: 10px;
-  border-radius: 50%;
-  background: var(--accent);
-}
+
 h2 {
-  font-size: clamp(54px, 6vw, 120px);
+  font-size: clamp(42px, 5vw, 84px);
   line-height: 1.01;
 }
 .demo {
@@ -254,11 +236,10 @@ h2 {
   border-radius: 18px;
   padding: clamp(22px, 3vw, 60px);
   font-variant-numeric: tabular-nums;
-  transform: rotate(2deg);
 }
 .top span,
 small {
-  color: #616466;
+  color: var(--muted);
   font-size: 14px;
 }
 .balance {
@@ -277,11 +258,11 @@ small {
   height: 13px;
 }
 .bars i {
-  background: #17191f;
+  background: var(--night);
   width: 60%;
 }
 .bars i + i {
-  background: #adafb4;
+  background: var(--dim);
   width: 20%;
 }
 .bars i:last-child {
@@ -289,7 +270,7 @@ small {
   width: 10.5%;
 }
 .line {
-  border-top: 1px solid #d3d3ce;
+  border-top: 1px solid var(--track);
   padding: 12px 0;
 }
 .line b {
@@ -303,7 +284,7 @@ input {
 }
 .transfer {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
 }
@@ -315,7 +296,7 @@ input {
 }
 .track {
   height: 1px;
-  background: #aaa;
+  background: var(--dim);
   position: relative;
 }
 .track i {
@@ -330,13 +311,10 @@ input {
   left: 0;
   font-style: normal;
   font-size: 15px;
-  transition:
-    left 0.8s cubic-bezier(0.6, 0, 0.2, 1),
-    transform 0.8s;
+  transition: transform 0.8s;
 }
 .moved .track i {
-  left: 100%;
-  transform: translateX(-100%) rotate(360deg);
+  transform: translateX(calc(var(--travel, 0px))) rotate(360deg);
 }
 #move {
   grid-column: 1/-1;
@@ -351,25 +329,23 @@ input {
   position: relative;
   overflow: hidden;
 }
-.private .tag:before {
-  background: currentColor;
-}
+
 .private p {
   color: inherit;
   max-width: 42ch;
 }
 .private h2 {
-  font-size: clamp(72px, 11vw, 206px);
+  font-size: clamp(48px, 7.2vw, 116px);
   margin-bottom: 40px;
 }
 #install .cta {
   margin-top: 36px;
 }
 .faq {
-  border-top: 1px solid #bbb;
+  border-top: 1px solid var(--divider);
 }
 details {
-  border-bottom: 1px solid #bbb;
+  border-bottom: 1px solid var(--divider);
 }
 summary {
   cursor: pointer;
@@ -394,7 +370,7 @@ details p {
   animation: up 0.4s both;
 }
 footer {
-  border-top: 1px solid #ccc;
+  border-top: 1px solid var(--hairline);
   font-size: 14px;
 }
 @keyframes up {
@@ -435,7 +411,7 @@ footer {
     justify-content: space-between;
   }
   h1 {
-    font-size: 17.4vw;
+    font-size: 16.1vw;
   }
   .copy p {
     font-size: 17px;
@@ -496,5 +472,151 @@ footer {
   }
   #motion {
     display: none;
+  }
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+h1,
+h2 {
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+h2 {
+  max-width: 13ch;
+  text-wrap: balance;
+  line-height: 1.04;
+}
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 5px;
+}
+header nav a,
+footer a:not(.word) {
+  position: relative;
+}
+header nav a:after,
+footer a:not(.word):after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -5px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.24s;
+}
+header nav a:hover:after,
+footer a:hover:after {
+  transform: scaleX(1);
+}
+#food {
+  min-height: 36px;
+}
+.demo .bars {
+  overflow: clip;
+}
+.bars i {
+  flex-shrink: 0;
+}
+.bars i:last-child {
+  width: 26.6667%;
+  transform-origin: left;
+  transform: scaleX(0.39375);
+}
+.transfer strong {
+  font-variant-numeric: tabular-nums;
+  min-width: 2.55em;
+}
+.transfer {
+  grid-template-columns: minmax(0, 1fr) minmax(66px, 1fr) minmax(0, 1fr);
+}
+.transfer > div:nth-child(3) {
+  text-align: right;
+}
+.transfer strong {
+  font-size: clamp(31px, 3.7vw, 64px);
+}
+.track {
+  margin-inline: 4px;
+}
+#move {
+  min-height: 44px;
+}
+#privacy p {
+  max-width: 49ch;
+}
+summary {
+  align-items: center;
+}
+#motion[hidden] {
+  display: none;
+}
+@media (min-width: 801px) {
+  .hero .copy {
+    max-width: 47vw;
+  }
+  .copy p {
+    max-width: min(34ch, 40vw);
+  }
+  .private {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 7vw;
+    align-items: center;
+  }
+  .private h2 {
+    grid-row: span 2;
+    margin: 0;
+  }
+  .private p {
+    margin: 12px 0;
+  }
+}
+@media (max-width: 800px) {
+  #art {
+    right: auto;
+  }
+  .transfer strong {
+    font-size: clamp(29px, 9vw, 52px);
+  }
+  footer {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 24px;
+    height: auto;
+    padding-block: 36px;
+  }
+  .private h2 {
+    font-size: clamp(43px, 12vw, 76px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  details[open] p {
+    animation: expand 0.24s ease-out;
+  }
+  @keyframes expand {
+    from {
+      opacity: 0;
+      transform: translateY(-5px);
+    }
+  }
+  .line:focus-within,
+  .demo:focus-within #amount {
+    color: var(--burnt-orange);
+  }
+  summary:after {
+    transition: transform 0.22s;
   }
 }

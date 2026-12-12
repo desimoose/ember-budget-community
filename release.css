@@ -25,7 +25,7 @@
   }
   .sidebar .side-footer {
     padding: 10px 10px;
-    font-size: 10px;
+    font-size: clamp(10px, 3vw, 12px);
   }
 }
 
@@ -39,7 +39,7 @@
   .topbar {
     flex-direction: column;
     align-items: stretch;
-    gap: 8px;
+    gap: var(--space-1);
     padding: 10px 12px;
   }
   .mobile-brand {
@@ -83,7 +83,7 @@
     align-items: center;
     gap: 2px;
     padding: 4px 2px;
-    font-size: 10px;
+    font-size: clamp(10px, 3vw, 12px);
     line-height: 1.2;
     text-align: center;
     white-space: normal;
@@ -109,7 +109,7 @@
     display: grid;
     grid-template-columns: 56px 1fr auto;
     grid-template-rows: auto auto;
-    gap: 8px 10px;
+    gap: var(--space-1) 10px;
     align-items: center;
     padding: 12px 0;
   }
@@ -149,20 +149,20 @@ textarea {
 
 /* Closed-month banner */
 .closed-banner {
-  padding: 14px 16px;
+  padding: 14px var(--space-2);
   border-left: 3px solid var(--ember);
-  background: #fff3ec;
-  color: #8e3200;
+  background: var(--caution);
+  color: var(--ember-text);
   font-size: 12px;
   margin-bottom: 19px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-1);
 }
 
 /* Preserve visible focus outlines */
 :focus-visible {
-  outline: 3px solid #ffab80;
+  outline: 3px solid var(--focus-line);
   outline-offset: 2px;
 }
 
@@ -207,16 +207,16 @@ textarea {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 24px;
-  margin-bottom: 24px;
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 /* Records grid layout */
 .records-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 24px;
-  margin-bottom: 24px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 /* Feature cards */
@@ -247,7 +247,7 @@ textarea {
   width: 100%;
   height: 8px;
   border-radius: 4px;
-  margin: 8px 0 12px;
+  margin: var(--space-1) 0 12px;
   accent-color: var(--color-accent);
 }
 
@@ -256,12 +256,12 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-2);
   flex-wrap: wrap;
-  padding: 16px 0;
+  padding: var(--space-2) 0;
   border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
-  margin-bottom: 24px;
+  margin-bottom: var(--space-3);
 }
 
 .review-link {
@@ -287,7 +287,7 @@ textarea {
 
 /* Activity list */
 .records-activity {
-  margin-bottom: 24px;
+  margin-bottom: var(--space-3);
 }
 
 .records-activity h2 {
@@ -338,12 +338,12 @@ textarea {
 }
 
 .activity-item.refund .activity-amount {
-  color: #2e7d32; /* subtle green for refunds, still monochrome-ish */
+  color: var(--success); /* subtle green for refunds, still monochrome-ish */
 }
 
 /* Overspent section */
 .records-overspent {
-  margin-bottom: 24px;
+  margin-bottom: var(--space-3);
 }
 
 .records-overspent h2 {
@@ -360,7 +360,7 @@ textarea {
 }
 
 .overspent-list li {
-  padding: 8px 0;
+  padding: var(--space-1) 0;
   border-bottom: 1px solid var(--color-border);
   font-size: 0.875rem;
   color: var(--color-text);
@@ -372,7 +372,7 @@ textarea {
   content: '•';
   color: var(--color-accent);
   font-weight: bold;
-  margin-right: 8px;
+  margin-right: var(--space-1);
 }
 
 /* Checkpoint row (generic) */
@@ -387,12 +387,12 @@ textarea {
 
 /* Close form */
 #close-form {
-  margin-top: 24px;
+  margin-top: var(--space-3);
 }
 
 #close-form label {
   display: block;
-  margin-bottom: 16px;
+  margin-bottom: var(--space-2);
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--color-heading);
@@ -413,12 +413,12 @@ textarea {
 #close-form input:focus {
   outline: none;
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px rgba(255, 89, 0, 0.15);
+  box-shadow: 0 0 0 3px var(--focus-halo);
 }
 
 #close-form button[type='submit'] {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--paper);
   border: none;
   border-radius: 8px;
   padding: 10px 20px;
@@ -436,7 +436,7 @@ textarea {
 @media (max-width: 650px) {
   .records-grid {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: var(--space-2);
   }
 
   .records-review {
@@ -467,11 +467,11 @@ textarea {
   }
 
   .panel.flow {
-    padding: 16px;
+    padding: var(--space-2);
   }
 
   .records-feature {
-    padding: 16px;
+    padding: var(--space-2);
   }
 }
 
@@ -516,16 +516,16 @@ textarea {
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 24px;
-  margin-bottom: 24px;
+  padding: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 /* Records grid layout */
 .records-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 24px;
-  margin-bottom: 24px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 /* Feature cards */
@@ -556,7 +556,7 @@ textarea {
   width: 100%;
   height: 8px;
   border-radius: 4px;
-  margin: 8px 0 12px;
+  margin: var(--space-1) 0 12px;
   accent-color: var(--color-accent);
 }
 
@@ -565,12 +565,12 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--space-2);
   flex-wrap: wrap;
-  padding: 16px 0;
+  padding: var(--space-2) 0;
   border-top: 1px solid var(--color-border);
   border-bottom: 1px solid var(--color-border);
-  margin-bottom: 24px;
+  margin-bottom: var(--space-3);
 }
 
 .review-link {
@@ -596,7 +596,7 @@ textarea {
 
 /* Activity list */
 .records-activity {
-  margin-bottom: 24px;
+  margin-bottom: var(--space-3);
 }
 
 .records-activity h2 {
@@ -647,12 +647,12 @@ textarea {
 }
 
 .activity-item.refund .activity-amount {
-  color: #2e7d32; /* subtle green for refunds, still monochrome-ish */
+  color: var(--success); /* subtle green for refunds, still monochrome-ish */
 }
 
 /* Overspent section */
 .records-overspent {
-  margin-bottom: 24px;
+  margin-bottom: var(--space-3);
 }
 
 .records-overspent h2 {
@@ -669,7 +669,7 @@ textarea {
 }
 
 .overspent-list li {
-  padding: 8px 0;
+  padding: var(--space-1) 0;
   border-bottom: 1px solid var(--color-border);
   font-size: 0.875rem;
   color: var(--color-text);
@@ -681,7 +681,7 @@ textarea {
   content: '•';
   color: var(--color-accent);
   font-weight: bold;
-  margin-right: 8px;
+  margin-right: var(--space-1);
 }
 
 /* Checkpoint row (generic) */
@@ -696,12 +696,12 @@ textarea {
 
 /* Close form */
 #close-form {
-  margin-top: 24px;
+  margin-top: var(--space-3);
 }
 
 #close-form label {
   display: block;
-  margin-bottom: 16px;
+  margin-bottom: var(--space-2);
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--color-heading);
@@ -722,12 +722,12 @@ textarea {
 #close-form input:focus {
   outline: none;
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 3px rgba(255, 89, 0, 0.15);
+  box-shadow: 0 0 0 3px var(--focus-halo);
 }
 
 #close-form button[type='submit'] {
   background: var(--color-accent);
-  color: #15191e;
+  color: var(--carbon);
   border: none;
   border-radius: 8px;
   padding: 10px 20px;
@@ -745,7 +745,7 @@ textarea {
 @media (max-width: 650px) {
   .records-grid {
     grid-template-columns: 1fr;
-    gap: 16px;
+    gap: var(--space-2);
   }
 
   .records-review {
@@ -776,17 +776,17 @@ textarea {
   }
 
   #close-form {
-    padding: 16px;
+    padding: var(--space-2);
   }
 
   .records-feature {
-    padding: 16px;
+    padding: var(--space-2);
   }
 }
 
 .phase-nine {
-  margin-block: 24px;
-  padding: clamp(16px, 3vw, 32px);
+  margin-block: var(--space-3);
+  padding: clamp(var(--space-2), 3vw, var(--space-4));
   min-width: 0;
 }
 .phase-nine h3,
@@ -796,7 +796,7 @@ textarea {
 .phase-nine label {
   display: grid;
   gap: 4px;
-  margin-block: 8px;
+  margin-block: var(--space-1);
   font-size: 14px;
 }
 .phase-nine fieldset {
@@ -811,7 +811,7 @@ textarea {
   font: inherit;
   min-width: 0;
   max-width: 100%;
-  padding: 8px;
+  padding: var(--space-1);
 }
 .phase-nine textarea {
   width: 100%;
@@ -820,11 +820,11 @@ textarea {
 .phase-nine .clear-entry {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-1);
 }
 .phase-nine form + form,
 .statement-row {
-  border-top: 1px solid var(--color-mist, #b9bbc6);
+  border-top: 1px solid var(--color-mist, var(--mist));
   padding-block: 12px;
 }
 .phase-nine label,
@@ -839,12 +839,12 @@ textarea {
   .phase-nine [data-action='create-transfer'] fieldset {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px 16px;
+    gap: var(--space-1) var(--space-2);
   }
   .statement-row {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 16px;
+    gap: 0 var(--space-2);
   }
   .statement-row h4 {
     margin: 0;
@@ -857,15 +857,15 @@ textarea {
 .phase-nine input:not([type='checkbox']),
 .phase-nine select,
 .phase-nine textarea {
-  border: 1px solid #b9bbc6;
+  border: 1px solid var(--mist);
   border-radius: 6px;
-  background: white;
-  color: #15191e;
+  background: var(--paper);
+  color: var(--carbon);
   min-height: 40px;
 }
 .phase-nine h2 {
   font-size: 24px;
-  margin: 0 0 16px;
+  margin: 0 0 var(--space-2);
 }
 .phase-nine h3 {
   font-size: 20px;
@@ -880,8 +880,8 @@ textarea {
   font-variant-numeric: tabular-nums;
 }
 #statement-preview:not(:empty) {
-  margin: 16px 0;
-  padding: 16px;
+  margin: var(--space-2) 0;
+  padding: var(--space-2);
   border-radius: 12px;
-  background: #f3f3f7;
+  background: var(--fog);
 }

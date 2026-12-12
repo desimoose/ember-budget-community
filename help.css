@@ -3,16 +3,12 @@
   margin: auto;
   font-size: 16px;
   line-height: 1.6;
-  color: #41444a;
+  color: var(--body-tone);
   overflow-wrap: anywhere;
-}
-.manual > .eyebrow {
-  margin-bottom: 10px;
-  color: #757982;
 }
 .manual .intro {
   max-width: 68ch;
-  color: #555961;
+  color: var(--body-tone);
 }
 .manual h1,
 .manual h2,
@@ -20,7 +16,7 @@
 .manual b,
 .manual summary,
 .manual a {
-  color: #15191e;
+  color: var(--carbon);
 }
 .manual h1 {
   font-size: clamp(36px, 5vw, 48px);
@@ -40,20 +36,20 @@
   line-height: 1.45;
 }
 .manual section {
-  margin: 48px 0;
+  margin: var(--space-5) 0;
   padding-top: 30px;
-  border-top: 1px solid var(--line, #e5e5e9);
+  border-top: 1px solid var(--line, var(--line));
   scroll-margin-top: 16px;
 }
 .manual .chapters {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--space-1);
   padding: 12px;
-  background: var(--fog, #f3f3f7);
-  border: 1px solid var(--line, #e5e5e9);
+  background: var(--fog, var(--fog));
+  border: 1px solid var(--line, var(--line));
   border-radius: 12px;
-  margin: 24px 0 36px;
+  margin: var(--space-3) 0 36px;
   font-size: 14px;
 }
 .manual .chapters a {
@@ -62,40 +58,40 @@
   align-items: center;
   padding: 0 12px;
   border-radius: 8px;
-  color: #33363d;
+  color: var(--body-tone);
   font-weight: 600;
   text-decoration: none;
 }
 .manual .chapters a:hover,
 .manual .chapters a:focus-visible {
-  background: #fff;
-  color: #a83b00;
+  background: var(--paper);
+  color: var(--ember-text);
 }
 .manual a {
   text-underline-offset: 4px;
 }
 .manual a:hover {
-  text-decoration-color: #ff5900;
+  text-decoration-color: var(--ember);
 }
 .manual ol {
-  padding-left: 24px;
+  padding-left: var(--space-3);
 }
 .manual li {
-  padding: 4px 0 8px 6px;
+  padding: 4px 0 var(--space-1) 6px;
 }
 .manual figure {
-  margin: 24px 0;
+  margin: var(--space-3) 0;
 }
 .manual img {
   width: 100%;
   display: block;
-  border: 1px solid #ddd;
+  border: 1px solid var(--line);
   border-radius: 12px;
   cursor: zoom-in;
 }
 .manual figcaption {
   font-size: 14px;
-  color: #60646c;
+  color: var(--graphite);
   margin: 10px 0;
 }
 .manual table {
@@ -119,8 +115,8 @@
   letter-spacing: normal;
   text-transform: none;
   white-space: normal;
-  padding: 10px 8px;
-  border-bottom: 1px solid #e5e5e9;
+  padding: 10px var(--space-1);
+  border-bottom: 1px solid var(--line);
 }
 .manual table th:first-child {
   text-align: left;
@@ -131,17 +127,17 @@
 }
 .manual thead,
 .manual tfoot {
-  background: #f3f3f7;
+  background: var(--fog);
   font-weight: 600;
 }
 .manual details {
-  border-bottom: 1px solid #ddd;
-  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  padding: var(--space-2) 0;
 }
 .manual details p {
   max-width: 72ch;
   margin: 10px 0 2px;
-  color: #555961;
+  color: var(--body-tone);
 }
 .manual summary {
   font-weight: 600;
@@ -160,24 +156,24 @@
     font-size: 13px;
   }
   .manual table :is(th, td) {
-    padding: 8px 3px;
+    padding: var(--space-1) 3px;
   }
   .manual table th:first-child {
     width: 46%;
   }
   .manual section {
     margin: 36px 0;
-    padding-top: 24px;
+    padding-top: var(--space-3);
   }
   .manual .chapters {
     gap: 4px;
-    padding: 8px;
+    padding: var(--space-1);
     margin: 20px 0 30px;
   }
   .manual .chapters a {
     flex: 1 1 130px;
     justify-content: center;
-    padding: 0 8px;
+    padding: 0 var(--space-1);
   }
 }
 @media print {
