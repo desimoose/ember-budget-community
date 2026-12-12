@@ -1,3 +1,5 @@
+import { readLedger, sealLedger, reveal } from './lockbox.mjs';
+import { validateBackup } from './core.mjs';
 import { packCopy, unpackCopy, migrateCopy, current } from './secure-store.mjs';
 import { STORAGE_KEY } from './state.mjs';
 import { demo } from './workspace.mjs';
@@ -56,9 +58,19 @@ let db;
 function open() {
   return (db ??= new Promise((resolve, reject) => {
     const req = globalThis.indexedDB.open('ember-recovery', 1);
+    const deadline = setTimeout(() => reject(Error('Recovery history timed out.')), 12000);
+    req.addEventListener('success', () => clearTimeout(deadline));
+    req.addEventListener('error', () => clearTimeout(deadline));
     req.onupgradeneeded = () => req.result.createObjectStore('copies', { autoIncrement: true });
     req.onerror = () => reject(req.error);
-    req.onsuccess = () => resolve(req.result);
+    req.onblocked = () => reject(Error('Close other Ember tabs.'));
+    req.onsuccess = () => {
+      req.result.onversionchange = () => {
+        req.result.close();
+        db = null;
+      };
+      resolve(req.result);
+    };
   }));
 }
 export async function copies(raw, label = '') {
@@ -69,26 +81,30 @@ export async function copies(raw, label = '') {
       store = tx.objectStore('copies');
     const keys = store.getAllKeys(),
       all = store.getAll();
-    let list;
+    let list,
+      skipped = 0;
     all.onsuccess = () => {
-      try {
-        list = all.result.map(unpackCopy);
-      } catch {
-        tx.abort();
-        return;
+      const records = [];
+      for (const [i, row] of all.result.entries()) {
+        try {
+          const rec = unpackCopy(row);
+          if (typeof rec.raw !== 'string' || !Number.isFinite(rec.time)) throw Error();
+          records.push({
+            key: keys.result[i],
+            raw: rec.raw,
+            time: rec.time,
+            label: rec.label ?? '',
+          });
+        } catch {
+          skipped++;
+        }
       }
+      list = records.slice();
       if (raw) {
-        const existingKeys = keys.result;
-        const existingRecords = list;
-        const records = existingRecords.map((rec, i) => ({
-          key: existingKeys[i],
-          raw: rec.raw,
-          time: rec.time,
-          label: rec.label ?? '',
-        }));
         const autoRecords = records.filter((r) => r.label === '');
         const lastAuto = autoRecords.at(-1);
-        const willAdd = label !== '' || !lastAuto || lastAuto.raw !== raw;
+        const last = label ? records.at(-1) : lastAuto;
+        const willAdd = !last || last.raw !== raw || last.label !== label;
         const addIfNeeded = (callback) => {
           if (willAdd) {
             const addReq = store.add(packCopy({ raw, time: Date.now(), label }));
@@ -111,7 +127,10 @@ export async function copies(raw, label = '') {
         });
       }
     };
-    tx.oncomplete = () => resolve(list.reverse());
+    tx.oncomplete = () => {
+      if (skipped) list.skipped = skipped;
+      resolve(list.reverse());
+    };
     tx.onabort = () => reject(tx.error);
   });
 }
@@ -120,8 +139,20 @@ export async function sendFile(handle, expected, next) {
   if (current.size > 16000000 || (await current.text()) !== expected)
     throw Error('Shared file changed. Load it again or save a separate copy.');
   const writer = await handle.createWritable({ mode: 'exclusive' });
-  await writer.write(next);
-  await writer.close();
+  try {
+    const latest = await handle.getFile();
+    if (latest.size > 16000000 || (await latest.text()) !== expected)
+      throw Error('Shared file changed. Save a separate copy.');
+    await writer.write(next);
+    await writer.close();
+  } catch (error) {
+    try {
+      await writer.abort();
+    } catch {
+      /* Already closed. */
+    }
+    throw error;
+  }
 }
 
 // Stage the authenticated ledger first. The single IndexedDB transaction either
@@ -136,7 +167,9 @@ export async function finishMigration(expected, key, previous) {
         if (current() !== expected) throw Error('Ledger changed.');
         const row = cursor.result;
         if (!row) return;
-        row.update(migrateCopy(row.value, key, previous));
+        const entry = row.value;
+        const converted = migrateCopy(entry, key, previous);
+        if (converted !== entry) row.update(converted);
         row.continue();
       } catch {
         tx.abort();
@@ -147,7 +180,33 @@ export async function finishMigration(expected, key, previous) {
   });
   if (current() !== expected) throw Error('Ledger changed.');
   const record = JSON.parse(expected);
+  const raw = readLedger(key, record);
   delete record.pending;
+  record.emberVault = 2;
+  record.data = sealLedger(key, raw, record);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
   return record;
+}
+
+export async function lastHealthyCopy(key) {
+  const database = await open();
+  return new Promise((resolve, reject) => {
+    const tx = database.transaction('copies', 'readonly');
+    const cursor = tx.objectStore('copies').openCursor(null, 'prev');
+    cursor.onsuccess = () => {
+      const row = cursor.result;
+      if (!row) {
+        resolve(null);
+        return;
+      }
+      try {
+        const entry = JSON.parse(reveal(key, row.value.sealed, 'copy'));
+        validateBackup(JSON.parse(entry.raw));
+        resolve(entry);
+      } catch {
+        row.continue();
+      }
+    };
+    tx.onabort = () => reject(tx.error);
+  });
 }

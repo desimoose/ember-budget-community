@@ -18,7 +18,7 @@ internal static class Launcher
     private static readonly Dictionary<string, string> Types = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
         { ".woff2", "font/woff2" }, { ".html", "text/html; charset=utf-8" }, { ".mjs", "text/javascript; charset=utf-8" },
         { ".css", "text/css; charset=utf-8" }, { ".json", "application/json; charset=utf-8" },
-        { ".webmanifest", "application/manifest+json" }, { ".png", "image/png" }
+        { ".webmanifest", "application/manifest+json" }, { ".png", "image/png" }, { ".txt", "text/plain; charset=utf-8" }
     };
 
     [STAThread]
@@ -118,6 +118,7 @@ internal static class Launcher
             if (request.Length != 3 || bytes.Count >= 16384) return;
             string path = request[1].Split('?')[0];
             bool head = request[0] == "HEAD";
+            if (!Array.Exists(lines, line => string.Equals(line.Trim(), "Host: 127.0.0.1:17843", StringComparison.OrdinalIgnoreCase))) return;
             string status = "200 OK", type = "text/plain; charset=utf-8";
             byte[] body = new byte[0];
             string resource;
@@ -134,6 +135,8 @@ internal static class Launcher
                 if (!Types.TryGetValue(ext, out type)) type = "application/octet-stream";
             }
             string header = "HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.Length
+                + "\r\nReferrer-Policy: no-referrer\r\nPermissions-Policy: camera=(), microphone=(), geolocation=()"
+                + "\r\nContent-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
                 + "\r\nX-Content-Type-Options: nosniff\r\nCache-Control: no-store\r\nX-Ember-Budget: " + Marker + "\r\nConnection: close\r\n\r\n";
             byte[] headerBytes = Encoding.ASCII.GetBytes(header);
             stream.Write(headerBytes, 0, headerBytes.Length);

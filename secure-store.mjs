@@ -34,10 +34,15 @@ export const ledgerStore = {
     check(raw);
     return session ? readLedger(session.key, parseVault(raw)) : raw;
   },
-  setItem(name, text) {
+  setItem(name, text, expected) {
     if (name !== STORAGE_KEY) throw Error('Unknown ledger key.');
     const raw = current();
     check(raw);
+    if (
+      expected !== undefined &&
+      (session ? readLedger(session.key, parseVault(raw)) : raw) !== expected
+    )
+      throw Error('Budget changed in another tab. Reload before saving.');
     if (!session) return localStorage.setItem(name, text);
     const record = parseVault(raw);
     record.data = sealLedger(session.key, text, record);

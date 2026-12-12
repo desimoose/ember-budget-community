@@ -7,7 +7,11 @@ Open **Overview → Set master passphrase**. You can also start in Settings. Pro
 1. Use a unique passphrase of at least 15 characters. A password manager can generate and save it for you.
 2. Save the 64 hexadecimal digits of the safety pass separately, such as on paper in a locked place. The hyphens are for readability. Never share the pass or put it in a feature request. A person with this pass and the stored ledger can reset your lock.
 3. Enter the safety pass again and choose **Encrypt and lock**. Keep the page open while Ember converts local history. After an interruption, unlock again to finish. If storage is full, free space elsewhere without clearing Ember data.
-4. Unlock and check a familiar balance and a previous save. Select **Lock now** before stepping away. Lock now also signals other open Ember tabs at this address. Each unlocked tab locks after five minutes without input or on reload.
+4. Unlock and check a familiar balance and a previous save. Select **Lock now** before stepping away. Only one tab can edit an encrypted ledger at a time. Lock now also signals other open Ember tabs at this address. Each unlocked tab locks after five minutes without input or on reload.
+
+## If recovery history is damaged
+
+After you authenticate, Ember may offer **Save a rescue copy**. If the primary ledger is readable the file contains that ledger. If the primary is damaged, check the date of the newest readable encrypted checkpoint. Newer changes may be missing. Choose a separate backup passphrase. Verify the .ember file using **Load encrypted copy** in a fresh browser profile before changing the original. Rescue leaves the original untouched.
 
 ## Change a forgotten passphrase
 

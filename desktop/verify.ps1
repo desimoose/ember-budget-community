@@ -24,10 +24,13 @@ try {
     if (-not $index.Contains('Ember Budget') -or $client.ResponseHeaders['Content-Type'] -notmatch 'text/html') {
         throw 'The desktop landing page did not open as HTML.'
     }
+    if ($client.ResponseHeaders['Content-Security-Policy'] -notmatch "frame-ancestors 'none'" -or $client.ResponseHeaders['Referrer-Policy'] -ne 'no-referrer' -or $client.ResponseHeaders['Permissions-Policy'] -notmatch 'camera=') { throw 'Windows security headers missing.' }
     if ($Browser) {
         $previous = $env:EMBER_PROOF_URL
         try {
             $env:EMBER_PROOF_URL = "$origin/"
+            & node (Join-Path $root 'scripts/lock-proof.mjs')
+            if ($LASTEXITCODE -ne 0) { throw 'Windows encryption checks failed.' }
             & node (Join-Path $root 'scripts/statement-journey.mjs')
             if ($LASTEXITCODE -ne 0) { throw 'Windows browser workflow failed.' }
         } finally { $env:EMBER_PROOF_URL = $previous }

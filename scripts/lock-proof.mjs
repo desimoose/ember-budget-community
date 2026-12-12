@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises';
+import { unseal } from '../vault.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -56,12 +58,26 @@ try {
     await loc('.ledger-lock [name=master]').fill(phrase);
     await loc('.ledger-lock [name=repeat]').fill(phrase);
     await loc('.ledger-lock [name=confirm]').fill(pass);
+    if (!device && phrase === one) {
+      const other = await context.newPage();
+      await other.goto(base);
+      await other.locator('#protect-ledger').waitFor();
+      await submit();
+      await page.getByText(/Ledger in use/).waitFor({ timeout: 20000 });
+      assert.equal(
+        await other.evaluate(() => JSON.parse(localStorage.getItem('ember-budget-v1')).emberVault),
+        undefined,
+      );
+      await other.close();
+      console.log('PASS first encryption blocked while another plain editor was active');
+    }
     await submit();
     await prompt();
     return pass;
   }
   async function enter(phrase, fail = false) {
     await prompt();
+    const t = Date.now();
     await loc('.ledger-lock [name=secret]').fill(phrase);
     await submit();
     if (fail) {
@@ -69,6 +85,7 @@ try {
       return;
     }
     await loc('#lock-now').waitFor({ timeout: 20000 });
+    console.log('Unlock to ready (ms)', Date.now() - t);
   }
   async function check(pass) {
     const data = await page.evaluate(async () => {
@@ -84,7 +101,7 @@ try {
       req.result.close();
       return { saved: localStorage.getItem('ember-budget-v1'), history };
     });
-    assert.equal(JSON.parse(data.saved).emberVault, 1);
+    assert.equal(JSON.parse(data.saved).emberVault, 2);
     assert.ok(!JSON.parse(data.saved).pending);
     assert.ok(data.history.length > 0 && data.history.every((x) => x.sealed && !x.raw && !x.label));
     for (const text of ['Fictional glacier card', 'Private checkpoint', one, two, pass])
@@ -122,6 +139,37 @@ try {
   if (!device) await page.getByText(/Protection of backup history is incomplete/).waitFor();
   else await check(pass);
   assert.equal(await page.locator('.content').count(), 0);
+  if (!device) {
+    async function rescueFile() {
+      const phrase = 'fictional rescue backup test';
+      await loc('.ledger-lock [name=backup]').fill(phrase);
+      await loc('.ledger-lock [name=verify]').fill(phrase);
+      const requested = page.waitForEvent('download');
+      await submit();
+      const file = await requested;
+      try {
+        const text = await readFile(await file.path(), 'utf8');
+        assert.ok(!text.includes('Fictional glacier card'));
+        assert.ok((await unseal(text, phrase)).includes('Fictional glacier card'));
+      } finally {
+        await file.delete();
+      }
+    }
+    // Storage failure persists on this load. Rescue must not require a successful migration.
+    await page.evaluate(() => {
+      globalThis.IDBDatabase.prototype.transaction = function () {
+        throw Error('Simulated unavailable storage');
+      };
+    });
+    const before = await page.evaluate(() => localStorage.getItem('ember-budget-v1'));
+    await loc('.ledger-lock [name=secret]').fill(one);
+    await submit();
+    await rescueFile();
+    assert.equal(await page.evaluate(() => localStorage.getItem('ember-budget-v1')), before);
+    await page.reload();
+    await prompt();
+    console.log('PASS rescue without history storage preserves pending ledger');
+  }
   await enter('incorrect test master phrase', true);
   await enter(one);
   await check(pass);
@@ -136,12 +184,15 @@ try {
     await second.goto(base);
     await second.locator('.ledger-lock [name=secret]').fill(one);
     await second.locator('.ledger-lock [type=submit]').click();
-    await second.locator('#lock-now').waitFor();
+    await second.getByText(/Ledger in use/).waitFor();
+    assert.equal(await second.locator('.content').count(), 0);
+    assert.equal(await second.locator('.ledger-lock [name=secret]').inputValue(), '');
     await loc('#lock-now').click();
     await prompt();
     await second.locator('.ledger-lock [name=secret]').waitFor();
+    assert.equal(await second.locator('.ledger-lock [name=secret]').inputValue(), '');
     await second.close();
-    console.log('PASS interrupted history migration resumed and manual lock reached second tab');
+    console.log('PASS interrupted history migration resumed and competing writer blocked');
   } else {
     await loc('#lock-now').click();
     await prompt();
@@ -170,6 +221,55 @@ try {
   await page.locator('.bill-name').filter({ hasText: 'Fictional glacier card' }).first().waitFor();
   await page.clock.fastForward(310000);
   await prompt();
+  if (!device) {
+    await page.evaluate(
+      () =>
+        new Promise((resolve, reject) => {
+          const req = globalThis.indexedDB.open('ember-recovery');
+          req.onsuccess = () => {
+            const tx = req.result.transaction('copies', 'readwrite');
+            tx.objectStore('copies').add({ sealed: 'unreadable' });
+            tx.oncomplete = () => {
+              req.result.close();
+              resolve();
+            };
+            tx.onabort = reject;
+          };
+        }),
+    );
+    await enter(two);
+    await go('settings');
+    await history();
+    await page.getByText(/Some recovery copies/).waitFor();
+    await loc('#lock-now').click();
+    await prompt();
+    const broken = await page.evaluate(() => {
+      const record = JSON.parse(localStorage.getItem('ember-budget-v1'));
+      record.data = 'damaged';
+      const raw = JSON.stringify(record);
+      localStorage.setItem('ember-budget-v1', raw);
+      return raw;
+    });
+    await loc('.ledger-lock [name=secret]').fill(two);
+    await submit();
+    await page.getByText(/newest readable checkpoint/).waitFor();
+    const phrase = 'fictional rescue backup test';
+    await loc('.ledger-lock [name=backup]').fill(phrase);
+    await loc('.ledger-lock [name=verify]').fill(phrase);
+    const requested = page.waitForEvent('download');
+    await submit();
+    const file = await requested;
+    try {
+      const payload = await unseal(await readFile(await file.path(), 'utf8'), phrase);
+      assert.ok(payload.includes('Fictional glacier card'));
+    } finally {
+      await file.delete();
+    }
+    assert.equal(await page.evaluate(() => localStorage.getItem('ember-budget-v1')), broken);
+    console.log(
+      'PASS unreadable history isolated, damaged ledger rescued from a verified checkpoint',
+    );
+  }
   assert.deepEqual(errors, []);
   console.log(
     'PASS',

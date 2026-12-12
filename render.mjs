@@ -621,8 +621,7 @@ export function screen({
           whenever you like.
         </p>
         <p>
-          ${encrypted() ? 'Locked when you reopen Ember.' : 'Stored in this browser only and not encrypted.'}
-          Clearing browser data deletes it, so keep a backup somewhere else.
+          ${encrypted() ? 'Locked when you reopen Ember. Clearing browser data deletes it, so keep a backup somewhere else.' : 'Stored in this browser only and not encrypted. Clearing browser data deletes it, so keep a backup somewhere else.'}
         </p>
       </article>
       ${recovery}`;

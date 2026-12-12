@@ -324,6 +324,11 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
           .join('') +
         '</select></label><button class="button secondary" id="recover">Restore previous save</button>'
       : 'Your first change will create a recovery copy.';
+    if (list.skipped) {
+      const warning = document.createElement('p');
+      warning.textContent = 'Some recovery copies could not be read. They remain on this device.';
+      area.prepend(warning);
+    }
     if (list.length)
       area.querySelector('button').onclick = task(() =>
         restore(list[area.querySelector('select').value].raw),

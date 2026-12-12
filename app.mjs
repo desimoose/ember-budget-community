@@ -32,8 +32,9 @@ function saveState() {
 }
 function commitState(change, checkpointLabel = '') {
   try {
-    const latest = readFreshState(budgetStore(), seed);
-    const before = budgetStore().getItem(STORAGE_KEY);
+    const store = budgetStore();
+    const before = store.getItem(STORAGE_KEY);
+    const latest = readFreshState({ getItem: () => before }, seed);
 
     const prior = structuredClone(latest);
     change(latest);
@@ -42,12 +43,13 @@ function commitState(change, checkpointLabel = '') {
     const isFinancialChange = financialChange(prior, latest);
     assertClosedUnchanged(prior, latest, view === 'close');
     const after = JSON.stringify(latest);
-    if (before && isFinancialChange) {
+    if (after !== before) store.setItem(STORAGE_KEY, after, before);
+    if (before && isFinancialChange && after !== before) {
       copies(before, checkpointLabel).catch(() =>
         setStatus('Saved. Automatic backup unavailable.', true),
       );
     }
-    budgetStore().setItem(STORAGE_KEY, after);
+
     state = latest;
     savedRevision++;
     persistenceBlocked = false;
@@ -695,7 +697,7 @@ async function replaceAll(raw) {
   }
   if (budgetStore().getItem(STORAGE_KEY) !== before)
     throw new Error('Budget changed during restore. Try again.');
-  budgetStore().setItem(STORAGE_KEY, JSON.stringify(clean));
+  budgetStore().setItem(STORAGE_KEY, JSON.stringify(clean), before);
   state = clean;
   persistenceBlocked = false;
   view = 'overview';

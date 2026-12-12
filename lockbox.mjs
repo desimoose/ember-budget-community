@@ -54,7 +54,9 @@ export function reveal(key, box, name) {
   }
 }
 export function identity(r) {
-  return JSON.stringify([r.emberVault, r.salt, r.master, r.safety]);
+  const fields = [r.emberVault, r.salt, r.master, r.safety];
+  if (r.emberVault === 2) fields.push(r.pending ?? null);
+  return JSON.stringify(fields);
 }
 export function sealLedger(key, raw, r) {
   return protect(key, raw, 'ledger/' + identity(r));
@@ -70,30 +72,43 @@ export async function makeVault(raw, secret, pass, previous) {
     recovery = recoveryKey(pass);
   try {
     const record = {
-      emberVault: 1,
+      emberVault: 2,
       salt,
       master: protect(master, encode(key), 'master'),
       safety: protect(recovery, encode(key), 'safety'),
     };
-    record.data = sealLedger(key, raw, record);
+
     // A durable migration marker allows interrupted history conversion to resume.
     record.pending = protect(key, previous ? encode(previous) : 'plain', 'migration');
+    record.data = sealLedger(key, raw, record);
     return { record, key };
   } finally {
     master.fill(0);
     recovery.fill(0);
   }
 }
-export async function openVault(record, secret, safety = false) {
-  if (record.emberVault !== 1) throw Error('Unsupported vault.');
+export async function unwrap(record, secret, safety = false) {
+  if (![1, 2].includes(record.emberVault)) throw Error('Unsupported vault.');
   const wrapping = safety ? recoveryKey(secret) : await derive(secret, record.salt);
   try {
     const role = safety ? 'safety' : 'master';
-    const key = decode(reveal(wrapping, record[role], role));
-    const raw = readLedger(key, record);
-    const prior = record.pending ? reveal(key, record.pending, 'migration') : null;
-    return { key, raw, previous: prior && prior !== 'plain' ? decode(prior) : null };
+    return decode(reveal(wrapping, record[role], role));
   } finally {
     wrapping.fill(0);
+  }
+}
+
+export function decodeLedger(record, key) {
+  const raw = readLedger(key, record);
+  const prior = record.pending ? reveal(key, record.pending, 'migration') : null;
+  return { key, raw, previous: prior && prior !== 'plain' ? decode(prior) : null };
+}
+export async function openVault(record, secret, safety = false) {
+  const key = await unwrap(record, secret, safety);
+  try {
+    return decodeLedger(record, key);
+  } catch (error) {
+    key.fill(0);
+    throw error;
   }
 }

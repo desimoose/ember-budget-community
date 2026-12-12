@@ -1,6 +1,6 @@
-import { makeVault, openVault, safetyPass, readLedger } from './lockbox.mjs';
+import { makeVault, unwrap, decodeLedger, safetyPass, readLedger } from './lockbox.mjs';
 import { activate, encrypted, forget, parseVault, current, sameSession } from './secure-store.mjs';
-import { finishMigration } from './vault.mjs';
+import { finishMigration, seal, lastHealthyCopy } from './vault.mjs';
 import { STORAGE_KEY } from './state.mjs';
 import { validateBackup } from './core.mjs';
 
@@ -10,13 +10,97 @@ let busy = false,
 let sensitive = false;
 const idle = 5 * 60 * 1000;
 const signal = 'ember-lock-now';
+// Keep an exclusive writer lease for the entire unlocked session, including reset.
+let requestDone,
+  release,
+  channel,
+  shared = false;
+function clearSecret() {
+  const input = document.querySelector('.ledger-lock [name=secret]');
+  if (input) input.value = '';
+}
+function remoteLock() {
+  clearSecret();
+  if (encrypted() || sensitive || busy) lock();
+}
+
+function relinquish() {
+  release?.();
+  release = null;
+  shared = false;
+}
+async function claim(expected, plain = false) {
+  if (shared && !plain) {
+    relinquish();
+    await requestDone;
+  }
+  if (!navigator.locks)
+    throw Error('Open Ember in a current browser over HTTPS or localhost for safe editing.');
+  if (!release)
+    await new Promise((resolve, reject) => {
+      requestDone = navigator.locks
+        .request(
+          'ember-ledger-writer',
+          { ifAvailable: true, mode: plain ? 'shared' : 'exclusive' },
+          (lease) => {
+            if (!lease || closing) {
+              reject(Error('Ledger in use. Lock or close the other Ember tab first.'));
+              return;
+            }
+            return new Promise((done) => {
+              release = done;
+              shared = plain;
+              resolve();
+            });
+          },
+        )
+        .catch(reject);
+    });
+  if (closing || (plain ? !!parseVault(current()) : current() !== expected)) {
+    if (!encrypted()) relinquish();
+    throw Error('Ledger changed. Unlock the latest copy.');
+  }
+}
+function rescue(el, raw, time) {
+  sensitive = true;
+  lastActivity = Date.now();
+  form(
+    el,
+    'Save a rescue copy',
+    `<p>${time ? 'The main ledger could not open. The newest readable checkpoint is from ' + new Date(time).toLocaleString() + '. More recent changes may be missing.' : 'Your ledger opened, but its recovery history could not be protected.'} Leave site data intact. Save your budgets to a separate encrypted file, then use Load encrypted copy in a fresh browser profile. Checkpoints stay here.</p>
+ ${field('backup', 'New backup passphrase (15+ characters)', 'new-password')}${field('verify', 'Repeat backup passphrase', 'new-password')}
+ ${buttons('Save encrypted rescue file', 'Lock and retry')}`,
+    async (data) => {
+      if (data.backup.trim().length < 15 || data.verify !== data.backup)
+        throw Error('Enter the same phrase of at least 15 characters twice.');
+      const blob = new Blob([await seal(raw, data.backup)]);
+      if (closing) return;
+      if (blob.size > 16000000)
+        throw Error('Rescue file exceeds the restore limit. Keep this browser profile intact.');
+      const link = document.createElement('a');
+      link.download = 'Ember-rescue.ember';
+      link.href = URL.createObjectURL(blob);
+      try {
+        link.click();
+      } finally {
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      }
+      el.querySelector('form').reset();
+      el.querySelector('[role=alert]').textContent =
+        'Download requested. Check the file before closing this window.';
+    },
+    () => lock(),
+  );
+}
 export function lock(all = false) {
   if (closing) return;
   closing = true;
   forget();
+  relinquish();
   document.body.replaceChildren();
   document.body.textContent = 'Ledger locked.';
   if (all) {
+    channel?.postMessage(signal);
     try {
       localStorage.setItem(signal, crypto.randomUUID());
     } catch {
@@ -29,6 +113,10 @@ function timedOut() {
   return (encrypted() || sensitive) && Date.now() - lastActivity >= idle;
 }
 export function watchLock() {
+  if (window.BroadcastChannel) {
+    channel = new window.BroadcastChannel(signal);
+    channel.onmessage = remoteLock;
+  }
   for (const type of ['keydown', 'pointerdown', 'touchstart', 'wheel', 'input']) {
     document.addEventListener(
       type,
@@ -57,8 +145,14 @@ export function watchLock() {
     );
   });
   window.addEventListener('pagehide', () => {
-    if (encrypted() || sensitive) {
+    clearSecret();
+    if (shared) {
+      relinquish();
+      closing = true;
+    }
+    if (encrypted() || sensitive || busy) {
       forget();
+      relinquish();
       document.body.replaceChildren();
       closing = true;
     }
@@ -67,11 +161,11 @@ export function watchLock() {
     if (e.persisted && closing) location.reload();
   });
   window.addEventListener('storage', (e) => {
-    if (e.key === signal && encrypted()) lock();
+    if (e.key === signal) remoteLock();
     if (
       (e.key === STORAGE_KEY || e.key === null) &&
       !sameSession() &&
-      (encrypted() || document.querySelector('.content'))
+      (encrypted() || sensitive || document.querySelector('.content'))
     )
       lock();
   });
@@ -102,32 +196,57 @@ function form(el, title, html, submit, other) {
     e.preventDefault();
     if (busy || closing) return;
     busy = true;
-    message.textContent = 'Working on this device…';
+    panel.setAttribute('aria-busy', 'true');
+    message.textContent =
+      panel.querySelector('[type=submit]').textContent === 'Unlock'
+        ? 'Unlocking on this device…'
+        : 'Protecting your ledger…';
+    const fields = panel.querySelectorAll('input');
+    for (const input of fields) input.readOnly = true;
     for (const b of panel.querySelectorAll('button')) b.disabled = true;
     try {
-      await submit(Object.fromEntries(new FormData(panel)));
+      const data = Object.fromEntries(new FormData(panel));
+      clearSecret();
+      await submit(data);
     } catch (error) {
       message.textContent = error.message || 'Unable to open the ledger.';
     } finally {
       busy = false;
+      panel.removeAttribute('aria-busy');
+      for (const input of fields) input.readOnly = false;
       for (const b of panel.querySelectorAll('button')) b.disabled = false;
     }
   };
   panel.querySelector('input')?.focus();
 }
-async function authenticate(expected, secret, safety) {
+async function authenticate(expected, secret, safety, el) {
+  let key;
   let opened;
   try {
-    opened = await openVault(parseVault(expected), secret, safety);
+    const record = parseVault(expected);
+    key = await unwrap(record, secret, safety);
+    opened = decodeLedger(record, key);
     validateBackup(JSON.parse(opened.raw));
   } catch {
+    if (key) {
+      try {
+        const checkpoint = el && !closing ? await lastHealthyCopy(key) : null;
+        if (checkpoint && !closing && expected === current()) {
+          rescue(el, checkpoint.raw, checkpoint.time);
+          return null;
+        }
+      } finally {
+        key.fill(0);
+        opened?.previous?.fill(0);
+      }
+    }
     throw Error(
       'Could not unlock. Check your ' +
         (safety ? 'safety pass' : 'master passphrase') +
         ' and try again. A damaged ledger cannot be opened.',
     );
   }
-  if (current() !== expected) {
+  if (closing || current() !== expected) {
     opened.key.fill(0);
     throw Error('Another tab changed this ledger. Reload and try again.');
   }
@@ -135,7 +254,7 @@ async function authenticate(expected, secret, safety) {
 }
 async function complete(expected, opened) {
   let record = parseVault(expected);
-  if (record.pending) {
+  if (record.pending || record.emberVault === 1) {
     try {
       record = await finishMigration(expected, opened.key, opened.previous);
     } catch {
@@ -156,6 +275,11 @@ function setup(el, previous = null, expected = current()) {
   const cancel = () => {
     sensitive = false;
     previous?.fill(0);
+    if (!encrypted() && !shared) {
+      relinquish();
+      location.reload();
+      return;
+    }
     el.remove();
     if (!encrypted() && parseVault(current())) location.reload();
   };
@@ -183,6 +307,18 @@ function setup(el, previous = null, expected = current()) {
       validateBackup(JSON.parse(raw));
       const { record, key } = await makeVault(raw, data.master, pass, previous);
       try {
+        try {
+          await claim(expected);
+        } catch (error) {
+          if (!previous && !closing && !release) {
+            try {
+              await claim(current(), true);
+            } catch {
+              lock();
+            }
+          }
+          throw error;
+        }
         const next = JSON.stringify(record);
         if (expected !== current() || closing) throw Error('Ledger changed. Start again.');
         try {
@@ -206,7 +342,10 @@ function setup(el, previous = null, expected = current()) {
 }
 
 export async function unlock() {
-  if (!parseVault(current())) return;
+  if (!parseVault(current())) {
+    if (navigator.locks) await claim(current(), true);
+    return;
+  }
   document.querySelector('#app').textContent = '';
   await new Promise((resolve) => {
     const el = dialog();
@@ -221,8 +360,27 @@ export async function unlock() {
  <p>${parseVault(current())?.pending ? 'Protection of backup history is incomplete. Unlock to finish. ' : ''}If you lose both, restore a separate backup in a fresh browser profile. Never clear this one first.</p>`,
         async (data) => {
           const expected = current();
-          const opened = await authenticate(expected, data.secret, safety);
-          const record = await complete(expected, opened);
+          const opened = await authenticate(expected, data.secret, safety, el);
+          if (!opened) return;
+          try {
+            await claim(expected);
+          } catch (e) {
+            opened.key.fill(0);
+            opened.previous?.fill(0);
+            throw e;
+          }
+          let record;
+          try {
+            record = await complete(expected, opened);
+          } catch {
+            if (!closing) rescue(el, opened.raw);
+            return;
+          }
+          if (closing || JSON.stringify(record) !== current()) {
+            opened.key.fill(0);
+            lock();
+            return;
+          }
           if (safety) {
             setup(el, opened.key, current());
             return;
@@ -261,7 +419,7 @@ export function lockControls(view, blocked) {
       async (data) => {
         const expected = current();
         const opened = await authenticate(expected, data.secret, false);
-        setup(el, opened.key, expected);
+        if (!closing) setup(el, opened.key, expected);
       },
       () => el.remove(),
     );

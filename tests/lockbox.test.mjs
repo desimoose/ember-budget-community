@@ -6,6 +6,7 @@ test('master and safety keys are independent, tampering fails and reset rotates 
   const secret = 'coat maple music whale north';
   const pass = safetyPass();
   const { record, key } = await makeVault(original, secret, pass);
+  await assert.rejects(openVault({ ...record, pending: undefined }, pass, true));
   const json = JSON.stringify(record);
   for (const text of [original, secret, pass]) assert.ok(!json.includes(text));
   assert.equal((await openVault(record, secret)).raw, original);

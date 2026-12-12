@@ -5,7 +5,10 @@ const modules = resolve(process.env.EMBER_TOOLS || 'site/node_modules');
 const require = createRequire(join(modules, 'esbuild', 'package.json'));
 const esbuild = require('esbuild');
 const source = '.';
-const root = 'output/cloudflare';
+const release = process.env.EMBER_RELEASE;
+if (release && !/^release-[a-z0-9-]+$/.test(release)) throw Error('Invalid release folder');
+const root = release ? join('output', release, 'pages') : 'output/cloudflare';
+if (release) await mkdir(root);
 await mkdir(root, { recursive: true });
 const template = JSON.parse(await readFile(join(source, 'data/seed.json')));
 if (
@@ -64,7 +67,11 @@ await esbuild.build({
 // Publish a Windows installer only when the release job explicitly pins its digest.
 if (process.env.EMBER_WINDOWS_SHA256) {
   const { createHash } = await import('node:crypto');
-  const installer = await readFile('output/EmberBudgetSetup.exe');
+  const installer = await readFile(
+    release
+      ? join('output', release, 'output', 'EmberBudgetSetup.exe')
+      : 'output/EmberBudgetSetup.exe',
+  );
   const expected = process.env.EMBER_WINDOWS_SHA256.toLowerCase();
   if (createHash('sha256').update(installer).digest('hex') !== expected)
     throw Error('Installer hash mismatch');

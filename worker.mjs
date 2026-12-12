@@ -1,4 +1,4 @@
-const cacheName = 'ember-budget-web-v10-4';
+const cacheName = 'ember-budget-web-v11-1';
 const cache = globalThis.caches;
 globalThis.addEventListener('install', (event) => {
   event.waitUntil(
@@ -19,7 +19,7 @@ globalThis.addEventListener('activate', (e) =>
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k.startsWith('ember-budget-web-') && k !== cacheName)
+            .filter((k) => /^ember-budget-(web|shell)-v\d+(?:-\d+)?$/.test(k) && k !== cacheName)
             .map((k) => cache.delete(k)),
         ),
       )
@@ -30,12 +30,17 @@ globalThis.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET' || new URL(event.request.url).origin !== location.origin)
     return;
   event.respondWith(
-    fetch(event.request).catch(async (error) => {
-      const cached = await (
-        await cache.open(cacheName)
-      ).match(event.request, { ignoreSearch: event.request.mode === 'navigate' });
-      if (!cached) throw error;
-      return cached;
-    }),
+    fetch(event.request, { signal: globalThis.AbortSignal?.timeout?.(8000) })
+      .then((response) => {
+        if (response.status >= 500) throw Error('Host unavailable');
+        return response;
+      })
+      .catch(async (error) => {
+        const cached = await (
+          await cache.open(cacheName)
+        ).match(event.request, { ignoreSearch: event.request.mode === 'navigate' });
+        if (!cached) throw error;
+        return cached;
+      }),
   );
 });
