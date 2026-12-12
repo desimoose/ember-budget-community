@@ -43,3 +43,12 @@ await esbuild.build({
   minify: true,
   outfile: root + '/three.js',
 });
+
+// Only include an explicitly requested, verified Windows release.
+if (process.env.EMBER_WINDOWS_SHA256) {
+  const { createHash } = await import('node:crypto');
+  const installer = await readFile('output/EmberBudgetSetup.exe');
+  if (createHash('sha256').update(installer).digest('hex') !== process.env.EMBER_WINDOWS_SHA256.toLowerCase())
+    throw Error('Installer hash mismatch');
+  await writeFile(join(root, 'EmberBudgetSetup.exe'), installer);
+}

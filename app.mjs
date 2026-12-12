@@ -42,6 +42,7 @@ function commitState(change, checkpointLabel = '') {
     }
     localStorage.setItem(STORAGE_KEY, after);
     state = latest;
+    savedRevision++;
     persistenceBlocked = false;
     setStatus('Saved on this device');
     return true;
@@ -59,6 +60,7 @@ function setStatus(message, error = false) {
   saveError = error;
   const el = $('#save-status');
   if (el) {
+    el.classList.remove('just-saved');
     el.textContent = message;
     el.classList.toggle('error-text', error);
   }
@@ -100,7 +102,59 @@ function openChapter() {
   }
 }
 window.addEventListener('hashchange', openChapter);
+let savedRevision = 0;
+let shownRevision = 0;
+let lastMonth;
 let previousScreen;
+function animateChanges() {
+  const month = state.selectedMonth;
+  const changed = lastMonth && lastMonth !== month;
+  const direction = lastMonth < month ? 1 : -1;
+  lastMonth = month;
+  const saved = shownRevision !== savedRevision && !saveError;
+  shownRevision = savedRevision;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const ease = 'cubic-bezier(.2,.8,.2,1)';
+  if (previousScreen && previousScreen !== view) {
+    $('.nav-item.active svg')?.animate(
+      [
+        { transform: 'scale(.72) rotate(-10deg)' },
+        { transform: 'scale(1.16)', offset: 0.55 },
+        { transform: 'none' },
+      ],
+      { id: 'ember-navigation', duration: 320, easing: ease },
+    );
+    document
+      .querySelectorAll('.breakdown-bar i')
+      .forEach((bar, i) =>
+        bar.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], {
+          duration: 420,
+          delay: Math.min(i, 8) * 28,
+          fill: 'backwards',
+          easing: ease,
+        }),
+      );
+  }
+  if (changed)
+    $('.content')?.animate(
+      [
+        { opacity: 0.68, transform: 'translateX(' + direction * 14 + 'px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { id: 'ember-month', duration: 285, easing: ease },
+    );
+  if (saved) {
+    const status = $('#save-status');
+    status?.classList.add('just-saved');
+    status?.animate(
+      [
+        { opacity: 0.5, transform: 'translateY(3px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      { id: 'ember-saved', duration: 290, easing: ease },
+    );
+  }
+}
 function animateBudget(screen, before) {
   const content = document.querySelector('.content');
   if (!content || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -163,6 +217,7 @@ function render() {
     persistenceBlocked,
     getComputed,
   });
+  animateChanges();
   animateBudget(view, before);
   bind();
   bindFeatures({
@@ -254,6 +309,8 @@ function bind() {
         return;
       }
       e.target.setCustomValidity('');
+      const revision = savedRevision;
+      const inputId = e.target.id;
       edit((profile) => {
         const item = profile.groups.flatMap((g) => g.items).find((x) => x.id === id);
         if (!item) return;
@@ -276,6 +333,22 @@ function bind() {
           item[field] = cents;
         }
       });
+      if (
+        savedRevision !== revision &&
+        !saveError &&
+        !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      ) {
+        document
+          .getElementById(inputId)
+          ?.closest('.amount-input')
+          ?.animate(
+            [
+              { backgroundColor: 'var(--cream)', boxShadow: 'inset 0 0 0 2px var(--ember)' },
+              { backgroundColor: 'transparent', boxShadow: 'inset 0 0 0 0 transparent' },
+            ],
+            { id: 'ember-entry', duration: 720, easing: 'ease-out' },
+          );
+      }
     }),
   );
   $('#add-category')?.addEventListener('click', openAddDialog);

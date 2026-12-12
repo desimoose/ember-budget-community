@@ -1,7 +1,7 @@
 [Setup]
 AppId=EmberBudgetDesktop
 AppName=Ember Budget
-AppVersion=1.9.1
+AppVersion=1.9.2
 DefaultDirName={localappdata}\Programs\Ember Budget
 PrivilegesRequired=lowest
 DisableProgramGroupPage=yes

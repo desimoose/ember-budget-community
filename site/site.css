@@ -13,7 +13,8 @@
 :root {
   scroll-behavior: smooth;
   --white: #fff;
-  --paper: #f8f7f3;
+  --paper: #faf8f2;
+  --cream: #fff0d6;
   --warm-ink: #16110d;
   --night: #17191f;
   --charcoal: #181b1e;
@@ -220,7 +221,7 @@ canvas {
 }
 .example {
   background: var(--charcoal);
-  color: var(--white);
+  color: var(--cream);
 }
 .example p {
   color: var(--hairline);
@@ -231,7 +232,7 @@ h2 {
   line-height: 1.01;
 }
 .demo {
-  background: var(--paper);
+  background: var(--cream);
   color: var(--ink);
   border-radius: 18px;
   padding: clamp(22px, 3vw, 60px);
@@ -324,7 +325,7 @@ input {
   margin-top: 32px;
 }
 .private {
-  background: var(--accent);
+  background: var(--cream);
   padding: 9vw var(--edge);
   position: relative;
   overflow: hidden;
@@ -619,4 +620,15 @@ summary {
   summary:after {
     transition: transform 0.22s;
   }
+}
+
+.windows {
+  display: block;
+  width: fit-content;
+  padding: 16px 0;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+.windows:hover {
+  color: var(--burnt-orange);
 }
