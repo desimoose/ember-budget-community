@@ -28,3 +28,9 @@ Before changing domains, devices, Windows installations or browsers, export on t
 - A $25 payment on an $85 bill must leave $60 outstanding. A $12.50 purchase against $400 must leave $387.50. The statement journey must reconcile $650 and $450 and restore $1,100 combined while spending remains $100.
 - For a Windows release, build and verify the installer before setting EMBER_WINDOWS_SHA256 to its SHA-256 digest for the public site build. Check that the live download has the same digest. Do not distribute private templates or backups.
 - Browser emulation does not validate Home Screen installation, touch comfort or the on-screen keyboard on real phones. Verify these separately.
+
+## December 12, 2026 verification
+
+Cloudflare deployment 2e602772 served the public app from release commit 3f6f3ae. The public installer SHA-256 was F5AAEBAFEBB48E8AFF69C0315AB8BAF2B0157A82E475CF071A68AD5153A79302. Its downloaded bytes matched the installer verified for installation, upgrade, shortcuts, the desktop statement workflow and removal.
+
+The community suite passed 18 tests and the private suite passed 56. The live site passed all twelve views at widths 320, 390, 650, 820, 900, 901 and 1360. Live browser runs passed the statement workflow on desktop, Android emulation and iPhone emulation. Both phone profiles passed the partial bill, expense, repeat, undo, theme, Back and demo isolation checks. Export and restore passed between the production and deployment-specific addresses. The final test runner waits for the app heading after each fresh page load before choosing desktop or phone navigation. Automated timings do not establish real human completion times. Physical phones were unavailable.

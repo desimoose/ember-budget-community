@@ -45,6 +45,7 @@ try {
     return page.locator(`.mobile-more-sheet [data-view="${name}"]`).click();
   };
   await page.goto(base);
+  await page.locator('.content h1').first().waitFor();
   assert.equal(
     await page.locator('.sidebar').isVisible(),
     await page.evaluate(() => innerWidth > 900),
@@ -193,6 +194,7 @@ try {
   page = await context.newPage();
   observe();
   await page.goto(base);
+  await page.locator('.content h1').first().waitFor();
   await go('settings');
   await page
     .locator('#restore-file')
