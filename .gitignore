@@ -6,3 +6,15 @@ graphify-out/
 *.ember
 *.xlsx
 ember-budget-*.json
+
+# Local tooling, financial exports and generated installers
+.codex/
+.graphify*/
+private/
+*.xlsm
+ember-budget-unvalidated-backup.txt
+*.exe
+*.msi
+*.log
+Thumbs.db
+.DS_Store

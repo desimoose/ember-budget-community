@@ -39,6 +39,7 @@ try {
   };
   observe();
   const go = async (name) => {
+    await page.locator('nav [data-view=overview]:visible').first().waitFor();
     const primary = page.locator(`nav [data-view="${name}"]:visible`).first();
     if (await primary.count()) return primary.click();
     await page.locator('.mobile-more-trigger:visible').click();
