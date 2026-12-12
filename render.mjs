@@ -1,7 +1,15 @@
 import { transferPanel, reconciliationPanel, statementPanel } from './phase9-ui.mjs';
 import { esc, inputValue, money as formatMoney } from './format.mjs';
 import { manual } from './help.mjs';
-import { goals, year, recovery, rollover, schedule, billDay } from './features.mjs';
+import {
+  goals,
+  year,
+  recovery,
+  rollover,
+  schedule,
+  billDay,
+  billReminderControl,
+} from './features.mjs';
 import { transactions, billActions } from './activity.mjs';
 import { accounts, insights } from './insights.mjs';
 import { statement } from './imports.mjs';
@@ -280,6 +288,7 @@ export function screen({
         </div>
         <button class="button primary" data-view="budget">Open budget</button>
       </div>
+      <div id="bill-reminders" aria-live="polite"></div>
       <section class="hero-summary">
         <div>
           <div class="label">Remaining to assign</div>
@@ -503,9 +512,10 @@ export function screen({
     return /* HTML */ `<div class="page-heading compact-heading">
         <div>
           <h1>Upcoming bills</h1>
-          <p class="heading-copy">Set a due date and mark each bill as paid.</p>
+          <p class="heading-copy">Set reminders for credit cards, utilities and subscriptions.</p>
         </div>
-        <button class="button secondary" data-view="budget">Edit amounts</button>
+        <button class="button primary" id="add-category">+ Add bill</button
+        ><button class="button secondary" data-view="budget">Edit amounts</button>
       </div>
       ${schedule(state, profile)}
       ${
@@ -518,7 +528,8 @@ export function screen({
                       <div class="bill-day"><strong>${dueLabel(i.dueDay)}</strong></div>
                       <div class="bill-name">
                         <strong>${esc(i.name)}</strong
-                        ><span>${esc(i.groupName)}</span>${billActions(state, profile, i)}
+                        ><span>${esc(i.groupName)}</span
+                        >${billReminderControl(state, i)}${billActions(state, profile, i)}
                       </div>
                       <div class="bill-amount">${money(i.planned)}<small>planned</small></div>
                       <div class="bill-amount actual-amount">

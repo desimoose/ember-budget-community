@@ -6,7 +6,7 @@ import { STORAGE_KEY, loadState, readFreshState, setProfileName } from './state.
 import { assertClosedUnchanged, financialChange, restorePreview } from './close.mjs';
 import { signed } from './ledger.mjs';
 
-import { bindFeatures } from './features.mjs';
+import { bindFeatures, reminderSelect, reminderPanel } from './features.mjs';
 import { copies } from './vault.mjs';
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./worker.mjs').catch(() => {});
 const $ = (q, root = document) => root.querySelector(q);
@@ -73,8 +73,11 @@ function edit(mutator) {
   const month = state.selectedMonth;
   const profileId = state.selectedProfile;
   try {
-    commitState((latest) => mutator(getProfile(latest, seed, month, profileId)));
+    const saved = commitState((latest) =>
+      mutator(getProfile(latest, seed, month, profileId), latest),
+    );
     render();
+    return saved;
   } catch (error) {
     setStatus(error.message || 'Not saved. Your last saved value is still there.', true);
   }
@@ -282,7 +285,36 @@ function render() {
     }),
   );
 }
+function refreshReminders() {
+  const panel = $('#bill-reminders');
+  if (!panel) return;
+  const html = reminderPanel(state);
+  if (panel.dataset.date === new Date().toDateString()) return;
+  panel.dataset.date = new Date().toDateString();
+  panel.innerHTML = html;
+  panel.onclick = (e) => {
+    const entry = e.target.closest('[data-reminder-month]');
+    if (!entry) return;
+    if (
+      !commitState((latest) => {
+        if (latest.selectedProfile !== state.selectedProfile)
+          throw Error('Reload your budget first.');
+        latest.selectedMonth = entry.dataset.reminderMonth;
+      })
+    )
+      return;
+    navigate('bills');
+    const target = [...document.querySelectorAll('[data-paid]')].find(
+      (b) => b.dataset.paid === entry.dataset.bill,
+    );
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ block: 'center' });
+  };
+}
+window.setInterval(refreshReminders, 60000);
+document.addEventListener('visibilitychange', refreshReminders);
 function bind() {
+  refreshReminders();
   document.querySelectorAll('input[data-item]').forEach((input) =>
     input.addEventListener('keydown', (event) => {
       if (event.key !== 'Tab' && event.key !== 'Enter') return;
@@ -479,11 +511,21 @@ function bind() {
       const profile = currentProfile(),
         item = profile.groups.flatMap((g) => g.items).find((x) => x.id === btn.dataset.item);
       if (!item || !confirm(`Delete “${item.name}” from this profile and month?`)) return;
-      edit((p) => {
+      edit((p, latest) => {
         if (p.transactions?.some((t) => t.itemId === btn.dataset.item))
           throw Error('Remove linked transactions first.');
         if (p.paid) p.paid = p.paid.filter((id) => id !== btn.dataset.item);
         for (const g of p.groups) g.items = g.items.filter((i) => i.id !== btn.dataset.item);
+        if (
+          latest.schedules &&
+          !Object.values(latest.months).some(
+            (m) =>
+              m.id === p.id && m.groups.some((g) => g.items.some((i) => i.id === btn.dataset.item)),
+          )
+        )
+          latest.schedules = latest.schedules.filter(
+            (r) => r.profile !== p.id || r.itemId !== btn.dataset.item,
+          );
       });
     }),
   );
@@ -502,7 +544,7 @@ function bind() {
   if (profile?.closed && ['budget', 'transactions', 'bills', 'import'].includes(view)) {
     document
       .querySelectorAll(
-        'input[data-item], button.delete-item, #add-category, #roll button, #purchase button, [data-edit], [data-remove], [data-paid], [data-payment] button, [data-link] button, #import-confirm',
+        'input[data-item], button.delete-item, #add-category, #schedule button, [data-edit-schedule], #roll button, #purchase button, [data-edit], [data-remove], [data-paid], [data-payment] button, [data-link] button, #import-confirm',
       )
       .forEach((el) => {
         el.disabled = true;
@@ -525,16 +567,22 @@ function bind() {
   }
 }
 function openAddDialog() {
+  const bill = view === 'bills';
   const dialog = document.createElement('dialog');
   dialog.className = 'category-dialog';
   dialog.innerHTML = /* HTML */ `<form method="dialog" id="category-form">
     <div class="dialog-heading">
       <div>
-        <h2>Add category</h2>
+        <h2>Add ${bill ? 'bill' : 'category'}</h2>
       </div>
       <button class="icon-button close-dialog" aria-label="Close">×</button>
     </div>
-    <label>Category name<input name="name" required maxlength="80" autocomplete="off" /></label
+    <label
+      >${bill ? 'Bill' : 'Category'} name<input
+        name="name"
+        required
+        maxlength="80"
+        autocomplete="off" /></label
     ><label
       >Section<select name="group">
         ${Object.entries(GROUP_NAMES)
@@ -542,15 +590,23 @@ function openAddDialog() {
           .join('')}
       </select></label
     ><label
-      >Due day <span class="optional">(optional)</span
-      ><input name="dueDay" type="number" min="1" max="31" placeholder="—"
+      >Due day <span class="optional">${bill ? '' : '(optional)'}</span
+      ><input
+        name="dueDay"
+        ${bill ? 'required' : ''}
+        type="number"
+        min="1"
+        max="31"
+        placeholder="—"
     /></label>
+    ${bill ? reminderSelect(3) : ''}
     <div class="dialog-actions">
       <button class="button secondary cancel-dialog">Cancel</button
-      ><button class="button primary" type="submit">Add category</button>
+      ><button class="button primary" type="submit">Add ${bill ? 'bill' : 'category'}</button>
     </div>
   </form>`;
   document.body.append(dialog);
+  if (bill) dialog.querySelector('[name=group]').value = 'bills';
   dialog.showModal();
   dialog.querySelector('[name="name"]').focus();
   dialog.addEventListener('click', (e) => {
@@ -564,7 +620,7 @@ function openAddDialog() {
       dayText = String(fd.get('dueDay')).trim(),
       day = dayText ? Number(dayText) : null;
     if (!name || (day != null && (!Number.isInteger(day) || day < 1 || day > 31))) return;
-    edit((profile) => {
+    const saved = edit((profile, latest) => {
       if (profile.groups.reduce((n, g) => n + g.items.length, 0) >= 1000)
         throw new Error('This profile has reached the 1,000 category limit.');
       const g = profile.groups.find((x) => x.id === groupId);
@@ -581,7 +637,26 @@ function openAddDialog() {
         source: null,
         formula: null,
       });
+      if (bill && fd.get('reminderDays') !== '') {
+        (latest.schedules ??= []).push({
+          profile: profile.id,
+          itemId: id,
+          day,
+          active: Array.from({ length: 12 }, (_, i) => i + 1),
+          reminderDays: Number(fd.get('reminderDays')),
+        });
+      }
     });
+    if (!saved) {
+      let msg = dialog.querySelector('[role=alert]');
+      if (!msg) {
+        msg = document.createElement('p');
+        msg.setAttribute('role', 'alert');
+        dialog.querySelector('form').append(msg);
+      }
+      msg.textContent = saveStatus;
+      return;
+    }
     dialog.close();
     dialog.remove();
   });

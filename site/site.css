@@ -730,3 +730,14 @@ summary {
     transform: scale(0.97);
   }
 }
+
+#install .request-feature .cta {
+  margin: 24px 0 10px;
+  width: fit-content;
+  max-width: 100%;
+}
+.request-feature small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.5;
+}

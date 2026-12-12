@@ -1,7 +1,15 @@
 import { budgetStore, backupSent } from './workspace.mjs';
 import { esc, money as format } from './format.mjs';
 import { parseMoney, getProfile, validateBackup } from './core.mjs';
-import { rows, annual, months, progress, copyPlan, scheduledDay } from './ledger.mjs';
+import {
+  rows,
+  annual,
+  months,
+  progress,
+  copyPlan,
+  scheduledDay,
+  billReminders,
+} from './ledger.mjs';
 import { copies, seal, unseal, sendFile } from './vault.mjs';
 import { STORAGE_KEY } from './state.mjs';
 import { bindActivity } from './activity.mjs';
@@ -55,8 +63,50 @@ export function billDay(s, i) {
   const rule = s.schedules?.find(match(s, i.id));
   return scheduledDay(s.selectedMonth, rule?.day ?? i.dueDay, rule?.active);
 }
+export function reminderSelect(days) {
+  return `<label>In-app reminder<select name="reminderDays"><option value="">Off</option>${[
+    0,
+    1,
+    2,
+    3,
+    5,
+    7,
+    14,
+    21,
+    30,
+    31,
+    ...(days != null ? [days] : []),
+  ]
+    .filter((v, i, a) => a.indexOf(v) === i)
+    .sort((a, b) => a - b)
+    .map(
+      (n) =>
+        `<option value="${n}" ${n === days ? 'selected' : ''}>${n === 0 ? 'On the due date' : n === 1 ? '1 day before' : n + ' days before'}</option>`,
+    )
+    .join('')}</select></label>`;
+}
+export function reminderPanel(s) {
+  const alerts = billReminders(s);
+  if (!alerts.length) return '';
+  const entry = ({ month, item, date, days }) => {
+    const label =
+      days < 0
+        ? -days + ' day' + (days === -1 ? '' : 's') + ' overdue'
+        : days === 0
+          ? 'Due today'
+          : days === 1
+            ? 'Due tomorrow'
+            : 'Due in ' + days + ' days';
+    return `<button type="button" data-reminder-month="${month}" data-bill="${esc(item.id)}"><span>${esc(item.name)} <time datetime="${date}">${new Date(date + 'T12:00').toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' })}</time></span><strong>${label} →</strong></button>`;
+  };
+  return `<section class="panel bill-alerts"><h2>Bill reminders (${alerts.length})</h2>${alerts.slice(0, 3).map(entry).join('')}${alerts.length > 3 ? `<details><summary>Show ${alerts.length - 3} more</summary>${alerts.slice(3).map(entry).join('')}</details>` : ''}</section>`;
+}
+export function billReminderControl(s, i) {
+  const lead = s.schedules?.find(match(s, i.id))?.reminderDays;
+  return `<button type="button" class="button secondary" data-edit-schedule="${esc(i.id)}">${lead == null ? 'Set reminder' : lead === 0 ? 'Remind on due date' : 'Remind ' + lead + ' day' + (lead === 1 ? '' : 's') + ' before'}</button>`;
+}
 export function schedule(s, p) {
-  return `<details class="panel roll"><summary>Manage recurring bills</summary><form class="flow" id="schedule"><label>Category<select name="itemId">${options(p, ['bills', 'business', 'debt', 'living', 'savings', 'adjustments', 'income'])}</select></label><label>Due day<input required name="day" type="number" min="1" max="31" value="1"></label><fieldset><legend>Months due</legend>${months.map((m, i) => `<label><input type="checkbox" name="active" checked value="${i + 1}">${short(m)}</label>`).join('')}</fieldset><button class="button primary">Save schedule</button></form><p>Applies wherever this category exists. Copy your plan to carry custom lines forward. Paid status does not change Actual.</p></details>`;
+  return `<details class="panel roll"><summary>Manage recurring bills</summary><form class="flow" id="schedule"><label>Category<select name="itemId">${options(p, ['bills', 'business', 'debt', 'living', 'savings', 'adjustments', 'income'])}</select></label><label>Due day<input required name="day" type="number" min="1" max="31" value="1"></label>${reminderSelect()}<fieldset><legend>Months due</legend>${months.map((m, i) => `<label><input type="checkbox" name="active" checked value="${i + 1}">${short(m)}</label>`).join('')}</fieldset><button class="button primary">Save schedule</button></form><p>Reminders appear on Overview for unpaid bills in open months containing this category. No phone notifications. Copy your plan to carry custom lines forward. Paid status does not change Actual.</p></details>`;
 }
 export function goals(s, p) {
   const money = (n) => format(n, s.currency);
@@ -194,10 +244,19 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
     const refresh = () => {
       const id = scheduleForm.elements.itemId.value,
         rule = s.schedules?.find(match(s, id));
+      scheduleForm.elements.reminderDays.value = rule?.reminderDays ?? '';
       scheduleForm.elements.day.value = rule?.day ?? rows(p).find((i) => i.id === id)?.dueDay ?? 1;
       for (const c of scheduleForm.querySelectorAll('[name=active]'))
         c.checked = !rule || rule.active.includes(Number(c.value));
     };
+    for (const button of document.querySelectorAll('[data-edit-schedule]'))
+      button.onclick = () => {
+        scheduleForm.closest('details').open = true;
+        scheduleForm.elements.itemId.value = button.dataset.editSchedule;
+        refresh();
+        scheduleForm.elements.reminderDays.focus();
+        scheduleForm.scrollIntoView({ block: 'center' });
+      };
     scheduleForm.elements.itemId.onchange = refresh;
     refresh();
   }
@@ -205,7 +264,13 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
     const active = data.getAll('active').map(Number);
     if (!active.length) throw Error('Select at least one month.');
     st.schedules = (st.schedules ?? []).filter((r) => !match(s, d.itemId)(r));
-    st.schedules.push({ itemId: d.itemId, profile: p.id, day: Number(d.day), active });
+    st.schedules.push({
+      itemId: d.itemId,
+      profile: p.id,
+      day: Number(d.day),
+      active,
+      ...(d.reminderDays !== '' ? { reminderDays: Number(d.reminderDays) } : {}),
+    });
   });
 
   for (const button of document.querySelectorAll('[data-paid],[data-forget]'))

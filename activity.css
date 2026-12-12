@@ -531,3 +531,55 @@
 [data-link]:hover {
   color: var(--ember);
 }
+
+.bill-alerts {
+  margin-bottom: 20px;
+  padding: 18px 22px;
+  border-left: 3px solid var(--ember);
+}
+.bill-alerts h2 {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+.bill-alerts button {
+  background: transparent;
+  color: inherit;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+  min-height: 48px;
+  gap: 6px 16px;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.bill-alerts time {
+  display: block;
+  font-size: 12px;
+  color: var(--graphite);
+}
+.bill-alerts button:hover strong {
+  text-decoration: underline;
+}
+.bill-alerts summary {
+  padding: 12px 0;
+  cursor: pointer;
+}
+.bill-name [data-edit-schedule] {
+  font-size: 13px;
+  min-height: 44px;
+  margin: 8px 0;
+  white-space: normal;
+}
+.category-dialog {
+  max-height: 90dvh;
+  overflow: auto;
+}
+.category-dialog select {
+  max-width: 100%;
+}

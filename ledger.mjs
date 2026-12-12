@@ -235,11 +235,13 @@ export function validateExtras(input, monthsData, fail) {
   );
   list(
     input.schedules,
-    'profile itemId day active',
+    'profile itemId day active reminderDays',
     'profile itemId day active',
     (r) => {
       if (
         !common(r) ||
+        ('reminderDays' in r &&
+          (!Number.isInteger(r.reminderDays) || r.reminderDays < 0 || r.reminderDays > 31)) ||
         !Number.isInteger(r.day) ||
         r.day <= 0 ||
         r.day > 31 ||
@@ -262,4 +264,29 @@ export function validateExtras(input, monthsData, fail) {
       .filter((k) => input[k])
       .map((k) => [k, structuredClone(input[k])]),
   );
+}
+
+export function billReminders(state, now = new Date()) {
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const rules = new Map(
+    (state.schedules ?? [])
+      .filter((r) => r.profile === state.selectedProfile && r.reminderDays != null)
+      .map((r) => [r.itemId, r]),
+  );
+  const reminders = [];
+  if (!rules.size) return reminders;
+  for (const [key, p] of Object.entries(state.months)) {
+    if (p.closed || p.id !== state.selectedProfile) continue;
+    const month = key.slice(0, 7);
+    for (const item of rows(p)) {
+      const rule = rules.get(item.id);
+      if (!rule || p.paid?.includes(item.id)) continue;
+      const day = scheduledDay(month, rule.day, rule.active);
+      if (!day) continue;
+      const date = month + '-' + String(day).padStart(2, '0');
+      const days = (Date.parse(date + 'T00:00:00Z') - today) / 86400000;
+      if (days <= rule.reminderDays) reminders.push({ month, date, days, item });
+    }
+  }
+  return reminders.sort((a, b) => a.days - b.days || a.item.name.localeCompare(b.item.name));
 }

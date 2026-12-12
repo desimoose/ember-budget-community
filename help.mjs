@@ -107,11 +107,9 @@ ${photo(
 <p><b>Variance</b> shows the difference. Grocery is $35 over plan, so its variance is −$35. Transit is
 $20 under plan, so it shows +$20. For income, a positive variance means you earned more than
 planned.</p>
-<p>Open <b>Bills</b> to review items in day order. “Due on the 12th” is a reminder to check the date
-yourself. Open Manage recurring bills, choose the line and day, leave only the months due checked and save. Day 31 falls on February 28. Mark paid records a check mark for this month only. Enter the payment separately in Budget or Transactions. To add a missing bill,
-choose <b>+ Add category</b>, enter a name, choose Bills, optionally enter a day from 1 to 31 and
-select Add category. The × removes a row from this month and profile after
-confirmation.</p>
+<p>In <b>Bills</b>, choose <b>+ Add bill</b>. For example, name it Visa, choose Debt, set day 15 and select 3 days before. Enter its planned amount in Budget. For an existing line, use Set reminder or Manage recurring bills. Choose the months due and save. A due day of 31 moves to the last day of shorter months.</p>
+<p>From the 12th, Overview shows Visa until you mark it paid. Tap the reminder to open that month's bill. Mark paid only clears the reminder without changing Actual. Undo restores it. Choose Off in Manage recurring bills to stop alerts without removing the deadline.</p>
+<p>Reminders run inside Ember for open months in this budget containing the category. Copy your plan to carry custom bills forward. No background notifications are sent. Include your schedules in a full JSON backup.</p>
 <h3>Close the
 month</h3>
 <p>Fill Actual using the table. Enter the four set-asides individually as 50, 500, 1500 and 750 if you
