@@ -118,3 +118,179 @@
     padding: 0.9rem;
   }
 }
+
+/* Net worth (PRD F10). Net in Carbon, assets in Graphite, liabilities in Mist and dashed so they
+   differ by more than colour; Ember only marks the focused month. */
+.insights-screen .nw-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+}
+.insights-screen .nw-head h2 {
+  margin: 0;
+}
+.insights-screen .nw-year {
+  grid-auto-flow: column;
+  align-items: center;
+}
+.insights-screen .nw-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem var(--space-1);
+  align-items: baseline;
+  margin: var(--space-2) 0 var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+.insights-screen .nw-readout strong {
+  font-size: 1.25rem;
+}
+.insights-screen .nw-readout span {
+  color: var(--graphite);
+}
+.insights-screen .nw-chart {
+  margin: 0;
+}
+.insights-screen .nw-plot {
+  --nw-h: 12rem;
+  position: relative;
+  padding-bottom: 1.75rem;
+}
+.insights-screen .nw-plot svg {
+  display: block;
+  width: 100%;
+  height: var(--nw-h);
+  overflow: visible;
+}
+.insights-screen .nw-plot path,
+.insights-screen .nw-plot line {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.insights-screen .nw-zero {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.insights-screen .nw-net {
+  stroke: var(--carbon);
+  stroke-width: 3;
+}
+.insights-screen .nw-assets {
+  stroke: var(--graphite);
+  stroke-width: 2;
+}
+.insights-screen .nw-liabilities {
+  stroke: var(--mist);
+  stroke-width: 2;
+  stroke-dasharray: 6 5;
+}
+.insights-screen .nw-scale {
+  position: absolute;
+  left: 0;
+  padding: 0 0.25rem;
+  background: var(--paper);
+  color: var(--graphite);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.insights-screen .nw-max {
+  top: 0;
+}
+.insights-screen .nw-min {
+  top: calc(var(--nw-h) - 1rem);
+}
+.insights-screen .nw-dot {
+  position: absolute;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin: -0.375rem 0 0 -0.375rem;
+  border: 2px solid var(--paper);
+  border-radius: 50%;
+  background: var(--ember);
+  pointer-events: none;
+}
+.insights-screen .nw-cols {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+.insights-screen .nw-col {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--graphite);
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: default;
+}
+.insights-screen .nw-col:hover span,
+.insights-screen .nw-col:focus-visible span {
+  color: var(--ink);
+}
+.insights-screen .nw-col:focus-visible {
+  outline: 2px solid var(--carbon);
+  outline-offset: -2px;
+}
+.insights-screen .nw-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin-top: var(--space-1);
+  color: var(--graphite);
+  font-size: 0.85rem;
+}
+.insights-screen .nw-key span::before {
+  display: inline-block;
+  width: 1.25rem;
+  margin-right: 0.4rem;
+  vertical-align: middle;
+  border-top: 2px solid var(--graphite);
+  content: '';
+}
+.insights-screen .nw-key .key-net::before {
+  border-top: 3px solid var(--carbon);
+}
+.insights-screen .nw-key .key-liabilities::before {
+  border-top: 2px dashed var(--mist);
+}
+.insights-screen .nw-table {
+  margin-top: var(--space-2);
+}
+.insights-screen .nw-table td {
+  text-align: right;
+}
+.insights-screen .nw-table td[colspan] {
+  color: var(--graphite);
+  text-align: left;
+}
+@media (max-width: 700px) {
+  .insights-screen .nw-col span {
+    font-size: 0.65rem;
+  }
+}
+/* On narrow screens tables become cards whose cells are labelled by position for the Budget
+   screen (styles.css, mobile.css: Planned, Actual, Variance). Insights and Accounts tables name
+   each figure from its own data-label instead; a cell without one carries no label. */
+@media (max-width: 900px) {
+  .insights-screen .table-wrap tbody td[data-label]::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    color: var(--graphite);
+    font-size: 12px;
+    font-weight: 400;
+    text-align: left;
+  }
+  .insights-screen .table-wrap tbody td:not([data-label])::before {
+    content: none;
+  }
+}

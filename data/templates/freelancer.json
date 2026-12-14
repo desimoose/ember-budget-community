@@ -1,0 +1,232 @@
+{
+  "version": 2,
+  "id": "freelancer",
+  "name": "Freelancer",
+  "summary": "Client income, business costs, a tax set-aside and savings.",
+  "roles": {
+    "income": "client-income",
+    "housing": "rent",
+    "groceries": "groceries",
+    "savings": "emergency-fund"
+  },
+  "groups": [
+    {
+      "id": "income",
+      "name": "Income",
+      "kind": "income",
+      "items": [
+        {
+          "id": "client-income",
+          "name": "Client payments",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "other-income",
+          "name": "Other income",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    },
+    {
+      "id": "adjustments",
+      "name": "Adjustments",
+      "kind": "adjustments",
+      "items": [
+        {
+          "id": "tax-set-aside",
+          "name": "Tax set-aside",
+          "planned": null,
+          "actual": null,
+          "rate": 0.25,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    },
+    {
+      "id": "business",
+      "name": "Business",
+      "kind": "business",
+      "items": [
+        {
+          "id": "software",
+          "name": "Software subscriptions",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "equipment",
+          "name": "Equipment",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "marketing",
+          "name": "Marketing",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "accountant",
+          "name": "Accountant",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    },
+    {
+      "id": "bills",
+      "name": "Bills",
+      "kind": "bills",
+      "items": [
+        {
+          "id": "rent",
+          "name": "Rent",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "utilities",
+          "name": "Utilities",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "internet",
+          "name": "Internet",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "health-insurance",
+          "name": "Health insurance",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    },
+    {
+      "id": "living",
+      "name": "Daily living",
+      "kind": "living",
+      "items": [
+        {
+          "id": "groceries",
+          "name": "Groceries",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "transit",
+          "name": "Transit",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "dining",
+          "name": "Eating out",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    },
+    {
+      "id": "savings",
+      "name": "Savings",
+      "kind": "savings",
+      "items": [
+        {
+          "id": "emergency-fund",
+          "name": "Emergency fund",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "retirement",
+          "name": "Retirement",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    }
+  ]
+}

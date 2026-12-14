@@ -277,6 +277,8 @@
   .table-wrap td {
     display: block;
     width: 100%;
+    /* Cards fit the screen: the desktop table's 680 px minimum would push them sideways. */
+    min-width: 0;
   }
   .table-wrap thead {
     display: none;
@@ -324,6 +326,37 @@
     right: 9px;
     top: 9px;
     width: auto;
+  }
+  /* The planning control never covers the line name in the corner. On touch screens it is
+     always shown, so it moves to the foot of the card; in a narrow desktop window only a
+     percent line (control always shown) moves there, and other lines keep the name clear of
+     the control that appears on hover. */
+  @media (hover: none) {
+    .table-wrap tr:has(.plan-as) .row-actions {
+      position: static;
+      grid-column: 1 / -1;
+      grid-row: 10;
+      flex-basis: 100%;
+      order: 99;
+      width: 100%;
+    }
+    .table-wrap tr:has(.plan-as) .row-action-group {
+      justify-content: flex-end;
+    }
+  }
+  @media (hover: hover) {
+    .table-wrap tr:has(.plan-as.is-percent) .row-actions {
+      position: static;
+      grid-column: 1 / -1;
+      grid-row: 10;
+      width: 100%;
+    }
+    .table-wrap tr:has(.plan-as.is-percent) .row-action-group {
+      justify-content: flex-end;
+    }
+    .table-wrap tr:has(.plan-as:not(.is-percent)) .name-cell {
+      padding-right: 13rem;
+    }
   }
   .amount-input {
     min-height: 44px;

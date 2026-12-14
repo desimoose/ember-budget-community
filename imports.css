@@ -6,11 +6,23 @@
 .import-form {
   display: grid;
   gap: 0.65rem;
+  margin: var(--space-3) 0;
 }
 .import-form textarea {
   width: 100%;
   min-height: 12rem;
   resize: vertical;
+}
+#import-parse {
+  justify-self: start;
+}
+.import-profile {
+  margin: var(--space-2) 0;
+  color: var(--body-tone);
+}
+.import-mapping h2 {
+  font-size: 1rem;
+  margin: var(--space-2) 0 0;
 }
 .mapping-grid {
   display: grid;
@@ -19,6 +31,63 @@
   margin: 0.75rem 0;
 }
 .mapping-grid label {
+  display: grid;
+  gap: 0.35rem;
+}
+.import-dates {
+  border: 0;
+  margin: var(--space-2) 0;
+  padding: 0;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.import-dates legend {
+  font-weight: 650;
+  padding: 0;
+  margin-bottom: var(--space-1);
+}
+.import-date-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.import-date-choices label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.import-table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.import-dates table {
+  width: 100%;
+  min-width: 30rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.import-dates th,
+.import-dates td {
+  padding: 0.5rem;
+  border-bottom: 1px solid var(--line, var(--rail-tone));
+  text-align: left;
+}
+.import-dates th {
+  font-size: 0.8rem;
+}
+.import-skipped {
+  margin: var(--space-2) 0 0;
+  color: var(--body-tone);
+  font-size: 0.9rem;
+}
+.import-save {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+  justify-items: start;
+}
+.import-save label {
   display: grid;
   gap: 0.35rem;
 }
@@ -40,6 +109,10 @@
 .import-preview th {
   font-size: 0.8rem;
 }
+.import-preview .amount {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 .import-preview .duplicate-row {
   background: color-mix(in srgb, var(--error) 8%, transparent);
 }
@@ -54,6 +127,15 @@
   flex-wrap: wrap;
   gap: 0.6rem;
   margin-top: var(--space-2);
+}
+#import-confirm {
+  font-variant-numeric: tabular-nums;
+}
+#import-confirm:disabled {
+  background: var(--fog);
+  border-color: transparent;
+  color: var(--graphite);
+  cursor: not-allowed;
 }
 .status-error {
   color: var(--danger, var(--error));
@@ -71,57 +153,46 @@
   }
 }
 .import-view input,
-.import-view select,
-.import-view button {
+.import-view select {
   padding: 0.6rem var(--space-2);
   border: 1px solid var(--rail-tone);
   border-radius: 12px;
   font-size: 0.9rem;
   background: var(--paper);
   color: var(--carbon);
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
 }
-
+.import-view input[type='radio'],
+.import-view input[type='checkbox'] {
+  width: auto;
+  padding: 0;
+  border: 0;
+}
 .import-view input:focus,
-.import-view select:focus,
-.import-view button:focus {
+.import-view select:focus {
   outline: 2px solid var(--ember);
   outline-offset: 2px;
 }
-
-.import-view button {
-  background: var(--ember);
-  color: var(--ink);
-  border: none;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.import-view button:hover {
-  background: var(--ember-pressed);
-}
-
 .import-view textarea {
   border: 1px solid var(--mist);
   border-radius: 12px;
   padding: 12px;
   font: inherit;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  white-space: pre;
+  overflow: auto;
 }
 .import-view select {
   max-width: 100%;
 }
-.import-view button:disabled {
-  background: var(--fog);
-  color: var(--graphite);
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-.import-form {
-  margin: var(--space-3) 0;
-}
 .row-category {
   max-width: 190px;
 }
-
 .import-view,
 .import-form,
 .import-mapping,
@@ -130,20 +201,197 @@
   min-width: 0;
   max-width: 100%;
 }
-.import-form {
-  grid-template-columns: minmax(0, 1fr);
+
+.import-preview .date,
+.import-dates td:not(.import-dates-description) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
-.import-view input,
-.import-view select,
-.import-view textarea {
+
+/* F3: where a row's category came from, and the rule offer under a row. */
+.import-payee,
+.import-source .text-button {
+  display: block;
+}
+.import-payee {
+  color: var(--graphite);
+  font-size: 0.8rem;
+}
+.import-source {
+  color: var(--graphite);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.rule-offer {
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  background: var(--soft);
+  border-radius: 12px;
+}
+.rule-offer-form {
+  display: grid;
+  gap: var(--space-1);
+}
+.rule-offer-form label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+.rule-offer-row {
+  margin: 0;
+  color: var(--graphite);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+.import-view .rule-offer-form input {
+  width: min(100%, 16rem);
+}
+.rule-offer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* F3: Settings › Rules. */
+.rules-card {
+  margin-top: var(--space-2);
+}
+.rule-list {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.rule-row {
+  display: grid;
+  gap: 2px;
+}
+.rules-card .rule-sentence {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.rule-text {
+  font-size: 13px;
+  background: var(--fog);
+  border-radius: 6px;
+  padding: 1px 5px;
+}
+.rules-card .rule-meta,
+.rules-card .rule-count {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.rule-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.rule-actions .text-button:disabled {
+  color: var(--mist);
+}
+.rule-preview {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+}
+.rule-preview-table {
+  width: 100%;
+  min-width: 0; /* the global table minimum would hide Now and After on a phone */
+  border-collapse: collapse;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.rule-preview-table th,
+.rule-preview-table td {
+  padding: 6px 8px 6px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.rule-preview-table .amount {
+  text-align: right;
+}
+.rule-form {
+  margin-top: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+.rule-form h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.rule-fields {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-2);
+}
+.rule-fields label {
+  display: grid;
+  gap: var(--space-1);
+  font-size: 12px;
+  color: var(--graphite);
+}
+.rule-fields input,
+.rule-fields select {
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper);
+  padding: 0 10px;
+  color: var(--ink);
   min-width: 0;
   width: 100%;
   box-sizing: border-box;
 }
-.import-view input[type='checkbox'] {
-  width: auto;
+
+/* F7: From another app. */
+.app-import {
+  border-top: 1px solid var(--line);
+  margin-top: var(--space-3);
 }
-.import-view textarea {
-  white-space: pre;
-  overflow: auto;
+.app-import h2 {
+  font-size: 1rem;
+  margin: var(--space-2) 0 0;
+}
+.app-import-intro,
+.app-accounts,
+.app-note {
+  color: var(--body-tone);
+  font-size: 0.9rem;
+}
+.app-summary {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.app-preview h3 {
+  font-size: 0.9rem;
+  margin: var(--space-2) 0 var(--space-1);
+}
+.app-months {
+  width: 100%;
+  min-width: 24rem;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.app-months th,
+.app-months td {
+  padding: 0.45rem 0.6rem 0.45rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.app-created {
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--body-tone);
+  font-size: 0.9rem;
+}
+.app-status:empty {
+  display: none;
 }

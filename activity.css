@@ -175,6 +175,7 @@
 }
 
 .transaction-row [data-edit],
+.transaction-row [data-split],
 .transaction-row [data-remove] {
   cursor: pointer;
   background: none;
@@ -186,7 +187,8 @@
   white-space: nowrap;
 }
 
-.transaction-row [data-edit]:hover {
+.transaction-row [data-edit]:hover,
+.transaction-row [data-split]:hover {
   background: var(--fog);
 }
 
@@ -328,15 +330,16 @@
 }
 
 .activity .filters button {
-  background: var(--ember);
+  /* Secondary: Add transaction is the one primary on this screen. */
+  background: var(--paper);
   color: var(--ink);
-  border: none;
+  border: 1px solid var(--line);
   font-weight: 600;
   cursor: pointer;
 }
 
 .activity .filters button:hover {
-  background: var(--ember-pressed);
+  background: var(--fog);
 }
 
 /* Breakdown item */
@@ -582,4 +585,307 @@
 }
 .category-dialog select {
   max-width: 100%;
+}
+
+/* Ledger rows: date, line, amount, payee and note, account, then Edit · Split · Remove. */
+.transaction-row {
+  grid-template-columns:
+    6.5rem minmax(7rem, 1.2fr) 7.5rem minmax(0, 2fr) minmax(0, 1fr)
+    auto auto auto;
+}
+.transaction-row > :nth-child(3) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 1049px) {
+  .transaction-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .transaction-row > :nth-child(3) {
+    text-align: left;
+  }
+  /* The payee and note get two of the three columns, so a payee name is not cut short. */
+  .transaction-row > :nth-child(4) {
+    grid-column: span 2;
+  }
+}
+
+/* E-3: a payee is the entry's name, with the bank text under it in smaller, quieter type. */
+.entry-label {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.entry-payee,
+.entry-note {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.entry-payee {
+  color: var(--ink);
+  font-weight: 600;
+}
+.entry-note {
+  color: var(--graphite);
+  font-size: 12px;
+}
+
+/* F5 entry row: same rhythm as the ledger rows, sticky at the top of the ledger. */
+.entry-row {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--paper);
+  padding: var(--space-1) 0 var(--space-2);
+  margin-top: var(--space-2);
+}
+.entry-row-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+.entry-row-head h2 {
+  margin: 0;
+  font-size: var(--type-sm);
+  font-weight: 650;
+  color: var(--ink);
+}
+.entry-row-head p {
+  margin: 0;
+  font-size: var(--type-xs);
+  color: var(--graphite);
+  text-wrap: pretty;
+}
+.entry-row-fields {
+  display: grid;
+  /* Wraps onto a second row when the panel is narrow (901 to about 1200 px). */
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: var(--space-1);
+  align-items: end;
+  margin-top: var(--space-1);
+}
+.entry-row label {
+  display: grid;
+  gap: 4px;
+  font-size: var(--type-xs);
+  color: var(--graphite);
+}
+.entry-row input,
+.entry-row select {
+  height: 36px;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 var(--space-1);
+  font: inherit;
+  font-size: var(--type-sm);
+  color: var(--ink);
+  background: var(--paper);
+}
+.entry-row input[name='entry-date'],
+.entry-row .entry-amount input {
+  font-variant-numeric: tabular-nums;
+}
+.entry-row .entry-amount input {
+  text-align: right;
+  font-weight: 650;
+}
+.entry-row .button {
+  min-height: 36px;
+  padding: 0 var(--space-2);
+}
+.entry-combo {
+  position: relative;
+}
+.entry-combo [role='listbox'] {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: max(100%, 20rem);
+  max-height: 16rem;
+  overflow: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px var(--shadow);
+}
+.entry-combo [role='option'] {
+  padding: 6px var(--space-1);
+  border-radius: 8px;
+  font-size: var(--type-sm);
+  color: var(--ink);
+  cursor: pointer;
+}
+.entry-combo [role='option'] span {
+  color: var(--graphite);
+}
+.entry-combo [role='option'][aria-selected='true'] {
+  background: var(--fog);
+}
+.entry-row-status {
+  min-height: 1.2em;
+  margin: 4px 0 0;
+  font-size: var(--type-xs);
+  color: var(--graphite);
+}
+.entry-row-status[data-error='true'] {
+  color: var(--error);
+}
+@media (max-width: 900px) {
+  .entry-row {
+    display: none;
+  }
+}
+
+/* F4 split editor: a dialog on desktop, a full sheet on phones. Parts are rows, not boxes. */
+.split-editor {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0;
+  width: min(640px, calc(100% - 32px));
+  max-width: none;
+  box-shadow: none;
+}
+.split-editor::backdrop {
+  background: var(--scrim);
+}
+.split-form {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+.split-form h2 {
+  margin: 0;
+  font-size: var(--type-lg);
+  letter-spacing: -0.4px;
+  text-wrap: balance;
+}
+.split-entry,
+.split-scope {
+  margin: 0;
+  font-size: var(--type-xs);
+  color: var(--graphite);
+}
+.split-entry {
+  margin-top: calc(-1 * var(--space-1));
+}
+.split-form label {
+  display: grid;
+  gap: 4px;
+  font-size: var(--type-xs);
+  color: var(--graphite);
+}
+.split-form input,
+.split-form select {
+  height: 40px;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: var(--type-sm);
+  color: var(--ink);
+  background: var(--paper);
+}
+.split-total {
+  max-width: 12rem;
+}
+.split-total input,
+.split-part input[name='part-amount'] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.split-total input {
+  font-weight: 650;
+}
+.split-parts {
+  display: grid;
+  gap: var(--space-1);
+}
+.split-part {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) 8rem minmax(0, 1fr) auto;
+  gap: var(--space-1);
+  align-items: end;
+}
+.split-part .text-button {
+  min-height: 40px;
+}
+.split-part .text-button:disabled {
+  visibility: hidden;
+}
+.split-form [data-add-part] {
+  justify-self: start;
+}
+.split-left {
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.split-left[data-state='done'] {
+  color: var(--success);
+}
+.split-error {
+  margin: 0;
+  color: var(--error);
+  font-size: var(--type-sm);
+  font-variant-numeric: tabular-nums;
+}
+.split-error:empty {
+  display: none;
+}
+.split-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+.split-actions [data-unsplit] {
+  margin-right: auto;
+}
+@media (max-width: 650px) {
+  .split-editor {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  .split-form {
+    padding: var(--space-2);
+    align-content: start;
+  }
+  .split-part {
+    grid-template-columns: minmax(0, 1fr) 7rem;
+    padding-bottom: var(--space-1);
+  }
+  .split-part label:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+  .split-part .text-button {
+    grid-column: 1 / -1;
+    justify-self: start;
+    min-height: 32px;
+  }
+  .split-part .text-button:disabled {
+    display: none;
+  }
+  .split-actions .button {
+    flex: 1 1 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .transaction-row {
+    transition: none;
+  }
 }

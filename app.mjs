@@ -4,12 +4,14 @@ import { demoState, monthToday } from './plan.mjs';
 import { demo, budgetStore } from './workspace.mjs';
 import { getProfile, calculate, validateBackup } from './core.mjs';
 import { amountInputCents, inputValue, esc } from './format.mjs';
-import { STORAGE_KEY, loadState, readFreshState, setProfileName } from './state.mjs';
+import { STORAGE_KEY, loadState, readFreshState, upgradeStored } from './state.mjs';
 import { assertClosedUnchanged, financialChange, restorePreview } from './close.mjs';
-import { signed, reconcileAutoPaid } from './ledger.mjs';
+import { signedOn, reconcileAutoPaid } from './ledger.mjs';
+import { readAnyVersion } from './schema.mjs';
+import { migrateLegacyProfiles } from './import-profiles.mjs';
 
-import { bindFeatures, reminderSelect, reminderPanel } from './features.mjs';
-import { copies } from './vault.mjs';
+import { bindFeatures, reminderPanel } from './features.mjs';
+import { copies, pinCopy, pinUpgradeCopy } from './vault.mjs';
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./worker.mjs').catch(() => {});
 const $ = (q, root = document) => root.querySelector(q);
 let seed,
@@ -20,7 +22,10 @@ let seed,
   showBlanks = false,
   saveStatus = 'Saved on this device',
   saveError = false,
-  persistenceBlocked = false;
+  persistenceBlocked = false,
+  upgradeNote = false,
+  upgradeError = null,
+  newerVersion = false;
 
 function currentProfile() {
   return getProfile(state, seed, state.selectedMonth, state.selectedProfile);
@@ -120,7 +125,8 @@ window.addEventListener('popstate', (event) => {
     render();
   }
 });
-import { screen, GROUP_NAMES } from './render.mjs';
+import { screen } from './render.mjs';
+import { bindStructure } from './structure-ui.mjs';
 import { downloadJSON, exportCSV } from './io.mjs';
 const helpHashes = [
   '#help',
@@ -264,6 +270,9 @@ function render() {
     saveError,
     persistenceBlocked,
     getComputed,
+    upgradeNote,
+    upgradeError,
+    newerVersion,
   });
   animateChanges();
   animateBudget(view, before);
@@ -287,7 +296,16 @@ function render() {
   }
   window.dispatchEvent(
     new window.CustomEvent('ember-ready', {
-      detail: { state, seed, view, commit: commitState, render, getComputed },
+      detail: {
+        state,
+        seed,
+        view,
+        commit: commitState,
+        render,
+        getComputed,
+        restore: replaceAll,
+        blocked: persistenceBlocked,
+      },
     }),
   );
   if (!demo) lockControls(view, persistenceBlocked);
@@ -390,12 +408,6 @@ function bind() {
   $('[data-quick]')?.addEventListener('click', () =>
     window.dispatchEvent(new window.CustomEvent('ember-quick')),
   );
-  $('#profile-select').addEventListener('change', (e) => {
-    commitState((latest) => {
-      latest.selectedProfile = e.target.value;
-    });
-    render();
-  });
   $('#month-select').addEventListener('change', (e) => {
     commitState((latest) => {
       latest.selectedMonth = e.target.value;
@@ -415,12 +427,6 @@ function bind() {
     });
     render();
   });
-  $('#mobile-profile-select')?.addEventListener('change', (e) => {
-    commitState((latest) => {
-      latest.selectedProfile = e.target.value;
-    });
-    render();
-  });
   $('#year-select')?.addEventListener('change', (e) => {
     const year = e.target.value;
     const current = state.selectedMonth;
@@ -434,14 +440,6 @@ function bind() {
     showBlanks = e.target.checked;
     render();
   });
-  document.querySelectorAll('[data-rename]').forEach((form) =>
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const name = form.querySelector('input').value;
-      commitState((latest) => setProfileName(latest, form.dataset.rename, name));
-      render();
-    }),
-  );
   $('#search')?.addEventListener('input', (e) => {
     const pos = e.target.selectionStart;
     searchTerm = e.target.value;
@@ -462,9 +460,9 @@ function bind() {
         .find((item) => item.id === id);
       let cents;
       try {
-        cents = amountInputCents(e.target.value, e.target.validity.badInput);
+        cents = amountInputCents(e.target.value, e.target.validity.badInput, state.currency);
       } catch (error) {
-        e.target.value = inputValue(savedItem?.[field] ?? null);
+        e.target.value = inputValue(savedItem?.[field] ?? null, state.currency);
         e.target.setCustomValidity(error.message);
         e.target.reportValidity();
         return;
@@ -476,9 +474,7 @@ function bind() {
         const item = profile.groups.flatMap((g) => g.items).find((x) => x.id === id);
         if (!item) return;
         if (field === 'actual') {
-          const total = (profile.transactions ?? [])
-            .filter((t) => t.itemId === id)
-            .reduce((n, t) => n + signed(t), 0);
+          const total = (profile.transactions ?? []).reduce((n, t) => n + signedOn(t, id), 0);
           if (cents == null) {
             item.actual = null;
           } else {
@@ -512,30 +508,15 @@ function bind() {
       }
     }),
   );
-  $('#add-category')?.addEventListener('click', openAddDialog);
-  document.querySelectorAll('.delete-item').forEach((btn) =>
-    btn.addEventListener('click', () => {
-      const profile = currentProfile(),
-        item = profile.groups.flatMap((g) => g.items).find((x) => x.id === btn.dataset.item);
-      if (!item || !confirm(`Delete “${item.name}” from this profile and month?`)) return;
-      edit((p, latest) => {
-        if (p.transactions?.some((t) => t.itemId === btn.dataset.item))
-          throw Error('Remove linked transactions first.');
-        if (p.paid) p.paid = p.paid.filter((id) => id !== btn.dataset.item);
-        for (const g of p.groups) g.items = g.items.filter((i) => i.id !== btn.dataset.item);
-        if (
-          latest.schedules &&
-          !Object.values(latest.months).some(
-            (m) =>
-              m.id === p.id && m.groups.some((g) => g.items.some((i) => i.id === btn.dataset.item)),
-          )
-        )
-          latest.schedules = latest.schedules.filter(
-            (r) => r.profile !== p.id || r.itemId !== btn.dataset.item,
-          );
-      });
-    }),
-  );
+  // Budget switcher, Settings › Budgets, section and line structure, Add category (structure-ui.mjs).
+  bindStructure({
+    getState: () => state,
+    seed,
+    view,
+    commit: commitState,
+    render,
+    currentProfile,
+  });
   $('#currency-select')?.addEventListener('change', (e) => {
     commitState((latest) => {
       latest.currency = e.target.value;
@@ -543,6 +524,11 @@ function bind() {
     render();
   });
   $('#backup-json')?.addEventListener('click', () => downloadJSON(seed));
+  $('#upgrade-download')?.addEventListener('click', () => downloadJSON(seed));
+  $('#dismiss-upgrade-note')?.addEventListener('click', () => {
+    upgradeNote = false;
+    render();
+  });
   $('#export-csv')?.addEventListener('click', () => exportCSV(state, currentProfile()));
   $('#restore-file')?.addEventListener('change', restoreJSON);
 
@@ -573,121 +559,34 @@ function bind() {
     $('[data-view="close"].closed-banner')?.remove();
   }
 }
-function openAddDialog() {
-  const bill = view === 'bills';
-  const dialog = document.createElement('dialog');
-  dialog.className = 'category-dialog';
-  dialog.innerHTML = /* HTML */ `<form method="dialog" id="category-form">
-    <div class="dialog-heading">
-      <div>
-        <h2>Add ${bill ? 'bill' : 'category'}</h2>
-      </div>
-      <button class="icon-button close-dialog" aria-label="Close">×</button>
-    </div>
-    <label
-      >${bill ? 'Bill' : 'Category'} name<input
-        name="name"
-        required
-        maxlength="80"
-        autocomplete="off" /></label
-    ><label
-      >Section<select name="group">
-        ${Object.entries(GROUP_NAMES)
-          .map(([id, name]) => /* HTML */ `<option value="${id}">${name}</option>`)
-          .join('')}
-      </select></label
-    ><label
-      >Due day <span class="optional">${bill ? '' : '(optional)'}</span
-      ><input
-        name="dueDay"
-        ${bill ? 'required' : ''}
-        type="number"
-        min="1"
-        max="31"
-        placeholder="—"
-    /></label>
-    ${bill ? reminderSelect(3) : ''}
-    <div class="dialog-actions">
-      <button class="button secondary cancel-dialog">Cancel</button
-      ><button class="button primary" type="submit">Add ${bill ? 'bill' : 'category'}</button>
-    </div>
-  </form>`;
-  document.body.append(dialog);
-  if (bill) dialog.querySelector('[name=group]').value = 'bills';
-  dialog.showModal();
-  dialog.querySelector('[name="name"]').focus();
-  dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
-  });
-  dialog.querySelector('#category-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget),
-      name = String(fd.get('name')).trim(),
-      groupId = String(fd.get('group')),
-      dayText = String(fd.get('dueDay')).trim(),
-      day = dayText ? Number(dayText) : null;
-    if (!name || (day != null && (!Number.isInteger(day) || day < 1 || day > 31))) return;
-    const saved = edit((profile, latest) => {
-      if (profile.groups.reduce((n, g) => n + g.items.length, 0) >= 1000)
-        throw new Error('This profile has reached the 1,000 category limit.');
-      const g = profile.groups.find((x) => x.id === groupId);
-      if (!g) return;
-      let id = `custom-${Date.now().toString(36)}`;
-      while (profile.groups.some((x) => x.items.some((i) => i.id === id))) id += 'x';
-      g.items.push({
-        id,
-        name,
-        planned: null,
-        actual: null,
-        rate: null,
-        dueDay: day,
-        source: null,
-        formula: null,
-      });
-      if (bill && fd.get('reminderDays') !== '') {
-        (latest.schedules ??= []).push({
-          profile: profile.id,
-          itemId: id,
-          day,
-          active: Array.from({ length: 12 }, (_, i) => i + 1),
-          reminderDays: Number(fd.get('reminderDays')),
-        });
-      }
-    });
-    if (!saved) {
-      let msg = dialog.querySelector('[role=alert]');
-      if (!msg) {
-        msg = document.createElement('p');
-        msg.setAttribute('role', 'alert');
-        dialog.querySelector('form').append(msg);
-      }
-      msg.textContent = saveStatus;
-      return;
-    }
-    dialog.close();
-    dialog.remove();
-  });
-  dialog.querySelector('.cancel-dialog').addEventListener('click', (e) => {
-    e.preventDefault();
-    dialog.close();
-    dialog.remove();
-  });
-  dialog.querySelector('.close-dialog').addEventListener('click', (e) => {
-    e.preventDefault();
-    dialog.close();
-    dialog.remove();
-  });
-  dialog.addEventListener('close', () => dialog.remove(), { once: true });
-}
 async function replaceAll(raw) {
-  const clean = validateBackup(JSON.parse(raw));
+  const clean = readAnyVersion(raw).state;
   const before = budgetStore().getItem(STORAGE_KEY);
   const current = loadState(budgetStore(), seed).state;
   const proceed = confirm(restorePreview(current, clean));
   if (!proceed) return false;
   if (budgetStore().getItem(STORAGE_KEY) !== before)
     throw Error('Budget changed during confirmation. Review a fresh preview.');
-  if (before) {
+  let storedIsCurrent = false;
+  try {
+    storedIsCurrent = before !== null && readAnyVersion(before).from >= 2;
+  } catch {
+    storedIsCurrent = false;
+  }
+  if (before && !storedIsCurrent) {
+    // The stored text is version 1 not yet upgraded, newer, or unreadable: it may be the only
+    // copy of that data, so it must be kept as a pinned copy before anything replaces it.
+    let pinned = false;
+    try {
+      pinned = await pinCopy(before, 'Before restore');
+    } catch {
+      pinned = false;
+    }
+    if (!pinned)
+      throw Error(
+        "Ember couldn't keep a copy of your saved data, so nothing was restored. Download your data first.",
+      );
+  } else if (before) {
     try {
       await copies(before, 'Before restore');
     } catch (error) {
@@ -734,12 +633,38 @@ async function start() {
     const loaded = loadState(budgetStore(), seed);
     state = loaded.state;
     persistenceBlocked = loaded.persistenceBlocked;
-    if (loaded.error)
+    newerVersion = !!loaded.newer;
+    if (loaded.upgradeFailed) {
+      persistenceBlocked = true;
+      upgradeError = loaded.error;
+    }
+    if (loaded.needsUpgrade) {
+      // The only save of the upgrade. Nothing else saves until it succeeds.
+      try {
+        const result = await upgradeStored(budgetStore(), pinUpgradeCopy);
+        state = result.state;
+        persistenceBlocked = false;
+        upgradeNote = result.upgraded;
+      } catch (error) {
+        persistenceBlocked = true;
+        upgradeError = error;
+      }
+    }
+    if (loaded.error && !loaded.newer && !loaded.upgradeFailed)
       setStatus(
         `Saved data is invalid: ${loaded.error.message}. Existing storage was left untouched.`,
         true,
       );
     if (loaded.raw === null) saveState();
+    // B-6: bank import settings from before 2.0.0 move into the ledger once, then leave
+    // plaintext localStorage. Skipped while saving is blocked, so they wait for a good save.
+    if (!demo && !persistenceBlocked)
+      migrateLegacyProfiles(
+        localStorage,
+        commitState,
+        () => JSON.parse(budgetStore().getItem(STORAGE_KEY)),
+        (message) => setStatus(message, true),
+      );
     if (helpHashes.includes(location.hash)) openChapter();
     else render();
   } catch (error) {
@@ -761,12 +686,16 @@ window.addEventListener('storage', (event) => {
   const loaded = loadState(budgetStore(), seed);
   state = loaded.state;
   persistenceBlocked = loaded.persistenceBlocked;
-  if (loaded.error)
+  newerVersion = !!loaded.newer;
+  if (loaded.needsUpgrade) {
+    persistenceBlocked = true;
+    setStatus('Reload Ember to finish updating your budgets.', true);
+  } else if (loaded.error && !loaded.newer)
     setStatus(
       `Saved data is invalid: ${loaded.error.message}. Existing storage was left untouched.`,
       true,
     );
-  else setStatus('Saved on this device');
+  else if (!loaded.newer) setStatus('Saved on this device');
   render();
 });
 start();

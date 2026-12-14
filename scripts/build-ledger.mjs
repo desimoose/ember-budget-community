@@ -1,3 +1,4 @@
+import { checkHelpImages } from '../site/help-images.mjs';
 import { mkdir, mkdtemp, readFile, copyFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,12 +15,13 @@ export async function buildLedger(parent = join(root, 'output')) {
     )
   )
     throw Error('Build only from a clean Community checkout with blank amounts.');
+  await checkHelpImages(root);
   const files = await read('assets.json');
   await mkdir(parent, { recursive: true });
   const target = await mkdtemp(join(parent, 'ledger-'));
   for (const file of files) {
     if (
-      !/^(?:(?:help|data|vendor)\/)?[\w-]+\.(?:png|html|css|json|mjs|woff2|webmanifest|txt)$/.test(
+      !/^(?:(?:help|data|data\/templates|vendor)\/)?[\w-]+\.(?:png|html|css|json|mjs|woff2|webmanifest|txt)$/.test(
         file,
       )
     )

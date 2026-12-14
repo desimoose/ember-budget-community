@@ -1,3 +1,4 @@
+import { checkHelpImages } from './help-images.mjs';
 import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
@@ -18,12 +19,15 @@ if (
   )
 )
   throw Error('Expected blank public categories.');
+await checkHelpImages(source);
 const files = JSON.parse(await readFile('assets.json', 'utf8'));
 for (const name of files) {
   const target = join(root, 'app', name);
   await mkdir(dirname(target), { recursive: true });
   await copyFile(name, target);
 }
+await copyFile('help/captured.json', join(root,'app/help/captured.json'));
+await checkHelpImages(join(root,'app'));
 await copyFile('site/community-license.txt', join(root, 'LICENSE.txt'));
 await copyFile('site/paper.png', join(root, 'paper.png'));
 await copyFile('site/app-preview.png', join(root, 'app-preview.png'));
@@ -33,7 +37,7 @@ for (const page of ['privacy', 'roadmap', 'releases']) {
   await mkdir(join(root, page), { recursive: true });
   let html = await readFile(`site/${page}/index.html`, 'utf8');
   if (!process.env.EMBER_WINDOWS_SHA256)
-    html = html.replace(/\s*(?:·\s*)?<a[^>]+href="\/EmberBudgetSetup\.exe"[^>]*>[^<]*<\/a>/g, '');
+    html = html.replace(/\s*(?:·\s*)?<a[^>]+href="\/(?:EmberBudgetSetup\.exe|SHA256SUMS\.txt)"[^>]*>[^<]*<\/a>/g, '');
   await writeFile(join(root, page, 'index.html'), html);
 }
 if (!process.env.EMBER_WINDOWS_SHA256) {
@@ -76,4 +80,5 @@ if (process.env.EMBER_WINDOWS_SHA256) {
   if (createHash('sha256').update(installer).digest('hex') !== expected)
     throw Error('Installer hash mismatch');
   await writeFile(join(root, 'EmberBudgetSetup.exe'), installer);
+  await writeFile(join(root, 'SHA256SUMS.txt'), expected + '  EmberBudgetSetup.exe\n');
 }

@@ -5,3 +5,9 @@
   Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'
 /app/worker.mjs
   Cache-Control: no-cache
+
+/SHA256SUMS.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: no-cache
+/EmberBudgetSetup.exe
+  Cache-Control: no-cache

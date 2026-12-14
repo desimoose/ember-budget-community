@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { unseal } from '../vault.mjs';
+import { headerHash } from '../parse.mjs';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
@@ -196,6 +197,61 @@ try {
   await history();
   await loc('#currency-select').selectOption('GBP');
   await check(pass);
+  {
+    // B-6: settings an older Ember left in plaintext move into the sealed ledger on the next
+    // unlock, and no plaintext copy stays in localStorage.
+    const legacy = {
+      version: 1,
+      profiles: [
+        {
+          id: 'ip-fictional0001',
+          name: 'Fictional vault chequing',
+          headerHash: await headerHash(['Posted', 'Merchant', 'Value']),
+          accountId: null,
+          mapping: { date: 'Posted', description: 'Merchant', amount: 'Value' },
+          dateFormat: 'YYYY-MM-DD',
+          decimal: '.',
+          delimiter: ',',
+          signConvention: 'bank',
+          skipRows: 0,
+        },
+      ],
+    };
+    await page.evaluate((v) => {
+      localStorage.setItem('ember-import-profiles', JSON.stringify(v));
+      // Text an older Ember could not read: it is kept, never deleted.
+      localStorage.setItem('ember-import-profiles-damaged', '{not json');
+    }, legacy);
+    await page.reload();
+    await enter(one);
+    const dump = await page.evaluate(() =>
+      Object.keys(localStorage)
+        .map((k) => `${k}=${localStorage.getItem(k)}`)
+        .join('\n'),
+    );
+    assert.ok(!dump.includes('ember-import-profiles='), 'old main key removed');
+    assert.ok(!dump.includes('ember-import-profiles-damaged='), 'legacy damaged key removed');
+    assert.ok(!dump.includes('{not json'), 'no plaintext damaged settings');
+    await page.reload();
+    await enter(one);
+    assert.deepEqual(
+      await page.evaluate(async () => {
+        const { ledgerStore } = await import('./secure-store.mjs');
+        return JSON.parse(ledgerStore.getItem('ember-budget-v1')).importProfileArchive;
+      }),
+      ['{not json'],
+    );
+    assert.ok(!dump.includes('Fictional vault'), 'no plaintext profile in localStorage');
+    await go('import');
+    await loc('#import-csv').fill('Posted,Merchant,Value\n2027-01-05,Fictional cafe,-4.50\n');
+    await loc('#import-parse').click();
+    await page
+      .locator('#import-profile-label')
+      .filter({ hasText: 'Fictional vault chequing' })
+      .waitFor();
+    console.log('PASS old plaintext import settings moved into the sealed ledger and removed');
+    await go('settings');
+  }
   if (!device) {
     const second = await context.newPage();
     await second.goto(base);

@@ -1,48 +1,107 @@
 import { validateAccountMonth } from './accounting.mjs';
-import { validateExtras, signed } from './ledger.mjs';
+import { validateExtras, parts, partSigned, kindOf, fillScheduledPlans } from './ledger.mjs';
+import { parseAmount } from './parse.mjs';
+import { validImportProfile, PROFILE_LIMIT } from './import-profiles.mjs';
 const MAX_CENTS = 1_000_000_000_000;
-const GROUP_IDS = ['income', 'adjustments', 'bills', 'debt', 'business', 'living', 'savings'];
+const KINDS = ['income', 'adjustments', 'bills', 'debt', 'business', 'living', 'savings'];
 const CURRENCIES = ['CAD', 'USD', 'GBP', 'EUR'];
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
-export function parseMoney(value) {
-  if (typeof value !== 'string') throw new TypeError('Amount must be text.');
-  const text = value.trim();
-  if (text === '') return null;
-  if (!/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(text))
-    throw new Error('Enter a non-negative amount with up to two decimal places.');
-  const [whole = '0', fraction = ''] = text.split('.');
-  const cents = Number(whole) * 100 + Number((fraction + '00').slice(0, 2));
-  if (!Number.isSafeInteger(cents) || cents > MAX_CENTS)
-    throw new Error('Amount is outside the supported range.');
-  return cents;
+export function parseMoney(value, currency = 'CAD') {
+  return parseAmount(value, { currency, allowSign: false });
 }
 
+// Accepts a version 1 or version 2 seed file. The seed's version is the seed file's format,
+// not the ledger's: a new ledger is always the current version (3).
 export function createState(seed) {
-  if (!seed || seed.version !== 1 || !Array.isArray(seed.profiles) || seed.profiles.length < 1)
+  if (
+    !seed ||
+    ![1, 2].includes(seed.version) ||
+    !Array.isArray(seed.profiles) ||
+    seed.profiles.length < 1
+  )
     throw new Error('Invalid seed.');
   return {
-    version: 1,
+    version: 3,
     currency: 'CAD',
     months: {},
     selectedMonth: '2027-01',
     selectedProfile: 'profile-1',
-    profileNames: Object.fromEntries(
-      seed.profiles.map((p, index) => [p.id, `Budget ${index + 1}`]),
-    ),
+    budgets: seed.profiles.map((p, index) => ({
+      id: p.id,
+      name: `Budget ${index + 1}`,
+      archived: false,
+      template: null,
+    })),
+    rules: [],
+    importProfiles: [],
   };
 }
 
 export function getProfile(state, seed, month, id) {
-  if (!validMonth(month) || !validProfileId(id)) throw new Error('Invalid month or profile.');
+  if (!validMonth(month)) throw new Error('Invalid month or profile.');
+  const budget = state.budgets.find((b) => b.id === id);
+  if (!budget) throw new Error('Unknown profile.');
   const key = `${month}|${id}`;
-  if (!own(state.months, key)) {
-    const source = seed.profiles.find((p) => p.id === id);
-    if (!source) throw new Error('Unknown profile.');
-    state.months[key] = structuredClone(source);
-  }
-  if (state.profileNames?.[id]) state.months[key].name = state.profileNames[id];
+  if (!own(state.months, key)) state.months[key] = newMonth(state, seed, month, budget);
+  state.months[key].name = budget.name;
   return state.months[key];
+}
+
+// TRD F1 rule 1. A new month copies the structure of the budget's nearest month: the latest
+// earlier one, else the earliest later one. Amounts are blank and nothing else is carried over.
+// Only a budget with no months uses its template, and failing that the seed profile.
+function newMonth(state, seed, month, budget) {
+  const existing = Object.keys(state.months)
+    .map((key) => key.split('|'))
+    .filter(([, budgetId]) => budgetId === budget.id)
+    .map(([monthText]) => monthText)
+    .sort();
+  const nearest = existing.filter((m) => m < month).at(-1) ?? existing.find((m) => m > month);
+  let created;
+  if (nearest !== undefined) {
+    const source = state.months[`${nearest}|${budget.id}`];
+    created = { id: budget.id, name: budget.name, groups: blankAmounts(source.groups) };
+  } else if (budget.template !== null) {
+    created = { id: budget.id, name: budget.name, groups: structuredClone(budget.template.groups) };
+  } else {
+    const source = seed.profiles.find((p) => p.id === budget.id);
+    if (!source) throw new Error('Unknown profile.');
+    created = upgradeMonthV1(structuredClone(source), budget.id);
+  }
+  fillScheduledPlans(created, state.schedules ?? [], month);
+  return created;
+}
+
+// Copies sections and lines exactly, with planned and actual set to null.
+function blankAmounts(groups) {
+  return structuredClone(groups).map((group) => ({
+    ...group,
+    items: group.items.map((item) => ({ ...item, planned: null, actual: null })),
+  }));
+}
+
+// Pure. Turns a version 1 month into version 2 shape: each section gets its kind, and each
+// line gets countsAs (the one version 1 special case is Budget 2's adjustments-15 line).
+// A month that already has kinds is returned as an unchanged copy.
+export function upgradeMonthV1(month, budgetId) {
+  const copy = structuredClone(month);
+  if (copy.groups.some((group) => own(group, 'kind'))) return copy;
+  return {
+    ...copy,
+    groups: copy.groups.map((group) => ({
+      id: group.id,
+      name: group.name,
+      kind: group.id,
+      items: group.items.map((item) => ({
+        ...item,
+        countsAs:
+          budgetId === 'profile-2' && group.id === 'adjustments' && item.id === 'adjustments-15'
+            ? 'savings'
+            : null,
+      })),
+    })),
+  };
 }
 
 export function calculate(profile) {
@@ -52,20 +111,23 @@ export function calculate(profile) {
     : profile.groups;
   if (profile.transactions?.length) {
     const byId = new Map(sourceGroups.flatMap((g) => g.items.map((i) => [i.id, i])));
-    for (const t of profile.transactions) {
-      const i = byId.get(t.itemId);
-      i.actual = (i.actual ?? 0) + signed(t);
-    }
+    for (const t of profile.transactions)
+      for (const part of parts(t)) {
+        const i = byId.get(part.itemId);
+        i.actual = (i.actual ?? 0) + partSigned(t, part);
+      }
   }
-  const incomeGroup = sourceGroups.find((g) => g.id === 'income');
-  const incomePlanned = incomeGroup ? sumField(incomeGroup.items, 'planned') : null;
-  const incomeActual = incomeGroup ? sumField(incomeGroup.items, 'actual') : null;
+  // Every income section counts (version 2 allows more than one).
+  const incomeItems = sourceGroups.filter((g) => kindOf(g) === 'income').flatMap((g) => g.items);
+  const hasIncome = sourceGroups.some((g) => kindOf(g) === 'income');
+  const incomePlanned = hasIncome ? sumField(incomeItems, 'planned') : null;
+  const incomeActual = hasIncome ? sumField(incomeItems, 'actual') : null;
   let completed = 0,
     possible = 0;
   const groups = sourceGroups.map((group) => {
     const items = group.items.map((item) => {
       let planned = item.planned;
-      if (item.rate !== null && item.rate !== undefined && group.id === 'adjustments') {
+      if (item.rate !== null && item.rate !== undefined && kindOf(group) !== 'income') {
         planned = incomePlanned === null ? null : Math.round(incomePlanned * item.rate);
       }
       possible++;
@@ -74,7 +136,7 @@ export function calculate(profile) {
       const variance =
         planned === null || actual === null
           ? null
-          : group.id === 'income'
+          : kindOf(group) === 'income'
             ? actual - planned
             : planned - actual;
       return { ...item, planned, actual, variance };
@@ -82,12 +144,14 @@ export function calculate(profile) {
     return {
       id: group.id,
       name: group.name,
+      kind: kindOf(group),
       items,
       planned: sumField(items, 'planned'),
       actual: sumField(items, 'actual'),
     };
   });
-  const allocatedGroups = groups.filter((g) => g.id !== 'income');
+  const incomeIds = new Set(sourceGroups.filter((g) => kindOf(g) === 'income').map((g) => g.id));
+  const allocatedGroups = groups.filter((g) => !incomeIds.has(g.id));
   const allocated = sumValues(allocatedGroups.map((g) => g.planned)) ?? 0;
   const actualAllocated = sumValues(allocatedGroups.map((g) => g.actual)) ?? 0;
   const remaining = incomePlanned === null ? null : incomePlanned - allocated;
@@ -122,40 +186,60 @@ export function validateBackup(input) {
     'months',
     'selectedMonth',
     'selectedProfile',
-    'profileNames',
+    'budgets',
     'goals',
     'schedules',
     'accounts',
+    'rules',
+    'importProfiles',
+    'importProfileArchive',
   ];
   for (const key of Object.keys(input))
     if (!allowedKeys.includes(key)) fail(`unexpected field ${key}.`);
-  for (const key of allowedKeys.slice(0, 5)) if (!own(input, key)) fail(`missing field ${key}.`);
-  if (input.version !== 1) fail('unsupported version.');
+  for (const key of allowedKeys.slice(0, 6)) if (!own(input, key)) fail(`missing field ${key}.`);
+  if (input.version !== 2 && input.version !== 3) fail('unsupported version.');
   if (!CURRENCIES.includes(input.currency)) fail('unsupported currency.');
+  if (!Array.isArray(input.budgets) || input.budgets.length < 1 || input.budgets.length > 12)
+    fail('invalid budgets.');
+  const budgetIds = new Set();
+  const budgets = input.budgets.map((budget) => {
+    const clean = cleanBudget(budget, fail);
+    if (budgetIds.has(clean.id)) fail('duplicate budget id.');
+    budgetIds.add(clean.id);
+    return clean;
+  });
   if (!plainObject(input.months)) fail('months must be an object.');
-  if (!validMonth(input.selectedMonth) || !validProfileId(input.selectedProfile))
+  const selected = budgets.find((b) => b.id === input.selectedProfile);
+  if (!validMonth(input.selectedMonth) || !selected || selected.archived)
     fail('invalid selection.');
   const months = Object.create(null);
   for (const [key, profile] of Object.entries(input.months)) {
-    const match = /^((?:20[0-9]{2})-(?:0[1-9]|1[0-2]))\|(profile-[1-3])$/.exec(key);
-    if (!match) fail('invalid month key.');
-    months[key] = cleanProfile(profile, fail);
+    const match = /^((?:20[0-9]{2})-(?:0[1-9]|1[0-2]))\|([a-z0-9-]{1,40})$/.exec(key);
+    if (!match || !budgetIds.has(match[2])) fail('invalid month key.');
+    months[key] = cleanMonth(profile, fail);
     if (months[key].id !== match[2]) fail('profile id does not match its month key.');
   }
-  const profileNames = {};
-  for (let index = 1; index <= 3; index++) {
-    const id = `profile-${index}`;
-    const name = input.profileNames?.[id] ?? `Budget ${index}`;
-    if (typeof name !== 'string' || !name.trim() || name.length > 100)
-      fail('invalid profile name.');
-    profileNames[id] = name.trim();
-  }
-  if (input.profileNames !== undefined) {
-    if (!plainObject(input.profileNames)) fail('invalid profile names.');
-    rejectUnsafeKeys(input.profileNames);
-    exactKeys(input.profileNames, ['profile-1', 'profile-2', 'profile-3'], fail);
+  // A made budget ("b-" id) opens its first month from its template; with neither a template
+  // nor a month of its own there is nothing to open, and getProfile would fail on every view.
+  for (const budget of budgets) {
+    if (!budget.id.startsWith('b-') || budget.template !== null) continue;
+    if (!Object.keys(months).some((key) => key.endsWith(`|${budget.id}`)))
+      fail(`the budget “${budget.name}” has no months and no sections to start one from.`);
   }
   const extras = validateExtras(input, months, fail);
+  if (own(input, 'rules')) extras.rules = cleanRules(input.rules, budgetIds, fail);
+  if (own(input, 'importProfiles'))
+    extras.importProfiles = cleanImportProfiles(input.importProfiles, fail);
+  if (own(input, 'importProfileArchive')) {
+    const archive = input.importProfileArchive;
+    if (
+      !Array.isArray(archive) ||
+      archive.some((text) => typeof text !== 'string') ||
+      new Set(archive).size !== archive.length
+    )
+      fail('invalid import profile archive.');
+    extras.importProfileArchive = [...archive];
+  }
   const finalMonths = extras.months || months;
   for (const [key, profile] of Object.entries(finalMonths)) {
     for (const field of ['transfers', 'statementRows', 'reconciliations']) {
@@ -182,17 +266,40 @@ export function validateBackup(input) {
     }
   }
   return {
-    version: 1,
+    version: 3,
     currency: input.currency,
     months: finalMonths,
     selectedMonth: input.selectedMonth,
     selectedProfile: input.selectedProfile,
-    profileNames,
+    budgets,
     ...extras,
   };
 }
 
-function cleanProfile(profile, fail) {
+function cleanBudget(budget, fail) {
+  if (!plainObject(budget)) fail('budget must be an object.');
+  rejectUnsafeKeys(budget);
+  exactKeys(budget, ['id', 'name', 'archived', 'template'], fail);
+  if (!validBudgetId(budget.id)) fail('invalid budget id.');
+  if (typeof budget.name !== 'string') fail('invalid budget name.');
+  const name = budget.name.trim();
+  if (!name || name.length > 100) fail('invalid budget name.');
+  if (typeof budget.archived !== 'boolean') fail('invalid archived flag.');
+  let template = null;
+  if (budget.template !== null) {
+    if (!plainObject(budget.template)) fail('invalid template.');
+    rejectUnsafeKeys(budget.template);
+    exactKeys(budget.template, ['groups'], fail);
+    const groups = cleanGroups(budget.template.groups, fail);
+    for (const group of groups)
+      for (const item of group.items)
+        if (item.planned !== null || item.actual !== null) fail('template amounts must be empty.');
+    template = { groups };
+  }
+  return { id: budget.id, name, archived: budget.archived, template };
+}
+
+function cleanMonth(profile, fail) {
   if (!plainObject(profile)) fail('profile must be an object.');
   rejectUnsafeKeys(profile);
   const optionalKeys = [
@@ -205,24 +312,27 @@ function cleanProfile(profile, fail) {
     'reconciliations',
   ].filter((k) => own(profile, k));
   exactKeys(profile, ['id', 'name', 'groups', ...optionalKeys], fail);
-  if (
-    !validProfileId(profile.id) ||
-    typeof profile.name !== 'string' ||
-    profile.name.length > 100 ||
-    !Array.isArray(profile.groups) ||
-    profile.groups.length !== 7
-  )
+  if (!validBudgetId(profile.id) || typeof profile.name !== 'string' || profile.name.length > 100)
     fail('invalid profile.');
+
+  return { id: profile.id, name: profile.name, groups: cleanGroups(profile.groups, fail) };
+}
+
+// Shared by months and budget templates: 1 to 20 sections, at least one income section.
+function cleanGroups(groups, fail) {
+  if (!Array.isArray(groups) || groups.length < 1 || groups.length > 20) fail('invalid groups.');
   const seenGroups = new Set(),
     seenItems = new Set();
   let itemCount = 0;
-  const groups = profile.groups.map((group) => {
+  const cleaned = groups.map((group) => {
     if (!plainObject(group)) fail('group must be an object.');
     rejectUnsafeKeys(group);
-    exactKeys(group, ['id', 'name', 'items'], fail);
+    exactKeys(group, ['id', 'name', 'kind', 'items'], fail);
     if (
-      !GROUP_IDS.includes(group.id) ||
+      typeof group.id !== 'string' ||
+      !/^[a-z0-9-]{1,40}$/.test(group.id) ||
       seenGroups.has(group.id) ||
+      !KINDS.includes(group.kind) ||
       typeof group.name !== 'string' ||
       group.name.length > 100 ||
       !Array.isArray(group.items)
@@ -235,7 +345,7 @@ function cleanProfile(profile, fail) {
       rejectUnsafeKeys(item);
       exactKeys(
         item,
-        ['id', 'name', 'planned', 'actual', 'rate', 'dueDay', 'source', 'formula'],
+        ['id', 'name', 'planned', 'actual', 'rate', 'dueDay', 'source', 'formula', 'countsAs'],
         fail,
       );
       if (!validText(item.id, 120) || !validText(item.name, 200) || seenItems.has(item.id))
@@ -253,9 +363,12 @@ function cleanProfile(profile, fail) {
           !Number.isFinite(item.rate) ||
           item.rate < 0 ||
           item.rate > 1 ||
-          group.id !== 'adjustments')
+          group.kind === 'income')
       )
         fail('invalid percentage rate.');
+      if (item.countsAs !== null && item.countsAs !== 'savings') fail('invalid countsAs.');
+      if (item.countsAs === 'savings' && group.kind === 'income')
+        fail('an income line cannot count as savings.');
       if (
         item.dueDay !== null &&
         (!Number.isInteger(item.dueDay) || item.dueDay < 1 || item.dueDay > 31)
@@ -275,13 +388,56 @@ function cleanProfile(profile, fail) {
         dueDay: item.dueDay,
         source: item.source,
         formula: item.formula,
+        countsAs: item.countsAs,
       };
     });
-    return { id: group.id, name: group.name, items };
+    return { id: group.id, name: group.name, kind: group.kind, items };
   });
-  if (seenGroups.size !== 7) fail('missing group.');
+  if (!cleaned.some((group) => group.kind === 'income')) fail('missing income section.');
+  return cleaned;
+}
 
-  return { id: profile.id, name: profile.name, groups };
+function cleanRules(rules, budgetIds, fail) {
+  if (!Array.isArray(rules) || rules.length > 500) fail('invalid rules.');
+  const required = ['id', 'budgetId', 'match', 'text', 'accountId', 'itemId'];
+  return rules.map((rule) => {
+    if (!plainObject(rule)) fail('invalid rule.');
+    rejectUnsafeKeys(rule);
+    if (
+      !required.every((key) => own(rule, key)) ||
+      Object.keys(rule).some((key) => ![...required, 'payee'].includes(key))
+    )
+      fail('invalid rule.');
+    if (
+      !validText(rule.id, 120) ||
+      !budgetIds.has(rule.budgetId) ||
+      !['contains', 'starts', 'equals'].includes(rule.match) ||
+      !validText(rule.text, 80) ||
+      (rule.accountId !== null && typeof rule.accountId !== 'string') ||
+      !validText(rule.itemId, 120) ||
+      (own(rule, 'payee') && !validText(rule.payee, 60))
+    )
+      fail('invalid rule.');
+    return structuredClone(rule);
+  });
+}
+
+// Saved bank import settings (B-6). Same shape check as the import screen, at most 50, and no
+// two with the same id or name.
+function cleanImportProfiles(profiles, fail) {
+  if (!Array.isArray(profiles) || profiles.length > PROFILE_LIMIT) fail('invalid import profiles.');
+  const ids = new Set(),
+    names = new Set();
+  return profiles.map((profile) => {
+    if (!plainObject(profile)) fail('invalid import profile.');
+    rejectUnsafeKeys(profile);
+    if (!validImportProfile(profile)) fail('invalid import profile.');
+    const name = profile.name.trim().toLowerCase();
+    if (ids.has(profile.id) || names.has(name)) fail('duplicate import profile.');
+    ids.add(profile.id);
+    names.add(name);
+    return structuredClone(profile);
+  });
 }
 
 function exactKeys(obj, allowed, fail) {
@@ -311,8 +467,8 @@ function validText(s, max) {
 function validMonth(m) {
   return typeof m === 'string' && /^(?:20[0-9]{2})-(?:0[1-9]|1[0-2])$/.test(m);
 }
-function validProfileId(id) {
-  return typeof id === 'string' && /^profile-[1-3]$/.test(id);
+function validBudgetId(id) {
+  return typeof id === 'string' && /^(?:profile-[1-3]|b-[a-z0-9]{8})$/.test(id);
 }
 function sumField(items, field) {
   return sumValues(items.map((i) => i[field] ?? null));

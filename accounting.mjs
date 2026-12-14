@@ -1,3 +1,5 @@
+import { direction } from './ledger.mjs';
+
 const cents = (value) => Number.isSafeInteger(value) && Math.abs(value) <= 1e12;
 const text = (value) => typeof value === 'string' && value.length > 0 && value.length <= 120;
 const validDate = (value) =>
@@ -52,14 +54,14 @@ export function undoTransfer(p, id) {
 export function reconciliationEntries(s, p, accountId, period) {
   requireAccount(s.accounts, p, accountId);
   const entries = [];
-  const incomeIds = new Set(p.groups.find((g) => g.id === 'income')?.items.map((i) => i.id));
   for (const t of p.transactions ?? []) {
     if (t.accountId !== accountId || !t.date.startsWith(period + '-')) continue;
     entries.push({
       id: 'txn:' + t.id,
       date: t.date,
       note: t.note,
-      amount: t.amount * (incomeIds.has(t.itemId) ? 1 : -1) * (t.refund ? -1 : 1),
+      ...(t.payee ? { payee: t.payee } : {}),
+      amount: t.amount * direction(t, p) * (t.refund ? -1 : 1),
     });
   }
   for (const t of p.transfers ?? []) {

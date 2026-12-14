@@ -1,18 +1,15 @@
-import { calculate, parseMoney } from './core.mjs';
-import { scheduledDay } from './ledger.mjs';
+import { calculate } from './core.mjs';
+import { scheduledDay, kindOf, parts } from './ledger.mjs';
 import { esc, money } from './format.mjs';
+import { parseAmount } from './parse.mjs';
 
 const MAX_CENTS = 1_000_000_000_000;
 
-const parseSignedCents = (value) => {
+const parseSignedCents = (value, currency) => {
   if (typeof value !== 'string') throw new Error('Amount must be text.');
-  const trimmed = value.trim();
-  if (trimmed === '') throw new Error('Enter an amount.');
-  const negative = trimmed.startsWith('-');
-  const body = negative ? trimmed.slice(1) : trimmed;
-  const cents = parseMoney(body);
+  const cents = parseAmount(value, { currency, allowSign: true });
   if (cents === null) throw new Error('Enter an amount.');
-  return negative ? -cents : cents;
+  return cents;
 };
 
 const getItemName = (calc, itemId) => {
@@ -21,6 +18,12 @@ const getItemName = (calc, itemId) => {
     if (item) return item.name;
   }
   return itemId;
+};
+// A split entry names its first line and how many more it covers.
+const entryName = (calc, t) => {
+  const [first, ...rest] = parts(t);
+  const name = getItemName(calc, first?.itemId);
+  return rest.length ? `${name} and ${rest.length} more` : name;
 };
 
 export function reviewMonth(s, p) {
@@ -32,7 +35,7 @@ export function reviewMonth(s, p) {
       allItems.push(
         ...group.items.map((item) => ({
           ...item,
-          isIncome: group.id === 'income',
+          isIncome: kindOf(group) === 'income',
           paid: p.paid?.includes(item.id),
         })),
       );
@@ -77,7 +80,7 @@ export function reviewMonth(s, p) {
 
     if (!item.isIncome && !item.paid) {
       const rule = (s.schedules ?? []).find((r) => r.profile === p.id && r.itemId === item.id);
-      const scheduled = scheduledDay(s.selectedMonth, rule?.day ?? item.dueDay, rule?.active);
+      const scheduled = scheduledDay(s.selectedMonth, rule?.day ?? item.dueDay, rule?.active, rule);
       if (scheduled !== null && scheduled !== undefined) {
         outstandingSum += Math.max(0, planned - (item.actual ?? 0));
       }
@@ -162,7 +165,7 @@ export function dashboard(s, p) {
       (t) => `
     <li class="activity-item ${t.refund ? 'refund' : ''}">
       <span class="activity-date">${esc(t.date)}</span>
-      <span class="activity-name">${esc(getItemName(calc, t.itemId))}</span>
+      <span class="activity-name">${esc(entryName(calc, t))}</span>
       <span class="activity-amount">${money(t.refund ? -t.amount : t.amount, s.currency)}</span>
     </li>
   `,
@@ -278,9 +281,9 @@ export function closing(s, p) {
         : `
           <form id="close-form" class="panel flow">
             <label for="opening">Opening balance (${currency})</label>
-            <input type="number" step="0.01" inputmode="decimal" id="opening" name="opening" required>
+            <input type="text" inputmode="decimal" autocomplete="off" id="opening" name="opening" required>
             <label for="ending">Ending balance (${currency})</label>
-            <input type="number" step="0.01" inputmode="decimal" id="ending" name="ending" required>
+            <input type="text" inputmode="decimal" autocomplete="off" id="ending" name="ending" required>
             <button type="submit" class="button primary">Close month</button>
           </form>
         `
@@ -296,8 +299,8 @@ export function bindClose({ s, p, change, render, status }) {
     const endingInput = form.elements['ending'];
     let opening, ending;
     try {
-      opening = parseSignedCents(openingInput.value);
-      ending = parseSignedCents(endingInput.value);
+      opening = parseSignedCents(openingInput.value, s.currency);
+      ending = parseSignedCents(endingInput.value, s.currency);
     } catch (err) {
       status(err.message, true);
       return;

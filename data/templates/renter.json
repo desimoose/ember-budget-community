@@ -1,0 +1,163 @@
+{
+  "version": 2,
+  "id": "renter",
+  "name": "Renter",
+  "summary": "Rent, utilities, transit and a savings line.",
+  "roles": {
+    "income": "take-home",
+    "housing": "rent",
+    "groceries": "groceries",
+    "savings": "emergency-fund"
+  },
+  "groups": [
+    {
+      "id": "income",
+      "name": "Income",
+      "kind": "income",
+      "items": [
+        {
+          "id": "take-home",
+          "name": "Take-home pay",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    },
+    {
+      "id": "bills",
+      "name": "Bills",
+      "kind": "bills",
+      "items": [
+        {
+          "id": "rent",
+          "name": "Rent",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "utilities",
+          "name": "Utilities",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "internet",
+          "name": "Internet",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "phone",
+          "name": "Phone",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "renters-insurance",
+          "name": "Renter's insurance",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    },
+    {
+      "id": "living",
+      "name": "Daily living",
+      "kind": "living",
+      "items": [
+        {
+          "id": "groceries",
+          "name": "Groceries",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "transit",
+          "name": "Transit",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "dining",
+          "name": "Eating out",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "household",
+          "name": "Household supplies",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    },
+    {
+      "id": "savings",
+      "name": "Savings",
+      "kind": "savings",
+      "items": [
+        {
+          "id": "emergency-fund",
+          "name": "Emergency fund",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    }
+  ]
+}

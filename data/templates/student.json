@@ -1,0 +1,192 @@
+{
+  "version": 2,
+  "id": "student",
+  "name": "Student",
+  "summary": "Tuition, books, rent and part-time income, with an emergency fund.",
+  "roles": {
+    "income": "part-time-pay",
+    "housing": "shared-rent",
+    "groceries": "groceries",
+    "savings": "emergency-fund"
+  },
+  "groups": [
+    {
+      "id": "income",
+      "name": "Income",
+      "kind": "income",
+      "items": [
+        {
+          "id": "part-time-pay",
+          "name": "Part-time pay",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "family-support",
+          "name": "Family support",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    },
+    {
+      "id": "school",
+      "name": "School",
+      "kind": "bills",
+      "items": [
+        {
+          "id": "tuition",
+          "name": "Tuition",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "books",
+          "name": "Books and supplies",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "course-fees",
+          "name": "Course fees",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    },
+    {
+      "id": "bills",
+      "name": "Bills",
+      "kind": "bills",
+      "items": [
+        {
+          "id": "shared-rent",
+          "name": "Shared rent",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "phone",
+          "name": "Phone",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "transit-pass",
+          "name": "Transit pass",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "internet",
+          "name": "Internet",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    },
+    {
+      "id": "living",
+      "name": "Daily living",
+      "kind": "living",
+      "items": [
+        {
+          "id": "groceries",
+          "name": "Groceries",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "dining",
+          "name": "Eating out",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "entertainment",
+          "name": "Entertainment",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    },
+    {
+      "id": "savings",
+      "name": "Savings",
+      "kind": "savings",
+      "items": [
+        {
+          "id": "emergency-fund",
+          "name": "Emergency fund",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    }
+  ]
+}

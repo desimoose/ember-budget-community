@@ -200,3 +200,44 @@
     animation: ledger-enter 0.2s ease-out;
   }
 }
+
+.pots .pot-suggestion {
+  flex: 1 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  border-left: 3px solid var(--ember);
+  padding: 8px 12px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.pots .pot-edit > strong,
+.pots .pot-edit > small {
+  flex-basis: 100%;
+  overflow-wrap: anywhere;
+}
+.pots .pot-edit[hidden] {
+  display: none;
+}
+.pots .pot-edit {
+  padding-top: 0;
+}
+.pots input[type='date'] {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+.pots .pot-suggestion > div {
+  flex: 1 1 220px;
+}
+
+.category-dialog:has([name='commitment']) {
+  max-height: 85dvh;
+  overflow: auto;
+}
+#category-form :is(input, select) {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}

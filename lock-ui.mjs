@@ -2,7 +2,7 @@ import { makeVault, unwrap, decodeLedger, safetyPass, readLedger } from './lockb
 import { activate, encrypted, forget, parseVault, current, sameSession } from './secure-store.mjs';
 import { finishMigration, seal, lastHealthyCopy } from './vault.mjs';
 import { STORAGE_KEY } from './state.mjs';
-import { validateBackup } from './core.mjs';
+import { NewerVersionError, UpgradeCheckError, readAnyVersion } from './schema.mjs';
 
 let busy = false,
   closing = false,
@@ -226,8 +226,20 @@ async function authenticate(expected, secret, safety, el) {
     const record = parseVault(expected);
     key = await unwrap(record, secret, safety);
     opened = decodeLedger(record, key);
-    validateBackup(JSON.parse(opened.raw));
-  } catch {
+    // Version 1 is valid here. start() upgrades it after unlock. A version 1 whose upgrade check
+    // fails is intact too: it unlocks, and start() shows the upgrade-failed panel. No rescue.
+    try {
+      readAnyVersion(opened.raw);
+    } catch (error) {
+      if (!(error instanceof UpgradeCheckError)) throw error;
+    }
+  } catch (error) {
+    if (error instanceof NewerVersionError) {
+      // A newer ledger is not damaged: no rescue screen and no older checkpoint.
+      key?.fill(0);
+      opened?.previous?.fill(0);
+      throw Error(error.message);
+    }
     if (key) {
       try {
         const checkpoint = el && !closing ? await lastHealthyCopy(key) : null;
@@ -304,7 +316,7 @@ function setup(el, previous = null, expected = current()) {
         throw Error('Ledger changed. Close this window and start again.');
       if (!previous && parseVault(expected)) throw Error('Ledger changed. Reload Ember.');
       const raw = previous ? readLedger(previous, parseVault(expected)) : expected;
-      validateBackup(JSON.parse(raw));
+      readAnyVersion(raw);
       const { record, key } = await makeVault(raw, data.master, pass, previous);
       try {
         try {

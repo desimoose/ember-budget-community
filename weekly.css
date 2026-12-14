@@ -1,0 +1,81 @@
+#weekly-review {
+  margin: 0 0 20px;
+  padding: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#weekly-review summary {
+  padding: 16px 20px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#weekly-review summary span {
+  float: right;
+  color: var(--ember-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+.weekly-content {
+  padding: 0 20px 18px;
+  color: var(--graphite);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.weekly-content h3 {
+  margin: 16px 0 4px;
+  color: var(--ink);
+  font-size: 19px;
+  line-height: 1.35;
+}
+.weekly-content p {
+  margin: 0;
+}
+.weekly-content progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin-top: 10px;
+  accent-color: var(--ember);
+}
+.weekly-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 12px;
+}
+.weekly-actions button {
+  min-height: 44px;
+}
+.weekly-content small {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.transaction-row.weekly-match {
+  background: var(--caution);
+  box-shadow: inset 3px 0 var(--ember);
+}
+@media (max-width: 380px) {
+  #weekly-review summary span {
+    display: block;
+    float: none;
+    margin: 4px 0 0 18px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .weekly-content h3 {
+    animation: weekly-in 0.18s ease-out;
+  }
+  @keyframes weekly-in {
+    from {
+      opacity: 0;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}

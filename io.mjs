@@ -34,7 +34,7 @@ export function exportCSV(state, profile) {
         g.name,
         i.name,
         i.source,
-        scheduledDay(state.selectedMonth, rule?.day ?? i.dueDay, rule?.active),
+        scheduledDay(state.selectedMonth, rule?.day ?? i.dueDay, rule?.active, rule),
         i.planned == null ? '' : i.planned / 100,
         i.actual == null ? '' : i.actual / 100,
         i.variance == null ? '' : i.variance / 100,

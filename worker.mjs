@@ -1,5 +1,7 @@
-const cacheName = 'ember-budget-web-v11-2';
+const cacheName = 'ember-budget-web-2.1.0';
 const cache = globalThis.caches;
+// Ember's own shell caches: the 1.x names (-v11-2) and the versioned names from 2.0.0 on.
+const emberCache = /^ember-budget-(web|shell)-(?:v\d+(?:-\d+)?|\d+\.\d+\.\d+)$/;
 globalThis.addEventListener('install', (event) => {
   event.waitUntil(
     (async () => {
@@ -18,9 +20,7 @@ globalThis.addEventListener('activate', (e) =>
       .keys()
       .then((keys) =>
         Promise.all(
-          keys
-            .filter((k) => /^ember-budget-(web|shell)-v\d+(?:-\d+)?$/.test(k) && k !== cacheName)
-            .map((k) => cache.delete(k)),
+          keys.filter((k) => emberCache.test(k) && k !== cacheName).map((k) => cache.delete(k)),
         ),
       )
       .then(() => globalThis.clients.claim()),

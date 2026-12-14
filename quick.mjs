@@ -1,5 +1,6 @@
-import { markCoveredBill } from './ledger.mjs';
-import { esc } from './format.mjs';
+import { kindOf, parts, addEntry, duplicateOf } from './ledger.mjs';
+import { esc, inputValue } from './format.mjs';
+import { matchIn } from './rules.mjs';
 import { parseMoney, getProfile } from './core.mjs';
 import { addTransfer, undoTransfer } from './accounting.mjs';
 
@@ -31,10 +32,10 @@ const ownAccounts = () =>
 
 function choicesFor(p, kind) {
   let groups = p.groups;
-  if (kind === 'income') groups = groups.filter((g) => g.id === 'income');
-  else if (kind === 'bill') groups = groups.filter((g) => g.id === 'bills');
-  else if (kind === 'saving') groups = groups.filter((g) => g.id === 'savings');
-  else groups = groups.filter((g) => ['living', 'bills', 'business'].includes(g.id));
+  if (kind === 'income') groups = groups.filter((g) => kindOf(g) === 'income');
+  else if (kind === 'bill') groups = groups.filter((g) => kindOf(g) === 'bills');
+  else if (kind === 'saving') groups = groups.filter((g) => kindOf(g) === 'savings');
+  else groups = groups.filter((g) => ['living', 'bills', 'business'].includes(kindOf(g)));
   return groups.flatMap((g) => g.items.map((i) => ({ ...i, groupId: g.id, groupName: g.name })));
 }
 
@@ -45,13 +46,14 @@ function render() {
   const { state } = ctx;
   const cats = mode === 'transfer' ? [] : choicesFor(p, mode);
   const counts = new Map();
-  for (const t of transactionList(p)) counts.set(t.itemId, (counts.get(t.itemId) ?? 0) + 1);
+  for (const t of transactionList(p))
+    for (const { itemId } of parts(t)) counts.set(itemId, (counts.get(itemId) ?? 0) + 1);
   const recentIds = [
     ...new Set(
       transactionList(p)
         .slice()
         .reverse()
-        .map((t) => t.itemId),
+        .flatMap((t) => parts(t).map((part) => part.itemId)),
     ),
   ];
   const frequent = [...cats]
@@ -67,13 +69,17 @@ function render() {
       ? [...(p.transfers ?? [])].reverse()[0]
       : [...transactionList(p)]
           .reverse()
-          .find((t) => !t.refund && cats.some((i) => i.id === t.itemId));
+          .find((t) => !t.refund && !t.splits && cats.some((i) => i.id === t.itemId));
   const accounts = ownAccounts();
   const recentAccount = [...transactionList(p)].reverse().find((t) => t.accountId)?.accountId;
   const date = todayFor(state.selectedMonth);
-  const groupOptions = cats
-    .map((i) => `<option value="${esc(i.id)}">${esc(i.name)} · ${esc(i.groupName)}</option>`)
-    .join('');
+  // An empty first choice: with nothing preselected, Save is refused until the user picks a line,
+  // instead of the browser quietly choosing the first one.
+  const groupOptions =
+    '<option value="">Choose a category</option>' +
+    cats
+      .map((i) => `<option value="${esc(i.id)}">${esc(i.name)} · ${esc(i.groupName)}</option>`)
+      .join('');
   const accountOptions = accounts
     .map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`)
     .join('');
@@ -84,7 +90,7 @@ function render() {
   overlay.innerHTML = `<div class="quick-backdrop" data-dismiss></div><section class="quick-sheet" role="dialog" aria-modal="true" aria-labelledby="quick-title" aria-describedby="quick-hint">
     <div class="quick-grabber" aria-hidden="true"></div><header class="quick-head"><div><p class="quick-kicker">${esc(p.name || 'Your budget')}</p><h2 id="quick-title">Quick entry</h2></div><button type="button" class="quick-close" aria-label="Close quick entry" data-dismiss>×</button></header>
     <div class="quick-types" role="tablist" aria-label="Entry type">${types.map(([id, name, icon]) => `<button type="button" role="tab" aria-selected="${mode === id}" class="quick-type ${mode === id ? 'active' : ''}" data-mode="${id}"><span aria-hidden="true">${icon}</span>${name}</button>`).join('')}</div>
-    <form class="quick-form"><label class="quick-amount-label" for="quick-amount">Amount</label><div class="quick-amount"><span aria-hidden="true">${esc(state.currency || 'CAD')}</span><input id="quick-amount" name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" required autocomplete="off" aria-describedby="quick-hint"><button type="button" class="quick-repeat" ${last ? '' : 'disabled'} title="Repeat the previous ${mode}">↺<span>Repeat</span></button></div><p id="quick-hint" class="quick-hint">Enter the amount first, then choose where it belongs.</p>
+    <form class="quick-form"><label class="quick-amount-label" for="quick-amount">Amount</label><div class="quick-amount"><span aria-hidden="true">${esc(state.currency || 'CAD')}</span><input id="quick-amount" name="amount" type="text" inputmode="decimal" placeholder="${state.currency === 'EUR' ? '0,00' : '0.00'}" required autocomplete="off" aria-describedby="quick-hint"><button type="button" class="quick-repeat" ${last ? '' : 'disabled'} title="Repeat the previous ${mode}">↺<span>Repeat</span></button></div><p id="quick-hint" class="quick-hint">Enter the amount first, then choose where it belongs.</p>
     ${chips(frequent, 'Frequent categories')}${chips(
       recent.filter((i) => !frequent.some((f) => f.id === i.id)),
       'Recent categories',
@@ -125,8 +131,9 @@ function render() {
   }
   form.querySelector('.quick-repeat').addEventListener('click', () => {
     if (!last) return;
-    form.elements.amount.value = (last.amount / 100).toFixed(2);
-    if (form.elements.itemId && last.itemId) form.elements.itemId.value = last.itemId;
+    form.elements.amount.value = inputValue(last.amount, state.currency);
+    if (form.elements.itemId && last.itemId && !last.splits)
+      form.elements.itemId.value = last.itemId;
     if (form.elements.accountId) form.elements.accountId.value = last.accountId ?? '';
     if (form.elements.fromAccountId)
       form.elements.fromAccountId.value = last.fromAccountId ?? form.elements.fromAccountId.value;
@@ -137,6 +144,24 @@ function render() {
   });
   form.querySelector('.quick-undo').addEventListener('click', undo);
   form.addEventListener('submit', submit);
+  // F3: a rule matching the note picks the category, until the person picks one themselves
+  // (a select change, a chip or Repeat).
+  let picked = false;
+  form.elements.itemId?.addEventListener('change', () => (picked = true));
+  overlay
+    .querySelectorAll('[data-category], .quick-repeat')
+    .forEach((b) => b.addEventListener('click', () => (picked = true)));
+  const applyRule = () => {
+    if (picked || !form.elements.itemId) return;
+    const found = matchIn(state, p, {
+      description: form.elements.note.value,
+      accountId: form.elements.accountId?.value || null,
+    });
+    if (found && [...form.elements.itemId.options].some((o) => o.value === found.itemId))
+      form.elements.itemId.value = found.itemId;
+  };
+  form.elements.note.addEventListener('input', applyRule);
+  form.elements.accountId?.addEventListener('change', applyRule);
 }
 
 function close() {
@@ -179,7 +204,7 @@ function submit(event) {
   saving = true;
   const form = event.currentTarget;
   try {
-    const amount = parseMoney(form.elements.amount.value);
+    const amount = parseMoney(form.elements.amount.value, ctx.state.currency);
     if (!amount) throw Error('Enter an amount greater than zero.');
     const date = form.elements.date.value;
     const month = ctx.state.selectedMonth;
@@ -219,9 +244,7 @@ function submit(event) {
       if (form.elements.accountId.value) record.accountId = form.elements.accountId.value;
       if (
         mode === 'bill' &&
-        transactionList(currentProfile()).some(
-          (t) => !t.refund && t.itemId === record.itemId && t.amount === amount && t.date === date,
-        ) &&
+        duplicateOf(currentProfile(), record) &&
         !confirm(
           'This bill already has a payment for the same amount and date. Record another payment?',
         )
@@ -234,28 +257,17 @@ function submit(event) {
           if (latest.selectedMonth !== month || latest.selectedProfile !== profileId)
             throw Error('Budget changed. Reopen quick entry and try again.');
           const profile = getProfile(latest, ctx.seed, month, profileId);
-          const group = categoryGroup(record.itemId, profile);
-          const requiredGroup =
+          const kind =
             mode === 'income'
               ? 'income'
               : mode === 'bill'
                 ? 'bills'
                 : mode === 'saving'
                   ? 'savings'
-                  : null;
-          if (
-            !group ||
-            (requiredGroup && group.id !== requiredGroup) ||
-            (!requiredGroup && group.id === 'income')
-          )
+                  : 'spending';
+          if (!categoryGroup(record.itemId, profile))
             throw Error('Choose a valid category for this entry.');
-          if (
-            record.accountId &&
-            !latest.accounts?.some((a) => a.id === record.accountId && a.profile === profileId)
-          )
-            throw Error('Choose an account in this budget.');
-          profile.transactions = [...(profile.transactions ?? []), record];
-          if (mode === 'bill') markCoveredBill(profile, record.itemId);
+          addEntry(profile, latest.accounts, record, { month, kind, markBill: mode === 'bill' });
         }, `Quick ${mode}`)
       )
         throw Error('Entry was not saved. Check the budget status and try again.');

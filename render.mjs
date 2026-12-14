@@ -1,6 +1,9 @@
+import { appImportPanel } from './import-apps.mjs';
+import { rulesCard } from './rules.mjs';
 import { encrypted } from './secure-store.mjs';
 import { transferPanel, reconciliationPanel, statementPanel } from './phase9-ui.mjs';
 import { esc, inputValue, money as formatMoney } from './format.mjs';
+import { kindOf } from './ledger.mjs';
 import { manual } from './help.mjs';
 import {
   goals,
@@ -15,24 +18,28 @@ import { transactions, billActions } from './activity.mjs';
 import { accounts, insights } from './insights.mjs';
 import { statement } from './imports.mjs';
 import { closing, dashboard } from './close.mjs';
+import {
+  GROUP_NAMES,
+  budgetOptions,
+  budgetSettingsCard,
+  sectionHeading,
+  sectionPanel,
+  rowActions,
+  addSectionArea,
+  percentText,
+  startBannerArea,
+  syncUi,
+  structureOpen,
+} from './structure-ui.mjs';
 
+export { GROUP_NAMES };
 const CURRENCIES = ['CAD', 'USD', 'GBP', 'EUR'];
-export const GROUP_NAMES = {
-  income: 'Income',
-  adjustments: 'Adjustments',
-  bills: 'Bills',
-  debt: 'Debt',
-  business: 'Business bills',
-  living: 'Daily living',
-  savings: 'Savings',
-};
 
 function dueLabel(day) {
   const ending = day >= 11 && day <= 13 ? 'th' : { 1: 'st', 2: 'nd', 3: 'rd' }[day % 10] || 'th';
   return 'Due on the ' + day + ending;
 }
 export function screen({
-  seed,
   state,
   view,
   filterGroup,
@@ -42,9 +49,42 @@ export function screen({
   saveError,
   persistenceBlocked,
   getComputed,
+  upgradeNote = false,
+  upgradeError = null,
+  newerVersion = false,
 }) {
+  syncUi(state, view);
   const money = (cents) => formatMoney(cents, state.currency);
-  const profileName = (id) => state.profileNames[id];
+  // Upgrade panels replace the budget: its numbers are not trusted until the upgrade succeeds.
+  function upgradePanel() {
+    if (newerVersion)
+      return /* HTML */ `<div class="fatal-error" role="alert">
+        <span class="ember-mark" aria-hidden="true"></span>
+        <h1>This was saved by a newer Ember.</h1>
+        <p>Update this copy of Ember to open it.</p>
+        <button class="button secondary" id="upgrade-download">Download the file</button>
+      </div>`;
+    return /* HTML */ `<div class="fatal-error" role="alert">
+      <span class="ember-mark" aria-hidden="true"></span>
+      <h1>Ember couldn't update your budgets safely.</h1>
+      <p>
+        Nothing was changed. Saving stays off until the next app update, so nothing half-updated is
+        written.
+      </p>
+      <button class="button secondary" id="upgrade-download">Download my data</button>
+      <p class="footnote">${esc(upgradeError?.message || '')}</p>
+    </div>`;
+  }
+  function upgradeNotePanel() {
+    return /* HTML */ `<article class="panel setting-card upgrade-note" role="status">
+      <p>
+        Your budgets now support your own sections. A copy from before the update is in Settings ›
+        Recovery.
+      </p>
+      <button class="button secondary" id="dismiss-upgrade-note">Dismiss</button>
+    </article>`;
+  }
+  const profileName = (id) => state.budgets.find((b) => b.id === id)?.name;
   function navButton(id, label, icon) {
     return /* HTML */ `<button
       class="nav-item ${view === id ? 'active' : ''}"
@@ -88,17 +128,7 @@ export function screen({
           </option>`,
       )
       .join('');
-    const profileOptions = seed.profiles
-      .map(
-        (p) =>
-          /* HTML */ `<option
-            value="${esc(p.id)}"
-            ${state.selectedProfile === p.id ? 'selected' : ''}
-          >
-            ${esc(profileName(p.id))}
-          </option>`,
-      )
-      .join('');
+    const profileOptions = budgetOptions(state);
     return /* HTML */ `<header class="topbar">
       <div class="mobile-topline">
         <button class="mobile-brand" data-view="overview" aria-label="Ember home">
@@ -351,11 +381,11 @@ export function screen({
         </section>
       </div>`;
   }
-  function itemRow(group, item) {
-    const isIncome = group.id === 'income';
+  function itemRow(group, item, { income, editable }) {
+    const isIncome = kindOf(group) === 'income';
     const readonly = item.rate != null;
     const rateTag = readonly
-      ? `<span class="tag formula-tag">${(item.rate * 100).toLocaleString()}% of income</span>`
+      ? `<span class="rate-source">${percentText(item.rate)} of ${income == null ? 'income' : money(income)}</span>`
       : '';
     const effectiveDay = billDay(state, item);
     const dayTag = effectiveDay == null ? '' : `<span class="tag">${dueLabel(effectiveDay)}</span>`;
@@ -387,10 +417,9 @@ export function screen({
           ><input
             id="planned-${esc(item.id)}"
             inputmode="decimal"
-            type="number"
-            min="0"
-            step="0.01"
-            value="${inputValue(plan)}"
+            type="text"
+            autocomplete="off"
+            value="${inputValue(plan, state.currency)}"
             placeholder="—"
             data-item="${esc(item.id)}"
             data-field="planned"
@@ -404,10 +433,9 @@ export function screen({
           ><input
             id="actual-${esc(item.id)}"
             inputmode="decimal"
-            type="number"
-            min="0"
-            step="0.01"
-            value="${inputValue(actual)}"
+            type="text"
+            autocomplete="off"
+            value="${inputValue(actual, state.currency)}"
             placeholder="—"
             data-item="${esc(item.id)}"
             data-field="actual"
@@ -416,37 +444,26 @@ export function screen({
       <td class="variance ${variance > 0 ? 'positive' : variance < 0 ? 'negative' : ''}">
         ${money(variance)}
       </td>
-      <td class="row-actions">
-        <button
-          class="icon-button delete-item"
-          data-item="${esc(item.id)}"
-          aria-label="Delete ${esc(item.name)}"
-        >
-          ×
-        </button>
-      </td>
+      <td class="row-actions">${rowActions(state, group, item, editable)}</td>
     </tr>`;
   }
   function budget() {
-    const { result } = getComputed();
+    const { profile, result } = getComputed();
+    const editable = !profile.closed;
     const term = searchTerm.trim().toLocaleLowerCase();
+    const filterValue = result.groups.some((g) => g.id === filterGroup) ? filterGroup : 'all';
     const sections = result.groups
-      .filter((g) => filterGroup === 'all' || g.id === filterGroup)
-      .map((g) => {
+      .map((g, index) => ({ g, index }))
+      .filter(({ g }) => filterValue === 'all' || g.id === filterValue)
+      .map(({ g, index }) => {
         const items = g.items.filter(
           (it) => (!showBlanks || it.planned == null) && it.name.toLocaleLowerCase().includes(term),
         );
-        if (!items.length) return '';
-        const calculated = result.groups.find((x) => x.id === g.id);
+        // A section with no lines yet stays visible in the plain view, so it can be filled in.
+        if (!items.length && (g.items.length > 0 || term !== '' || showBlanks)) return '';
         return /* HTML */ `<section class="budget-section">
-          <div class="section-title">
-            <div>
-              <h2>${esc(g.name || GROUP_NAMES[g.id])}</h2>
-            </div>
-            <div class="section-total">
-              <span>Planned</span><strong>${money(calculated?.planned)}</strong>
-            </div>
-          </div>
+          ${sectionHeading(state, g, { index, count: result.groups.length, total: money(g.planned), editable })}
+          ${sectionPanel(state, profile, g, editable)}
           <div class="table-wrap">
             <table>
               <thead>
@@ -459,20 +476,34 @@ export function screen({
                 </tr>
               </thead>
               <tbody>
-                ${items.map((it) => itemRow(g, calculated?.items.find((x) => x.id === it.id) || it)).join('')}
+                ${
+                  items.length
+                    ? items
+                        .map((it) => itemRow(g, it, { income: result.income, editable }))
+                        .join('')
+                    : '<tr><td colspan="5" class="empty-row">No lines yet. Use the section menu to add one.</td></tr>'
+                }
               </tbody>
             </table>
           </div>
         </section>`;
       })
       .join('');
+    // One primary action per view: the empty-month banner's own primary replaces "+ Add category".
+    const starts = startBannerArea(state, profile, editable);
     return /* HTML */ `<div class="page-heading compact-heading">
         <div>
           <h1>Budget ${state.selectedMonth.slice(0, 4)}</h1>
           <p class="heading-copy">Plan each line, then record what actually happened.</p>
         </div>
-        <button class="button primary" id="add-category">+ Add category</button>
+        <button
+          class="button ${structureOpen() || starts ? 'secondary' : 'primary'}"
+          id="add-category"
+        >
+          + Add category
+        </button>
       </div>
+      ${starts}
       <div class="budget-toolbar">
         <label class="search-box"
           ><span aria-hidden="true">⌕</span><span class="sr-only">Search categories</span
@@ -484,11 +515,14 @@ export function screen({
         ><label class="filter-select"
           >Section<select id="group-filter">
             <option value="all">All sections</option>
-            ${Object.entries(GROUP_NAMES)
+            ${result.groups
               .map(
-                ([id, name]) =>
-                  /* HTML */ `<option value="${id}" ${filterGroup === id ? 'selected' : ''}>
-                    ${name}
+                (g) =>
+                  /* HTML */ `<option
+                    value="${esc(g.id)}"
+                    ${filterValue === g.id ? 'selected' : ''}
+                  >
+                    ${esc(g.name)}
                   </option>`,
               )
               .join('')}
@@ -501,6 +535,7 @@ export function screen({
       </div>
       ${rollover(state)}
       ${sections || '<div class="empty-state">No matching categories. Try another search or add a category.</div>'}
+      ${addSectionArea(state, profile, editable)}
       <p class="table-note">Variance: a positive number means you're better off than planned.</p>`;
   }
   function bills() {
@@ -517,8 +552,8 @@ export function screen({
         <div>
           <h1>Upcoming bills</h1>
           <p class="heading-copy">
-            Set a due date and mark each bill as paid. Add reminders for credit cards, utilities and
-            subscriptions.
+            Set a due date and mark each bill as paid. Track loans, EMIs, insurance, charitable
+            giving and family support alongside credit cards, utilities and subscriptions.
           </p>
         </div>
         <button class="button primary" id="add-category">+ Add bill</button
@@ -593,34 +628,14 @@ export function screen({
       <p class="footnote">
         One file holds every budget and month. Save it somewhere other than this computer.
       </p>
-      <article class="panel setting-card">
-        <h2>Budget names</h2>
-        <div class="profile-rename-list">
-          ${seed.profiles
-            .map(
-              ({ id }, index) =>
-                /* HTML */ `<form data-rename="${id}" class="profile-rename-row">
-                  <label
-                    >Budget ${index + 1}<input
-                      required
-                      maxlength="100"
-                      type="text"
-                      id="profile-name-${id}"
-                      value="${esc(profileName(id))}"
-                  /></label>
-                  <button class="button secondary" id="rename-profile-${id}">Rename</button>
-                </form>`,
-            )
-            .join('')}
-        </div>
-      </article>
+      ${budgetSettingsCard(state)} ${rulesCard(state, getComputed().profile)}
       <article class="panel setting-card">
         <h2>About Ember Budget</h2>
         <p>
-          Your budget spreadsheet, rebuilt as an app that keeps your numbers on this device. Three
-          budgets, twelve months, percentage deductions worked out for you, and blanks never
-          mistaken for zeros. No account, no bank link. Back it up to one file or export to CSV
-          whenever you like.
+          A monthly budget planner that keeps your numbers on this device. Make as many budgets as
+          you need, with your own sections, and plan any line outside Income as a share of income. A
+          blank is never counted as zero. Ember has no account, no bank link and no sync between
+          devices. Back up to a file or a folder you choose, and restore it on a new device.
         </p>
         <p>
           ${encrypted() ? 'Locked when you reopen Ember. Clearing browser data deletes it, so keep a backup somewhere else.' : 'Stored in this browser only and not encrypted. Clearing browser data deletes it, so keep a backup somewhere else.'}
@@ -629,23 +644,29 @@ export function screen({
       ${recovery}`;
   }
 
+  if (newerVersion || upgradeError) return shell(upgradePanel());
+  const note = upgradeNote ? upgradeNotePanel() : '';
+
   return shell(
-    {
-      transactions: () => transactions(state, getComputed().profile),
-      accounts: () =>
-        accounts(state, getComputed().profile) + transferPanel(state, getComputed().profile),
-      insights: () => insights(state, getComputed().profile),
-      import: () =>
-        statementPanel(state, getComputed().profile) + statement(state, getComputed().profile),
-      close: () =>
-        reconciliationPanel(state, getComputed().profile) + closing(state, getComputed().profile),
-      goals: () => goals(state, getComputed().profile),
-      year: () => year(state),
-      help: () => manual,
-      overview,
-      budget,
-      bills,
-      settings,
-    }[view](),
+    note +
+      {
+        transactions: () => transactions(state, getComputed().profile),
+        accounts: () =>
+          accounts(state, getComputed().profile) + transferPanel(state, getComputed().profile),
+        insights: () => insights(state, getComputed().profile),
+        import: () =>
+          statementPanel(state, getComputed().profile) +
+          statement(state, getComputed().profile) +
+          appImportPanel(),
+        close: () =>
+          reconciliationPanel(state, getComputed().profile) + closing(state, getComputed().profile),
+        goals: () => goals(state, getComputed().profile),
+        year: () => year(state),
+        help: () => manual,
+        overview,
+        budget,
+        bills,
+        settings,
+      }[view](),
   );
 }

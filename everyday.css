@@ -157,7 +157,7 @@ body .install-guide button {
   gap: 8px;
   min-width: 0;
 }
-#start-plan input,
+#start-plan input:not([type='radio']),
 #start-plan select,
 .prefs10 select {
   box-sizing: border-box;
@@ -174,6 +174,50 @@ body .install-guide button {
 #start-plan input:focus {
   outline: 2px solid var(--ember-text);
   outline-offset: 1px;
+}
+/* Starting points (PRD F9): a list of radio rows, not text fields. */
+#start-plan .starter-choice {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  min-height: 0;
+}
+#start-plan .starter-choice legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 550;
+}
+#start-plan .starter-option {
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 10px;
+  border: 1px solid var(--rail-tone);
+  border-radius: 12px;
+  padding: 12px;
+  font-weight: 400;
+  cursor: pointer;
+}
+#start-plan .starter-option:has(input:checked) {
+  border-color: var(--ember-text);
+}
+#start-plan .starter-option input {
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--ember-text);
+}
+#start-plan .starter-option span {
+  display: grid;
+  gap: 2px;
+}
+#start-plan .starter-option small {
+  color: var(--graphite);
+  font-size: 13px;
+  line-height: 1.4;
 }
 #start-plan [role='alert']:empty {
   display: none;
@@ -559,8 +603,7 @@ body .mobile-topline .mobile-brand {
   --color-text-muted: var(--graphite);
   --color-heading: var(--ink);
 }
-body #purchase button[type='submit'],
-body .activity .filters button {
+body #purchase button[type='submit'] {
   color: #fffaf0;
   background: #ac3900;
 }
@@ -579,4 +622,134 @@ body .quick-overlay .quick-field select:focus {
     bottom: calc(77px + env(safe-area-inset-bottom));
     z-index: 4;
   }
+}
+.folder10,
+.version10 {
+  margin-block: var(--space-3);
+}
+.folder10 {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  min-width: 0;
+}
+.folder10 p {
+  margin: 0;
+  color: var(--graphite);
+  line-height: 1.55;
+  font-size: var(--type-sm);
+  text-wrap: pretty;
+}
+.folder10 h2,
+.folder10 h3 {
+  margin: 0;
+  text-wrap: balance;
+}
+.folder10 h3 {
+  font-size: var(--type-base);
+}
+.folder10 .folder-actions10 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+.folder10 .file-label {
+  box-sizing: border-box;
+  max-width: 28rem;
+  margin-top: 0;
+  font-size: var(--type-sm);
+  font-weight: 550;
+}
+.folder-form10,
+.folder-restore10 {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.folder-restore10 {
+  margin-top: var(--space-2);
+}
+.folder-form10 label,
+.folder-restore10 label:not(.file-label) {
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--type-sm);
+  font-weight: 550;
+  min-width: 0;
+}
+.folder10 input[type='password'] {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 28rem;
+  min-width: 0;
+  min-height: 48px;
+  border: 1px solid var(--rail-tone);
+  padding: var(--space-1) var(--space-2);
+  background: var(--paper);
+  border-radius: var(--radius-control);
+  color: var(--ink);
+  font-size: var(--type-base);
+}
+.folder10 input[type='password']:focus {
+  outline: 2px solid var(--ember-text);
+  outline-offset: 1px;
+}
+.folder10 .folder-note10:empty,
+.folder10 .folder-alert10:empty {
+  display: none;
+}
+.folder10 .folder-alert10 {
+  color: var(--error);
+}
+.version10 {
+  font-size: var(--type-xs);
+  color: var(--graphite);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Due today (PRD F8): one quiet card above the daily summary, rows like the bills list. */
+.today10 {
+  margin: 16px 0 0;
+  padding: 16px 24px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.today10 h2 {
+  margin: 0 0 4px;
+  font-size: 17px;
+  letter-spacing: -0.025em;
+}
+.today10 ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.today10 li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.today10 li + li {
+  border-top: 1px solid var(--line);
+}
+.today10 .today-done {
+  color: var(--graphite);
+}
+.today10 .today-status:empty {
+  display: none;
+}
+.today10 .today-status {
+  margin: 4px 0 0;
+  color: var(--graphite);
+  font-size: 14px;
+}
+.today10 .today-status[data-error='true'] {
+  color: var(--error);
 }

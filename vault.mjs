@@ -1,7 +1,7 @@
 import { readLedger, sealLedger, reveal } from './lockbox.mjs';
-import { validateBackup } from './core.mjs';
 import { packCopy, unpackCopy, migrateCopy, current } from './secure-store.mjs';
 import { STORAGE_KEY } from './state.mjs';
+import { readAnyVersion, UPGRADE_LABEL } from './schema.mjs';
 import { demo } from './workspace.mjs';
 const encoder = new globalThis.TextEncoder();
 function encode(bytes) {
@@ -73,7 +73,7 @@ function open() {
     };
   }));
 }
-export async function copies(raw, label = '') {
+export async function copies(raw, label = '', { pinned = false } = {}) {
   if (demo) return [];
   const database = await open();
   return new Promise((resolve, reject) => {
@@ -94,6 +94,7 @@ export async function copies(raw, label = '') {
             raw: rec.raw,
             time: rec.time,
             label: rec.label ?? '',
+            pinned: !!rec.pinned,
           });
         } catch {
           skipped++;
@@ -104,21 +105,30 @@ export async function copies(raw, label = '') {
         const autoRecords = records.filter((r) => r.label === '');
         const lastAuto = autoRecords.at(-1);
         const last = label ? records.at(-1) : lastAuto;
-        const willAdd = !last || last.raw !== raw || last.label !== label;
+        const willAdd = pinned
+          ? !records.some((r) => r.pinned && r.raw === raw)
+          : !last || last.raw !== raw || last.label !== label;
         const addIfNeeded = (callback) => {
           if (willAdd) {
-            const addReq = store.add(packCopy({ raw, time: Date.now(), label }));
+            const record = pinned
+              ? { raw, time: Date.now(), label, pinned: true }
+              : { raw, time: Date.now(), label };
+            const addReq = store.add(packCopy(record));
             addReq.onsuccess = () => {
               const newKey = addReq.result;
-              callback([...records, { key: newKey, raw, time: Date.now(), label }]);
+              callback([
+                ...records,
+                { key: newKey, raw, time: record.time, label, pinned: !!pinned },
+              ]);
             };
           } else {
             callback(records);
           }
         };
         addIfNeeded((allRecords) => {
-          const auto = allRecords.filter((r) => r.label === '');
-          const named = allRecords.filter((r) => r.label !== '');
+          // Pinned copies are never evicted by the 10-copy limit.
+          const auto = allRecords.filter((r) => r.label === '' && !r.pinned);
+          const named = allRecords.filter((r) => r.label !== '' && !r.pinned);
           auto.sort((a, b) => a.key - b.key);
           named.sort((a, b) => a.key - b.key);
           const autoToDelete = auto.slice(0, Math.max(0, auto.length - 10));
@@ -134,6 +144,30 @@ export async function copies(raw, label = '') {
     tx.onabort = () => reject(tx.error);
   });
 }
+// Deletes exactly one recovery record by key. Used only when the user deletes the pinned copy.
+export async function deleteCopy(key) {
+  const database = await open();
+  return new Promise((resolve, reject) => {
+    const tx = database.transaction('copies', 'readwrite');
+    tx.objectStore('copies').delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
+// Keeps the stored version 1 text as a pinned recovery copy. Resolves true only when the
+// copy is really there after the write. IndexedDB errors reject. Demo mode returns false.
+export async function pinUpgradeCopy(raw) {
+  return pinCopy(raw, UPGRADE_LABEL);
+}
+// Keeps `raw` as a pinned (never evicted) recovery copy and resolves true only when it is
+// really there after the write.
+export async function pinCopy(raw, label) {
+  await copies(raw, label, { pinned: true });
+  const list = await copies();
+  return list.some((r) => r.raw === raw && r.pinned === true);
+}
+
 export async function sendFile(handle, expected, next) {
   const current = await handle.getFile();
   if (current.size > 16000000 || (await current.text()) !== expected)
@@ -201,7 +235,7 @@ export async function lastHealthyCopy(key) {
       }
       try {
         const entry = JSON.parse(reveal(key, row.value.sealed, 'copy'));
-        validateBackup(JSON.parse(entry.raw));
+        readAnyVersion(entry.raw);
         resolve(entry);
       } catch {
         row.continue();

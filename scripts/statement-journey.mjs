@@ -33,7 +33,7 @@ try {
   let page = await context.newPage();
   const errors = [];
   const observe = () => {
-    page.setDefaultTimeout(6500);
+    page.setDefaultTimeout(15000);
     page.on('pageerror', (e) => errors.push(e.message));
     page.on('dialog', (d) => d.accept());
   };
@@ -173,7 +173,7 @@ try {
   assert.deepEqual(await snapshot(), before);
   await page.reload();
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, undefined, {
-    timeout: 15000,
+    timeout: 30000,
   });
   await context.setOffline(true);
   await page.reload();

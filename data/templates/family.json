@@ -1,0 +1,225 @@
+{
+  "version": 2,
+  "id": "family",
+  "name": "Family",
+  "summary": "Housing, childcare, groceries and kids’ activities, with a savings line.",
+  "roles": {
+    "income": "household-pay",
+    "housing": "mortgage",
+    "groceries": "groceries",
+    "savings": "education-savings"
+  },
+  "groups": [
+    {
+      "id": "income",
+      "name": "Income",
+      "kind": "income",
+      "items": [
+        {
+          "id": "household-pay",
+          "name": "Household pay",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "second-pay",
+          "name": "Second income",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    },
+    {
+      "id": "bills",
+      "name": "Bills",
+      "kind": "bills",
+      "items": [
+        {
+          "id": "mortgage",
+          "name": "Mortgage or rent",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "home-insurance",
+          "name": "Home insurance",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "utilities",
+          "name": "Utilities",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "internet",
+          "name": "Internet and phone",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "car-insurance",
+          "name": "Car insurance",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    },
+    {
+      "id": "household",
+      "name": "Household",
+      "kind": "living",
+      "items": [
+        {
+          "id": "groceries",
+          "name": "Groceries",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "dining",
+          "name": "Eating out",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "transport",
+          "name": "Fuel and transit",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "household-supplies",
+          "name": "Household supplies",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    },
+    {
+      "id": "kids",
+      "name": "Kids",
+      "kind": "living",
+      "items": [
+        {
+          "id": "childcare",
+          "name": "Childcare",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "kids-activities",
+          "name": "Kids’ activities",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "school-costs",
+          "name": "School costs",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    },
+    {
+      "id": "savings",
+      "name": "Savings",
+      "kind": "savings",
+      "items": [
+        {
+          "id": "education-savings",
+          "name": "Education savings",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        },
+        {
+          "id": "emergency-fund",
+          "name": "Emergency fund",
+          "planned": null,
+          "actual": null,
+          "rate": null,
+          "dueDay": null,
+          "source": null,
+          "formula": null,
+          "countsAs": null
+        }
+      ]
+    }
+  ]
+}

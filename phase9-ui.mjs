@@ -9,8 +9,9 @@ import {
 } from './accounting.mjs';
 import { reviewStatement, applyStatement, projectedActual } from './statements.mjs';
 import { parseCSV } from './imports.mjs';
-import { esc, money } from './format.mjs';
+import { esc, money, inputValue } from './format.mjs';
 import { parseMoney } from './core.mjs';
+import { parseAmount } from './parse.mjs';
 
 const options = (pairs, selected) =>
   pairs
@@ -39,7 +40,7 @@ export function transferPanel(s, p) {
       : `<form data-action="create-transfer"><fieldset ${p.closed ? 'disabled' : ''}>
   <label>From account<select name="fromAccountId">${options(choices, accounts[0].id)}</select></label>
   <label>To account<select name="toAccountId">${options(choices, accounts[1].id)}</select></label>
-  <label>Transfer amount<input name="amount" type="number" min=".01" step=".01" required></label>
+  <label>Transfer amount<input name="amount" type="text" inputmode="decimal" autocomplete="off" required></label>
   <label>Date<input type="date" name="date" value="${esc(s.selectedMonth)}-01" required></label>
   <label>Note<input name="note" maxlength="120"></label>${submit('Save transfer')}</fieldset></form>`
   }
@@ -67,8 +68,8 @@ export function reconciliationPanel(s, p) {
       );
       return `<form data-reconcile="${esc(a.id)}" data-opening="${opening}"><h3>${esc(a.name)}</h3><p>Opening balance <b>${money(opening, s.currency)}</b></p>
     <fieldset ${p.closed ? 'disabled' : ''}>
-    ${entries.map((e) => `<label class="clear-entry"><input type="checkbox" name="clearedIds" value="${esc(e.id)}" data-amount="${e.amount}" ${selected.has(e.id) ? 'checked' : ''}> ${esc(e.date)} · ${esc(e.note || 'Entry')} · ${money(e.amount, s.currency)}</label>`).join('')}
-    <label>Statement ending balance<input type="number" step=".01" name="ending" value="${rec ? (rec.ending / 100).toFixed(2) : ''}" required></label>
+    ${entries.map((e) => `<label class="clear-entry"><input type="checkbox" name="clearedIds" value="${esc(e.id)}" data-amount="${e.amount}" ${selected.has(e.id) ? 'checked' : ''}> ${esc(e.date)} · ${esc(e.payee || e.note || 'Entry')} · ${money(e.amount, s.currency)}</label>`).join('')}
+    <label>Statement ending balance<input type="text" inputmode="decimal" autocomplete="off" name="ending" value="${rec ? inputValue(rec.ending, s.currency) : ''}" required></label>
     <p class="statement-difference" aria-live="polite"></p>${submit('Save account statement')}
     ${rec ? `<p class="saved-statement">Reconciled to ${money(rec.ending, s.currency)} · ${rec.clearedIds.length} cleared · ${entries.length - rec.clearedIds.length} carried forward</p><button type="button" data-reopen-statement class="text-button">Reopen account statement</button>` : ''}</fieldset></form>`;
     })
@@ -96,6 +97,7 @@ export function statementPanel(s, p) {
     ]
       .map(([k, v]) => `<label>${k} column<input data-map="${k}" value="${v}"></label>`)
       .join('')}
+    <label>Dates<select id="statement-date-format"><option value="">Detect</option><option value="MM/DD/YYYY">Month first (MM/DD/YYYY)</option><option value="DD/MM/YYYY">Day first (DD/MM/YYYY)</option></select></label>
     <label>Signed amounts<select id="statement-sign"><option value="bank">Debits are negative</option><option value="reverse">Debits are positive</option></select></label></div></details>
     <button id="statement-parse" class="button" type="button">Review rows</button><div id="statement-preview"></div>
     <button id="statement-confirm" class="button primary" type="button" hidden>Confirm statement decisions</button></fieldset>`
@@ -135,12 +137,12 @@ function bindStatement({ s, p, change, status }) {
         (
           r,
           i,
-        ) => `<article class="statement-row" data-index="${i}"><h4>${esc(r.description)} · ${money(r.flow === 'debit' ? -r.amountCents : r.amountCents, s.currency)}</h4><small>${esc(r.date)}</small>
+        ) => `<article class="statement-row" data-index="${i}"><h4>${esc(r.description)} · ${money(r.flow === 'debit' ? -r.amountCents : r.amountCents, s.currency)}</h4><small>${esc(r.date)}</small>${r.payee && ['new', 'both', 'manual-total'].includes(r.decision) ? `<small class="statement-payee">Shown as ${esc(r.payee)}</small>` : ''}
     ${
       r.saved
         ? `<p>Already reviewed · ${esc(actions.find(([value]) => value === r.decision)?.[1])}</p><button type="button" data-release-index="${i}" class="text-button">Release decision</button>`
         : `<label>Decision<select class="statement-decision" data-field="decision">${options(actions, r.decision)}</select></label>
-    ${r.decision === 'link' ? `<label>Matching entry<select class="statement-target" data-field="targetId">${options([['', 'Choose a matching entry'], ...r.matches.map((e) => [e.id, (e.note || 'Entry') + ' · ' + e.date + ' · ' + money(e.amount, s.currency)])], r.targetId)}</select></label>` : r.decision === 'skip' ? '' : `<label>Budget category<select class="statement-category" data-field="itemId">${options([['', 'Choose a category'], ...categories], r.itemId)}</select></label>`}`
+    ${r.decision === 'link' ? `<label>Matching entry<select class="statement-target" data-field="targetId">${options([['', 'Choose a matching entry'], ...r.matches.map((e) => [e.id, (e.payee || e.note || 'Entry') + ' · ' + e.date + ' · ' + money(e.amount, s.currency)])], r.targetId)}</select></label>` : r.decision === 'skip' ? '' : `<label>Budget category<select class="statement-category" data-field="itemId">${options([['', 'Choose a category'], ...categories], r.itemId)}</select></label>`}`
     }
     ${r.itemId && !r.saved && ['new', 'both', 'manual-total'].includes(r.decision) ? `<p>Projected category actual <b>${money(projectedActual(p, rows, r.itemId), s.currency)}</b></p>` : ''}</article>`,
       )
@@ -153,7 +155,10 @@ function bindStatement({ s, p, change, status }) {
   panel.addEventListener('change', (e) => {
     const field = e.target.dataset.field;
     if (field) {
-      rows[Number(e.target.closest('.statement-row').dataset.index)][field] = e.target.value;
+      const row = rows[Number(e.target.closest('.statement-row').dataset.index)];
+      row[field] = e.target.value;
+      // A category chosen by hand drops the rule's payee, as import review does.
+      if (field === 'itemId') delete row.payee;
       preview();
     } else reset();
   });
@@ -177,11 +182,22 @@ function bindStatement({ s, p, change, status }) {
       );
       if (map.debit && map.credit) delete map.amount;
       map.signConvention = el('sign').value;
+      if (el('date-format').value) map.dateFormat = el('date-format').value;
       const parsed = parseCSV(el('csv-text').value, map);
       rows = reviewStatement(parsed, s, p, el('account').value, period);
       omitted = parsed.length - rows.length;
       preview();
     } catch (e) {
+      if (e.code === 'AMBIGUOUS_DATES') {
+        // The dates read both ways: open the column settings at the date-order choice.
+        el('date-format').closest('details').open = true;
+        el('date-format').focus();
+        status(
+          'These dates fit both day-first and month-first. Choose Dates, then Review rows.',
+          true,
+        );
+        return;
+      }
       status(e.message, true);
     }
   };
@@ -201,7 +217,7 @@ export function bindPhase9(ctx) {
       e.preventDefault();
       const d = Object.fromEntries(new FormData(form));
       try {
-        const record = { ...d, amount: parseMoney(d.amount) };
+        const record = { ...d, amount: parseMoney(d.amount, s.currency) };
         if (!d.date.startsWith(s.selectedMonth + '-'))
           throw Error('Choose a date in this budget month.');
         change(
@@ -220,7 +236,7 @@ export function bindPhase9(ctx) {
         const t = p.transfers.find((t) => t.id === button.dataset.transferEdit);
         editing = t.id;
         for (const k of ['fromAccountId', 'toAccountId', 'note', 'date', 'amount'])
-          form.elements[k].value = k === 'amount' ? (t.amount / 100).toFixed(2) : t[k];
+          form.elements[k].value = k === 'amount' ? inputValue(t.amount, s.currency) : t[k];
         form.querySelector('[type=submit]').textContent = 'Update transfer';
         form.elements.amount.focus();
       };
@@ -241,8 +257,16 @@ export function bindPhase9(ctx) {
           );
       };
     const checked = () => [...f.querySelectorAll('[name=clearedIds]:checked')];
-    const ending = () =>
-      f.elements.ending.value === '' ? null : Math.round(f.elements.ending.valueAsNumber * 100);
+    const endingCents = () =>
+      parseAmount(f.elements.ending.value, { currency: s.currency, allowSign: true });
+    // Live display only: an unreadable balance shows the difference as unknown instead of throwing.
+    const ending = () => {
+      try {
+        return endingCents();
+      } catch {
+        return null;
+      }
+    };
     const update = () => {
       const cleared = checked().reduce(
         (n, c) => n + Number(c.dataset.amount),
@@ -258,8 +282,14 @@ export function bindPhase9(ctx) {
     update();
     f.onsubmit = (e) => {
       e.preventDefault();
-      const selected = checked().map((c) => c.value),
-        target = ending();
+      const selected = checked().map((c) => c.value);
+      let target;
+      try {
+        target = endingCents();
+      } catch (error) {
+        status(error.message, true);
+        return;
+      }
       const pending = f.querySelectorAll('[name=clearedIds]').length - selected.length;
       if (pending && !confirm('Save with ' + pending + ' uncleared entries carried forward?'))
         return;

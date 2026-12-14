@@ -1,4 +1,6 @@
 import { reconciliationEntries } from './accounting.mjs';
+import { kindOf, touches, signedOn } from './ledger.mjs';
+import { matchIn } from './rules.mjs';
 function findItemByIdOrName(p, idOrName) {
   if (!p || !p.groups) return null;
   for (const group of p.groups) {
@@ -69,10 +71,15 @@ export function reviewStatement(parsedRows, s, p, accountId, period) {
           e.amount === delta &&
           (!used.has(e.id) || previous?.entryId === e.id),
       );
+      // F3: a rule comes before the name guess; a category the row names itself wins.
+      const ruled =
+        !r.itemId && !r.category ? matchIn(s, p, { description: r.description, accountId }) : null;
       return {
         ...r,
         accountId,
-        itemId: chooseItem(p, r),
+        itemId: ruled?.itemId || chooseItem(p, r),
+        // E-3: the rule's payee goes with its category onto a new entry.
+        ...(ruled?.payee ? { payee: ruled.payee } : {}),
         fingerprint,
         matches,
         targetId: previous ? previous.entryId : matches.length === 1 ? matches[0].id : null,
@@ -119,7 +126,7 @@ export function applyStatement(s, p, accountId, period, rows) {
       const group = categoryGroup(p, row.itemId);
       if (!group) throw Error('Choose a budget category for each purchase.');
       const item = group.items.find((i) => i.id === row.itemId);
-      const refund = group.id === 'income' ? flow === 'debit' : flow === 'credit';
+      const refund = kindOf(group) === 'income' ? flow === 'debit' : flow === 'credit';
       if (decision === 'manual-total') {
         if (refund || (item.actual ?? 0) < amountCents)
           throw Error('The remaining manual actual must cover the receipt.');
@@ -134,6 +141,7 @@ export function applyStatement(s, p, accountId, period, rows) {
         note: row.description.slice(0, 120),
         itemId: item.id,
         accountId,
+        ...(row.payee ? { payee: row.payee } : {}),
       });
       entryId = 'txn:' + id;
     } else if (decision !== 'skip') throw Error('Choose a decision for every row.');
@@ -146,11 +154,11 @@ export function projectedActual(p, rows, itemId) {
   if (!group) return null;
   let total = group.items.find((i) => i.id === itemId).actual;
   for (const t of p.transactions ?? []) {
-    if (t.itemId === itemId) total = (total ?? 0) + (t.refund ? -t.amount : t.amount);
+    if (touches(t, itemId)) total = (total ?? 0) + signedOn(t, itemId);
   }
   for (const row of rows) {
     if (row.saved || row.itemId !== itemId || !['new', 'both'].includes(row.decision)) continue;
-    const refund = group.id === 'income' ? row.flow === 'debit' : row.flow === 'credit';
+    const refund = kindOf(group) === 'income' ? row.flow === 'debit' : row.flow === 'credit';
     total = (total ?? 0) + (refund ? -row.amountCents : row.amountCents);
   }
   return total;
