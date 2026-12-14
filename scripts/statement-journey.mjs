@@ -179,9 +179,18 @@ try {
   await page.reload();
   await checkAccounts();
   await go('help');
-  for (const n of ['statement-match', 'account-reconciled']) {
-    await page.locator('img[src$="' + n + '.png"]').evaluate((img) => img.decode());
-  }
+  const screenshots = page.locator('.manual img');
+  assert.equal(await screenshots.count(), 11);
+  await screenshots.evaluateAll(async (images) => {
+    for (const image of images) {
+      await image.decode();
+      if (
+        image.closest('a')?.href !== image.src ||
+        !image.src.startsWith(new URL('./help/', location.href).href)
+      )
+        throw Error('Help image outside this app: ' + image.src);
+    }
+  });
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await go('settings');
   const [download] = await Promise.all([
