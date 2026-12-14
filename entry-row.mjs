@@ -11,7 +11,7 @@
 // save the focus belongs on the new row's date.
 import { esc } from './format.mjs';
 import { parseMoney } from './core.mjs';
-import { kindOf, entryProblem, addEntry, duplicateOf } from './ledger.mjs';
+import { canRecord, kindOf, entryProblem, addEntry, duplicateOf } from './ledger.mjs';
 
 // Carried across re-renders: the date and account of the last saved row, and what to focus.
 const keep = { month: null, date: null, accountId: '', focus: false, flash: null };
@@ -51,7 +51,7 @@ export function filterLines(lines, text) {
 
 const linesOf = (p) =>
   p.groups.flatMap((g) =>
-    g.items.map((i) => ({
+    g.items.filter(canRecord).map((i) => ({
       id: i.id,
       name: i.name,
       section: g.name,

@@ -1,3 +1,6 @@
+// Carry-in represents previously recorded cash and cannot receive entries.
+export const CARRY = 'carry-reserve';
+export const canRecord = (item) => item.id !== CARRY;
 export const rows = (p) => p.groups.flatMap((g) => g.items);
 
 // A section's role. Version 2 sections carry `kind`; version 1 sections use their fixed id.
@@ -40,12 +43,14 @@ export function copyPlan(source, target, overwrite = false) {
       target.groups.push({
         ...group,
         items: group.items
-          .filter((item) => !present(item.id))
+          .filter((item) => canRecord(item) && !present(item.id))
           .map((item) => ({ ...item, actual: null })),
       });
       continue;
     }
     for (const item of group.items) {
+      // A carry-in belongs only to the month it was planned for.
+      if (!canRecord(item)) continue;
       const match = dest.items.find((i) => i.id === item.id);
       if (match) {
         if (item.planned != null && (overwrite || match.planned == null))
@@ -92,7 +97,7 @@ export function entryProblem(p, accounts, record, { month, kind = null }) {
     record.date.slice(0, 7) !== month
   )
     return `Choose a date in ${month}.`;
-  const group = p.groups.find((g) => g.items.some((i) => i.id === record.itemId));
+  const group = p.groups.find((g) => g.items.some((i) => canRecord(i) && i.id === record.itemId));
   if (!group) return 'Choose a category.';
   const k = kindOf(group);
   if (kind && (kind === 'spending' ? k === 'income' : k !== kind))
@@ -133,7 +138,7 @@ export const MAX_PARTS = 20;
 export function splitProblem(p, total, list) {
   if (!Array.isArray(list) || list.length < 2) return 'A split needs at least two parts.';
   if (list.length > MAX_PARTS) return `A split can have at most ${MAX_PARTS} parts.`;
-  const kinds = new Map(p.groups.flatMap((g) => g.items.map((i) => [i.id, kindOf(g)])));
+  const kinds = new Map(p.groups.flatMap((g) => g.items.filter(canRecord).map((i) => [i.id, kindOf(g)])));
   if (list.some((part) => !kinds.has(part?.itemId))) return 'Choose a line for every part.';
   if (list.some((part) => !Number.isSafeInteger(part.amount) || part.amount <= 0))
     return 'Give every part an amount above zero.';
@@ -281,7 +286,7 @@ export function validateExtras(input, monthsData, fail) {
       itemPresence.set(profile, new Set());
       itemGroups.set(profile, new Map());
     }
-    const rows = p.groups.flatMap((g) => g.items);
+    const rows = p.groups.flatMap((g) => g.items).filter(canRecord);
     for (const item of rows) {
       itemPresence.get(profile).add(item.id);
       if (!itemGroups.get(profile).has(item.id)) itemGroups.get(profile).set(item.id, new Set());
@@ -293,7 +298,7 @@ export function validateExtras(input, monthsData, fail) {
   for (const [k, p] of Object.entries(monthsData)) {
     const original = input.months[k];
     const profile = k.split('|')[1];
-    const items = new Map(rows(p).map((i) => [i.id, i.actual ?? 0]));
+    const items = new Map(rows(p).filter(canRecord).map((i) => [i.id, i.actual ?? 0]));
     list(
       original.transactions,
       'id date amount itemId note refund accountId payee splits',

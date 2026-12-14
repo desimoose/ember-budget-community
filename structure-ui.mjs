@@ -213,9 +213,9 @@ function budgetManagePanel(state, budget, onlyActive) {
   if (onlyActive)
     return `<div class="budget-manage"><p>This is the only active budget. Restore or create another one before archiving or deleting it.</p></div>`;
   const usage = budgetUsage(state, budget.id, seedRef);
-  const holdsData = budgetHoldsData(usage);
+  const holdsData = budgetHoldsData(usage) || state.linePreferences?.some((r) => r.profile === budget.id);
   const note = holdsData
-    ? `<p>This budget holds amounts, entries, accounts, trackers, bill schedules, due days, rules or closed months, so it can be archived but not deleted. Archived budgets keep their data.</p>`
+    ? `<p>This budget contains saved data, which can include notes and favourites. Archive it to keep that data and hide the budget.</p>`
     : '';
   const remove = holdsData
     ? ''
@@ -291,6 +291,10 @@ function impactList(state, budgetId, impact, lead = 'This removes:') {
       (s) => `the schedule for ${esc(lineName(state, budgetId, s.itemId))}`,
     ),
     ...(impact.rules ?? []).map((r) => `the rule for ${esc(lineName(state, budgetId, r.itemId))}`),
+    ...(impact.linePreferences ?? []).map((r) => {
+      const what = r.star && r.note ? 'favourite and note' : r.star ? 'favourite' : 'note';
+      return `the ${what} for ${esc(lineName(state, budgetId, r.item))}`;
+    }),
   ];
   return `<div class="impact"><p>${lead}</p><ul class="impact-list">${parts.map((p) => `<li>${p}</li>`).join('')}</ul></div>`;
 }

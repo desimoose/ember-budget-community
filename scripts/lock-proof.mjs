@@ -105,7 +105,14 @@ try {
     assert.equal(JSON.parse(data.saved).emberVault, 2);
     assert.ok(!JSON.parse(data.saved).pending);
     assert.ok(data.history.length > 0 && data.history.every((x) => x.sealed && !x.raw && !x.label));
-    for (const text of ['Fictional glacier card', 'Private checkpoint', one, two, pass])
+    for (const text of [
+      'Fictional glacier card',
+      'Private checkpoint',
+      'Secret category note',
+      one,
+      two,
+      pass,
+    ])
       assert.ok(!JSON.stringify(data).includes(text));
   }
   await go('goals');
@@ -125,6 +132,12 @@ try {
   assert.equal(await pot.locator('progress').getAttribute('value'), '30');
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   console.log('PASS savings pot $100 opening + $250 contribution - $50 release');
+  await go('budget');
+  await page.locator('.star14').first().click();
+  await loc('dialog textarea').fill('Secret category note');
+  await loc('dialog [name=star]').check();
+  await loc('dialog .save14').click();
+  assert.equal(await page.locator('.star14').first().innerText(), '★');
   await go('bills');
   await loc('#add-category').click();
   await loc('#category-form [name=name]').fill('Fictional glacier card');
@@ -168,7 +181,10 @@ try {
       try {
         const text = await readFile(await file.path(), 'utf8');
         assert.ok(!text.includes('Fictional glacier card'));
-        assert.ok((await unseal(text, phrase)).includes('Fictional glacier card'));
+        const decrypted = await unseal(text, phrase);
+        assert.ok(decrypted.includes('Fictional glacier card'));
+        assert.equal(JSON.parse(decrypted).linePreferences[0].note, 'Secret category note');
+        assert.ok(!text.includes('Secret category note'));
       } finally {
         await file.delete();
       }

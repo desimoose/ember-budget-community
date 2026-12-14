@@ -1,5 +1,5 @@
 import { validateAccountMonth } from './accounting.mjs';
-import { validateExtras, parts, partSigned, kindOf, fillScheduledPlans } from './ledger.mjs';
+import { CARRY, validateExtras, parts, partSigned, kindOf, fillScheduledPlans } from './ledger.mjs';
 import { parseAmount } from './parse.mjs';
 import { validImportProfile, PROFILE_LIMIT } from './import-profiles.mjs';
 const MAX_CENTS = 1_000_000_000_000;
@@ -193,11 +193,12 @@ export function validateBackup(input) {
     'rules',
     'importProfiles',
     'importProfileArchive',
+    'linePreferences',
   ];
   for (const key of Object.keys(input))
     if (!allowedKeys.includes(key)) fail(`unexpected field ${key}.`);
   for (const key of allowedKeys.slice(0, 6)) if (!own(input, key)) fail(`missing field ${key}.`);
-  if (input.version !== 2 && input.version !== 3) fail('unsupported version.');
+  if (![2, 3, 4].includes(input.version)) fail('unsupported version.');
   if (!CURRENCIES.includes(input.currency)) fail('unsupported currency.');
   if (!Array.isArray(input.budgets) || input.budgets.length < 1 || input.budgets.length > 12)
     fail('invalid budgets.');
@@ -227,6 +228,40 @@ export function validateBackup(input) {
       fail(`the budget “${budget.name}” has no months and no sections to start one from.`);
   }
   const extras = validateExtras(input, months, fail);
+  if (own(input, 'linePreferences')) {
+    const seen = new Set();
+    if (
+      input.version !== 4 ||
+      !Array.isArray(input.linePreferences) ||
+      input.linePreferences.length > 24000
+    )
+      fail('invalid category preferences.');
+    const linesByProfile = new Map();
+    for (const profile of Object.values(months)) {
+      if (!linesByProfile.has(profile.id)) linesByProfile.set(profile.id, new Set());
+      const ids = linesByProfile.get(profile.id);
+      for (const group of profile.groups) for (const item of group.items) ids.add(item.id);
+    }
+    extras.linePreferences = input.linePreferences.map((r) => {
+      if (
+        !plainObject(r) ||
+        Object.keys(r).length !== 4 ||
+        !budgetIds.has(r.profile) ||
+        typeof r.item !== 'string' ||
+        !r.item ||
+        r.item.length > 120 ||
+        typeof r.star !== 'boolean' ||
+        typeof r.note !== 'string' ||
+        r.note.length > 500
+      )
+        fail('invalid category preference.');
+      if (!linesByProfile.get(r.profile)?.has(r.item)) fail('invalid category preference target.');
+      const key = JSON.stringify([r.profile, r.item]);
+      if (seen.has(key)) fail('duplicate category preference.');
+      seen.add(key);
+      return { ...r };
+    });
+  }
   if (own(input, 'rules')) extras.rules = cleanRules(input.rules, budgetIds, fail);
   if (own(input, 'importProfiles'))
     extras.importProfiles = cleanImportProfiles(input.importProfiles, fail);
@@ -266,7 +301,7 @@ export function validateBackup(input) {
     }
   }
   return {
-    version: 3,
+    version: input.version === 4 ? 4 : 3,
     currency: input.currency,
     months: finalMonths,
     selectedMonth: input.selectedMonth,
@@ -351,6 +386,11 @@ function cleanGroups(groups, fail) {
       if (!validText(item.id, 120) || !validText(item.name, 200) || seenItems.has(item.id))
         fail('invalid or duplicate item id.');
       seenItems.add(item.id);
+      if (
+        item.id === CARRY &&
+        (group.kind !== 'income' || item.actual !== null || item.dueDay !== null)
+      )
+        fail('Carry-in is for planned income only.');
       for (const field of ['planned', 'actual'])
         if (
           item[field] !== null &&

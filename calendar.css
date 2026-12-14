@@ -1,0 +1,155 @@
+#bill-calendar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 24px;
+  margin-bottom: 16px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+}
+#bill-calendar > * {
+  min-width: 0;
+}
+#bill-calendar h2 {
+  font-size: 18px;
+  margin: 0;
+}
+#bill-calendar p,
+.cal-presets p {
+  margin: 6px 0 12px;
+  font-size: 13px;
+  color: var(--graphite);
+  line-height: 1.45;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  text-align: center;
+}
+.cal-grid > b {
+  color: var(--graphite);
+  font-size: 12px;
+  padding: 5px 0;
+}
+.cal-grid > :is(span, button) {
+  display: block;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--soft);
+  color: var(--graphite);
+  font-size: 14px;
+  font-weight: 500;
+  height: 49px;
+  padding: 6px 0 0;
+  line-height: 18px;
+}
+.cal-grid > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+  background: var(--paper);
+  border-color: var(--mist);
+  color: var(--carbon);
+  font-weight: 700;
+}
+.cal-grid > [aria-current='date'] {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.cal-grid > button:is(:hover, [aria-pressed='true']) {
+  background: var(--caution);
+  border-color: var(--ember-text);
+}
+.cal-grid small {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px;
+}
+.cal-grid small b:first-child {
+  color: var(--ember-text);
+}
+.cal-grid small b.cal-in {
+  color: var(--success);
+}
+.cal-line {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 11px 0;
+  font-size: 13px;
+}
+.cal-line small,
+.cal-plan span {
+  display: block;
+  color: var(--graphite);
+  margin-top: 4px;
+}
+.cal-day {
+  margin-top: 12px;
+}
+.cal-aside details {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 4px;
+}
+.cal-aside summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding: 14px 0;
+}
+.cal-aside details[open] {
+  padding-bottom: 12px;
+}
+.cal-aside .button {
+  margin-top: 8px;
+  white-space: normal;
+}
+.cal-plan {
+  padding: 8px 0;
+  font-size: 13px;
+}
+.cal-preview label {
+  display: block;
+  font-size: 13px;
+  margin-top: 8px;
+}
+.cal-preview :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  display: block;
+  padding: 8px;
+  min-height: 44px;
+  border: 1px solid var(--mist);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+}
+.cal-presets {
+  flex: 1 0 100%;
+  min-width: 0;
+}
+@media (max-width: 1150px) {
+  #bill-calendar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding: 12px;
+  }
+}
+@media (max-width: 480px) {
+  #bill-calendar {
+    padding: 9px;
+  }
+  .cal-grid {
+    gap: 2px;
+  }
+  .cal-line {
+    gap: 6px;
+    grid-template-columns: auto 1fr minmax(0, auto);
+  }
+  .cal-line strong {
+    max-width: 112px;
+  }
+}

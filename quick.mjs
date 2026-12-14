@@ -1,4 +1,4 @@
-import { kindOf, parts, addEntry, duplicateOf } from './ledger.mjs';
+import { canRecord, kindOf, parts, addEntry, duplicateOf } from './ledger.mjs';
 import { esc, inputValue } from './format.mjs';
 import { matchIn } from './rules.mjs';
 import { parseMoney, getProfile } from './core.mjs';
@@ -36,7 +36,9 @@ function choicesFor(p, kind) {
   else if (kind === 'bill') groups = groups.filter((g) => kindOf(g) === 'bills');
   else if (kind === 'saving') groups = groups.filter((g) => kindOf(g) === 'savings');
   else groups = groups.filter((g) => ['living', 'bills', 'business'].includes(kindOf(g)));
-  return groups.flatMap((g) => g.items.map((i) => ({ ...i, groupId: g.id, groupName: g.name })));
+  return groups.flatMap((g) =>
+    g.items.filter(canRecord).map((i) => ({ ...i, groupId: g.id, groupName: g.name })),
+  );
 }
 
 function render() {
@@ -56,9 +58,15 @@ function render() {
         .flatMap((t) => parts(t).map((part) => part.itemId)),
     ),
   ];
+  const stars = new Set(
+    (state.linePreferences ?? [])
+      .filter((r) => r.profile === state.selectedProfile && r.star)
+      .map((r) => r.item),
+  );
+  const favourites = cats.filter((i) => stars.has(i.id));
   const frequent = [...cats]
     .sort((a, b) => (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0))
-    .filter((i) => counts.has(i.id))
+    .filter((i) => counts.has(i.id) && !stars.has(i.id))
     .slice(0, 4);
   const recent = recentIds
     .map((id) => cats.find((i) => i.id === id))
@@ -91,8 +99,8 @@ function render() {
     <div class="quick-grabber" aria-hidden="true"></div><header class="quick-head"><div><p class="quick-kicker">${esc(p.name || 'Your budget')}</p><h2 id="quick-title">Quick entry</h2></div><button type="button" class="quick-close" aria-label="Close quick entry" data-dismiss>×</button></header>
     <div class="quick-types" role="tablist" aria-label="Entry type">${types.map(([id, name, icon]) => `<button type="button" role="tab" aria-selected="${mode === id}" class="quick-type ${mode === id ? 'active' : ''}" data-mode="${id}"><span aria-hidden="true">${icon}</span>${name}</button>`).join('')}</div>
     <form class="quick-form"><label class="quick-amount-label" for="quick-amount">Amount</label><div class="quick-amount"><span aria-hidden="true">${esc(state.currency || 'CAD')}</span><input id="quick-amount" name="amount" type="text" inputmode="decimal" placeholder="${state.currency === 'EUR' ? '0,00' : '0.00'}" required autocomplete="off" aria-describedby="quick-hint"><button type="button" class="quick-repeat" ${last ? '' : 'disabled'} title="Repeat the previous ${mode}">↺<span>Repeat</span></button></div><p id="quick-hint" class="quick-hint">Enter the amount first, then choose where it belongs.</p>
-    ${chips(frequent, 'Frequent categories')}${chips(
-      recent.filter((i) => !frequent.some((f) => f.id === i.id)),
+    ${chips(favourites, 'Favourite categories')}${chips(frequent, 'Frequent categories')}${chips(
+      recent.filter((i) => !stars.has(i.id) && !frequent.some((f) => f.id === i.id)),
       'Recent categories',
     )}
     ${mode !== 'transfer' ? `<label class="quick-field">${mode === 'income' ? 'Income category' : mode === 'bill' ? 'Bill category' : mode === 'saving' ? 'Savings category' : 'Category'}<select name="itemId" required>${groupOptions}</select></label>` : ''}
@@ -172,9 +180,7 @@ function close() {
   const returnTo =
     opener?.isConnected && opener !== document.body
       ? opener
-      : document.querySelector(
-          window.matchMedia('(max-width:900px)').matches ? '[data-quick]' : '.add-desk',
-        );
+      : document.querySelector('[data-quick]');
   returnTo?.focus();
   opener = null;
 }

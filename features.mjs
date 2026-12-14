@@ -14,6 +14,7 @@ import {
   potPlan,
   setPotPlan,
   movePot,
+  canRecord,
   kindOf,
 } from './ledger.mjs';
 import { copies, deleteCopy, seal, unseal, sendFile } from './vault.mjs';
@@ -32,7 +33,7 @@ const options = (p, groups) =>
     .filter((g) => !groups || groups.includes(kindOf(g)))
     .map(
       (g) =>
-        `<optgroup label="${esc(g.name)}">${g.items.map((i) => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('')}</optgroup>`,
+        `<optgroup label="${esc(g.name)}">${g.items.filter(canRecord).map((i) => `<option value="${esc(i.id)}">${esc(i.name)}</option>`).join('')}</optgroup>`,
     )
     .join('');
 const heading = (_s, title, copy) =>
@@ -188,7 +189,7 @@ export function goals(s, p) {
   return (
     heading(
       s,
-      'Goals & debt',
+      'Savings & debt',
       'Progress includes actual contributions and payments from all saved months through the selected month.',
     ) +
     pots(s, p) +

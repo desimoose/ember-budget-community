@@ -215,10 +215,10 @@ function dashboard(ctx, root) {
     '<li><span>' + esc(label) + '</span><strong>' + esc(cash(n)) + '</strong></li>';
   const card = document.createElement('section');
   card.className = 'daily10';
-  card.innerHTML = `<div class="money10"><span>${a.left < 0 ? 'Over spending plan' : 'Left in spending categories'}</span><strong>${cash(Math.abs(a.left))}</strong>
+  card.innerHTML = `<div class="money10"><details><summary><span>${a.left < 0 ? 'Over spending plan' : 'Left in spending categories'}</span><strong>${cash(Math.abs(a.left))}</strong>
  <progress max="100" value="${Math.max(0, Math.min(100, pct ?? 0))}" aria-label="Spending plan used"></progress>
  <p>${cash(a.spent)} spent of ${cash(a.plan)}${pct == null ? '' : ' · ' + pct + '% used'}${elapsed === null ? '' : ' · ' + elapsed + '% of month elapsed'}</p>
- <details><summary>How this is calculated</summary><p>Bills, living and business plans minus recorded spending, including refunds and unplanned costs. Savings and debt are separate. Your bank balance may differ.</p>
+ <span>How this is calculated</span></summary><p>Bills, living and business plans minus recorded spending, including refunds and unplanned costs. Savings and debt are separate. Your bank balance may differ.</p>
  <ul>${rows.map((i) => line(i.name, (i.planned ?? 0) - (i.actual ?? 0))).join('')}</ul></details></div>
  <div class="due10"><button data-jump="bills">Upcoming bills <span>View bills</span></button><ul>${
    due
@@ -240,15 +240,7 @@ function dashboard(ctx, root) {
   card
     .querySelectorAll('[data-jump]')
     .forEach((b) => (b.onclick = () => window.emberNavigate(b.dataset.jump)));
-  const btn = document.createElement('button');
-  btn.className = 'button primary add-desk';
-  btn.textContent = '+ Add transaction';
-  btn.onclick = () => window.dispatchEvent(new Event('ember-quick'));
-  const open = root.querySelector('.page-heading .button');
-  if (open) {
-    open.className = 'button secondary';
-    open.after(btn);
-  }
+
 }
 function historyLabel() {
   let stamp;

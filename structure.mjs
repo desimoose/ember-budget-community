@@ -319,11 +319,16 @@ export function deleteImpact(state, budgetId, from, target = {}) {
         });
   }
 
-  // A line still present in an earlier or closed month keeps its trackers.
+  // Keep references if the line survives in history or outside the deleted section.
   const surviving = new Set();
-  for (const { key, profile } of budgetMonths(state, budgetId))
-    if (!keys.includes(key))
-      for (const group of profile.groups) for (const item of group.items) surviving.add(item.id);
+  const affected = new Set(keys);
+  for (const { key, profile } of budgetMonths(state, budgetId)) {
+    const removed = new Set(
+      affected.has(key) ? targetLines(profile, target).map(({ item }) => item.id) : [],
+    );
+    for (const group of profile.groups)
+      for (const item of group.items) if (!removed.has(item.id)) surviving.add(item.id);
+  }
   const gone = new Set([...targeted].filter((id) => !surviving.has(id)));
 
   return {
@@ -332,6 +337,9 @@ export function deleteImpact(state, budgetId, from, target = {}) {
     goals: (state.goals ?? []).filter((g) => g.profile === budgetId && gone.has(g.itemId)),
     schedules: (state.schedules ?? []).filter((s) => s.profile === budgetId && gone.has(s.itemId)),
     rules: (state.rules ?? []).filter((r) => r.budgetId === budgetId && gone.has(r.itemId)),
+    linePreferences: (state.linePreferences ?? []).filter(
+      (r) => r.profile === budgetId && gone.has(r.item),
+    ),
   };
 }
 
@@ -352,13 +360,13 @@ function removeStructure(state, budgetId, from, target, confirmed) {
     const months = [...new Set(impact.blocked.map((b) => monthName(b.month)))];
     throw new Error(`Move or remove the entries and paid marks first: ${months.join(', ')}`);
   }
-  const removing =
-    impact.amounts.length + impact.goals.length + impact.schedules.length + impact.rules.length > 0;
+  const removing = [impact.amounts, impact.goals, impact.schedules, impact.rules, impact.linePreferences]
+    .some((list) => list.length > 0);
   assertConfirmed(
     impact,
     confirmed,
     removing,
-    'Confirm the amounts and trackers that will be removed.',
+    'Confirm the listed items before removing them.',
   );
 
   for (const key of keys) {
@@ -374,6 +382,10 @@ function removeStructure(state, budgetId, from, target, confirmed) {
   if (state.schedules)
     state.schedules = state.schedules.filter((s) => !impact.schedules.includes(s));
   if (state.rules) state.rules = state.rules.filter((r) => !impact.rules.includes(r));
+  if (impact.linePreferences.length) {
+    const removed = new Set(impact.linePreferences);
+    state.linePreferences = state.linePreferences.filter((r) => !removed.has(r));
+  }
 }
 
 // A confirmation is either true (tests and old callers) or the digest of the impact the user

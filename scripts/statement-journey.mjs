@@ -180,7 +180,7 @@ try {
   await checkAccounts();
   await go('help');
   const screenshots = page.locator('.manual img');
-  assert.equal(await screenshots.count(), 11);
+  assert.equal(await screenshots.count(), 12);
   await screenshots.evaluateAll(async (images) => {
     for (const image of images) {
       await image.decode();

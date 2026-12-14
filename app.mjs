@@ -1,9 +1,14 @@
+import { mountFocus } from './focus-ui.mjs';
+import { mountCalendar } from './calendar.mjs';
+import { mountSheet } from './sheet.mjs';
+import { mountSaving } from './saving.mjs';
 import { unlock, watchLock, lockControls, lock } from './lock-ui.mjs';
 import { sameSession } from './secure-store.mjs';
 import { demoState, monthToday } from './plan.mjs';
 import { demo, budgetStore } from './workspace.mjs';
 import { getProfile, calculate, validateBackup } from './core.mjs';
-import { amountInputCents, inputValue, esc } from './format.mjs';
+import { inputValue, esc } from './format.mjs';
+import { sheetAmount } from './sheet.mjs';
 import { STORAGE_KEY, loadState, readFreshState, upgradeStored } from './state.mjs';
 import { assertClosedUnchanged, financialChange, restorePreview } from './close.mjs';
 import { signedOn, reconcileAutoPaid } from './ledger.mjs';
@@ -16,6 +21,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('./worker.mjs
 const $ = (q, root = document) => root.querySelector(q);
 let seed,
   state,
+  lastCell = null,
   view = 'overview',
   filterGroup = 'all',
   searchTerm = '',
@@ -79,13 +85,14 @@ function setStatus(message, error = false) {
     el.classList.toggle('error-text', error);
   }
 }
-function edit(mutator) {
+function edit(mutator, onSaved) {
   const month = state.selectedMonth;
   const profileId = state.selectedProfile;
   try {
     const saved = commitState((latest) =>
       mutator(getProfile(latest, seed, month, profileId), latest),
     );
+    if (saved) onSaved?.();
     render();
     return saved;
   } catch (error) {
@@ -308,6 +315,33 @@ function render() {
       },
     }),
   );
+  if (!newerVersion && !upgradeError) {
+    const root = $('.content'),
+      ctx = {
+        state,
+        s: state,
+        p: currentProfile(),
+        profile: currentProfile(),
+        view,
+        commit: commitState,
+        render,
+        getComputed,
+        edit,
+        navigate,
+        demo,
+        seed,
+      };
+    if (view === 'budget') mountSheet(root, ctx);
+    if (view === 'bills') mountCalendar(root, ctx);
+    if (view === 'goals' || view === 'close') mountSaving(root, ctx);
+    mountFocus(root, {
+      ...ctx,
+      lastCell,
+      clearUndo: () => {
+        lastCell = null;
+      },
+    });
+  }
   if (!demo) lockControls(view, persistenceBlocked);
 }
 function refreshReminders() {
@@ -342,11 +376,23 @@ function bind() {
   refreshReminders();
   document.querySelectorAll('input[data-item]').forEach((input) =>
     input.addEventListener('keydown', (event) => {
-      if (event.key !== 'Tab' && event.key !== 'Enter') return;
+      if (
+        !['Tab', 'Enter', 'ArrowDown', 'ArrowUp'].includes(event.key) ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey
+      )
+        return;
       const fields = [
         ...document.querySelectorAll('input[data-item]:not([readonly]):not(:disabled)'),
       ];
-      const next = fields[fields.indexOf(input) + (event.shiftKey ? -1 : 1)];
+      const visible = fields.filter(
+        (el) =>
+          el.getClientRects().length &&
+          (!event.key.startsWith('Arrow') || el.dataset.field === input.dataset.field),
+      );
+      const next =
+        visible[visible.indexOf(input) + (event.key === 'ArrowUp' || event.shiftKey ? -1 : 1)];
       if (!next) return;
       event.preventDefault();
       input.blur();
@@ -373,6 +419,7 @@ function bind() {
   function closeMore() {
     if (!moreSheet) return;
     moreSheet.hidden = true;
+    trigger?.focus();
     backdrop.hidden = true;
     trigger?.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('more-open');
@@ -389,7 +436,7 @@ function bind() {
   $('.more-close')?.addEventListener('click', closeMore);
   moreSheet?.addEventListener('keydown', (e) => {
     if (e.key === 'Tab') {
-      const buttons = moreSheet.querySelectorAll('button');
+      const buttons = moreSheet.querySelectorAll('button:enabled,input:enabled');
       const first = buttons[0],
         last = buttons[buttons.length - 1];
       if (e.shiftKey && document.activeElement === first) {
@@ -460,7 +507,7 @@ function bind() {
         .find((item) => item.id === id);
       let cents;
       try {
-        cents = amountInputCents(e.target.value, e.target.validity.badInput, state.currency);
+        cents = sheetAmount(e.target.value, e.target.validity.badInput, state.currency);
       } catch (error) {
         e.target.value = inputValue(savedItem?.[field] ?? null, state.currency);
         e.target.setCustomValidity(error.message);
@@ -470,26 +517,43 @@ function bind() {
       e.target.setCustomValidity('');
       const revision = savedRevision;
       const inputId = e.target.id;
-      edit((profile) => {
-        const item = profile.groups.flatMap((g) => g.items).find((x) => x.id === id);
-        if (!item) return;
-        if (field === 'actual') {
-          const total = (profile.transactions ?? []).reduce((n, t) => n + signedOn(t, id), 0);
-          if (cents == null) {
-            item.actual = null;
-          } else {
-            const manual = cents - total;
-            if (manual < 0) {
-              throw new Error(
-                'Manual portion cannot be negative. Remove an entry in Transactions first.',
-              );
+      let receipt;
+      edit(
+        (profile) => {
+          const item = profile.groups.flatMap((g) => g.items).find((x) => x.id === id);
+          if (!item) return;
+          const before = item[field];
+          if (field === 'actual') {
+            const total = (profile.transactions ?? []).reduce((n, t) => n + signedOn(t, id), 0);
+            if (cents == null) {
+              item.actual = null;
+            } else {
+              const manual = cents - total;
+              if (manual < 0) {
+                throw new Error(
+                  'Manual portion cannot be negative. Remove an entry in Transactions first.',
+                );
+              }
+              item.actual = manual;
             }
-            item.actual = manual;
+          } else {
+            item[field] = cents;
           }
-        } else {
-          item[field] = cents;
-        }
-      });
+          if (item[field] !== before)
+            receipt = {
+              profile: state.selectedProfile,
+              month: state.selectedMonth,
+              id,
+              field,
+              before,
+              after: item[field],
+              name: item.name,
+            };
+        },
+        () => {
+          if (receipt) lastCell = receipt;
+        },
+      );
       if (
         savedRevision !== revision &&
         !saveError &&
@@ -597,6 +661,7 @@ async function replaceAll(raw) {
   if (budgetStore().getItem(STORAGE_KEY) !== before)
     throw new Error('Budget changed during restore. Try again.');
   budgetStore().setItem(STORAGE_KEY, JSON.stringify(clean), before);
+  lastCell = null;
   state = clean;
   persistenceBlocked = false;
   view = 'overview';
@@ -666,7 +731,34 @@ async function start() {
         (message) => setStatus(message, true),
       );
     if (helpHashes.includes(location.hash)) openChapter();
-    else render();
+    else {
+      if (!demo && !persistenceBlocked && !upgradeNote && Object.keys(state.months).length) {
+        try {
+          const prior = sessionStorage.getItem('ember-route');
+          if (
+            sessionStorage.getItem('ember-resume') === 'yes' &&
+            [
+              'budget',
+              'transactions',
+              'goals',
+              'bills',
+              'year',
+              'accounts',
+              'insights',
+              'settings',
+              'import',
+              'close',
+            ].includes(prior)
+          ) {
+            view = prior;
+            history.replaceState({ emberView: view }, '', location.href);
+          }
+        } catch {
+          /* Optional preference. */
+        }
+      }
+      render();
+    }
   } catch (error) {
     $('#app').innerHTML = /* HTML */ `<div class="fatal-error">
       <span class="ember-mark" aria-hidden="true"></span>
@@ -684,6 +776,7 @@ window.addEventListener('storage', (event) => {
     return;
   }
   const loaded = loadState(budgetStore(), seed);
+  lastCell = null;
   state = loaded.state;
   persistenceBlocked = loaded.persistenceBlocked;
   newerVersion = !!loaded.newer;

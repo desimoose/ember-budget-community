@@ -1,3 +1,4 @@
+import { canRecord } from './ledger.mjs';
 import {
   reopenStatement,
   releaseMatch,
@@ -128,7 +129,7 @@ function bindStatement({ s, p, change, status }) {
         'Release statement decision',
       );
   });
-  const categories = p.groups.flatMap((g) => g.items.map((i) => [i.id, g.name + ' · ' + i.name]));
+  const categories = p.groups.flatMap((g) => g.items.filter(canRecord).map((i) => [i.id, g.name + ' · ' + i.name]));
   const preview = () => {
     el('preview').innerHTML =
       `<h3>Review decisions</h3><p>${rows.length} in scope · ${omitted} outside this account or period</p>

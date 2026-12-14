@@ -2,7 +2,7 @@
 // some text (optionally in one account), use this line and optionally show this payee. The
 // bank's description stays in `note`, because duplicate detection keys on it.
 import { esc, money } from './format.mjs';
-import { kindOf, parts, touches } from './ledger.mjs';
+import { canRecord, kindOf, parts, touches } from './ledger.mjs';
 
 export const RULE_LIMIT = 500;
 export const MATCH_WORDS = { contains: 'contains', starts: 'starts with', equals: 'is' };
@@ -30,7 +30,7 @@ export function ruleMatches(rule, description, accountId) {
   return norm.includes(text);
 }
 
-const lineIdsOf = (month) => new Set(month.groups.flatMap((g) => g.items.map((i) => i.id)));
+const lineIdsOf = (month) => new Set(month.groups.flatMap((g) => g.items.filter(canRecord).map((i) => i.id)));
 
 /**
  * The first rule of this budget, in order, that matches and whose line exists in `month`.
@@ -224,13 +224,13 @@ export function applyPast(state, ruleId, ids) {
 // ---------- Settings › Rules ----------
 
 const linesOf = (month) =>
-  month.groups.flatMap((g) => g.items.map((i) => ({ id: i.id, name: i.name, group: g.name })));
+  month.groups.flatMap((g) => g.items.filter(canRecord).map((i) => ({ id: i.id, name: i.name, group: g.name })));
 
 function categoryOptions(month, selected = '') {
   return month.groups
     .map(
       (g) =>
-        `<optgroup label="${esc(g.name)}">${g.items
+        `<optgroup label="${esc(g.name)}">${g.items.filter(canRecord)
           .map(
             (i) =>
               `<option value="${esc(i.id)}" ${i.id === selected ? 'selected' : ''}>${esc(i.name)}</option>`,

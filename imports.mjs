@@ -1,5 +1,5 @@
 import { esc } from './format.mjs';
-import { kindOf, direction } from './ledger.mjs';
+import { canRecord, kindOf, direction } from './ledger.mjs';
 import {
   DATE_FORMATS,
   detectDates,
@@ -530,7 +530,7 @@ function duplicateKey(date, amountCents, normDesc, moneyIn = false) {
 // account of the saved settings in use, so account-specific rules can apply.
 export function createImportPreview(parsedRows, state, profile, { defaultAccountId = null } = {}) {
   const selectedMonth = state.selectedMonth;
-  const items = profile.groups.flatMap((g) => g.items);
+  const items = profile.groups.flatMap((g) => g.items).filter(canRecord);
   const accounts = (state.accounts || []).filter((a) => a.profile === state.selectedProfile);
   const fallbackAccount = accounts.some((a) => a.id === defaultAccountId) ? defaultAccountId : null;
 
@@ -606,6 +606,7 @@ export function applyImport(state, profile, approvedRows) {
   const targetProfile = newState.months[monthKey];
   if (!targetProfile.transactions) targetProfile.transactions = [];
   for (const row of approvedRows) {
+    if (!canRecord({ id: row.itemId })) throw Error('Carry-in is for planned income only.');
     if (
       !row.date?.startsWith(newState.selectedMonth) ||
       !Number.isSafeInteger(row.amountCents) ||
@@ -950,7 +951,7 @@ export function bindImports({ s, p, change, commit, status }) {
         <td>${esc(row.description)}${row.payee ? `<span class="import-payee">Shown as ${esc(row.payee)}</span>` : ''}</td>
         <td class="amount">${(row.amountCents / 100).toFixed(2)}</td>
         <td>${row.refund ? 'Yes' : 'No'}</td>
-        <td><select class="row-category" aria-label="Category for ${esc(row.description)}" data-idx="${idx}"><option value="" ${!row.itemId ? 'selected' : ''}>Choose category</option>${p.groups.flatMap((g) => g.items.map((i) => `<option value="${esc(i.id)}" ${i.id === row.itemId ? 'selected' : ''}>${esc(i.name)}</option>`)).join('')}</select></td>
+        <td><select class="row-category" aria-label="Category for ${esc(row.description)}" data-idx="${idx}"><option value="" ${!row.itemId ? 'selected' : ''}>Choose category</option>${p.groups.flatMap((g) => g.items.filter(canRecord).map((i) => `<option value="${esc(i.id)}" ${i.id === row.itemId ? 'selected' : ''}>${esc(i.name)}</option>`)).join('')}</select></td>
         <td class="import-source">${SOURCE_WORDS[row.source] ?? ''}${row.itemId && row.source !== 'rule' ? `<button type="button" class="text-button" data-always="${idx}" aria-label="Always use ${esc(lineName(row.itemId))} for ${esc(row.description)}">Always use…</button>` : ''}</td>
         <td><select class="row-account" aria-label="Account for ${esc(row.description)}" data-idx="${idx}"><option value="" ${!row.accountId ? 'selected' : ''}>No account</option>${scopedAccounts.map((a) => `<option value="${esc(a.id)}" ${a.id === row.accountId ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></td>
         <td>${dupReason}</td>

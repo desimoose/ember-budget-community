@@ -49,7 +49,7 @@ export function mountPayday(root, { state: s }) {
   const today = localDay(),
     currency = s.currency;
   const cash = (n) => money(n, currency);
-  card.innerHTML = `<summary>Before payday <span>Check your lowest balance</span></summary>`;
+  card.innerHTML = `<summary>Before payday <span>${accounts.length ? accounts.length + (accounts.length === 1 ? ' account' : ' accounts') + ' · Check lowest balance' : 'Add an account to start'}</span></summary>`;
   (root.querySelector('.daily10') ?? root.querySelector('.hero-summary')).after(card);
   if (!accounts.length) {
     card.insertAdjacentHTML(

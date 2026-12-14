@@ -281,7 +281,7 @@ body .install-guide button {
   color: #fff0d6;
   border-color: transparent;
 }
-.money10 > strong {
+.money10 summary > strong {
   display: block;
   font-size: clamp(28px, 3.5vw, 48px);
   letter-spacing: -0.05em;

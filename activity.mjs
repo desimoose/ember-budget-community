@@ -10,6 +10,7 @@ import {
   touches,
   signedOn,
   direction,
+  canRecord,
   kindOf,
   splitProblem,
   splitEntry,
@@ -32,6 +33,7 @@ export function transactions(s, p) {
     : '';
   const itemOptions = p.groups
     .flatMap((g) => g.items)
+    .filter(canRecord)
     .map((i) => `<option value="${esc(i.id)}">${esc(i.name)}</option>`)
     .join('');
   const filteredTransactions = (p.transactions || []).filter(
@@ -85,7 +87,7 @@ export function transactions(s, p) {
     ${accountsHtml}
   `;
   return `
-    <section class="activity"><h1>Transactions</h1><p>Record each purchase once. A refund reverses the amount for its category.</p>
+    <section class="activity"><h1>Activity</h1><p>Record each purchase once. A refund reverses the amount for its category.</p>
       ${entryRow(s, p)}${formHtml}
       <div class="transactions-summary">All entries, net of refunds: ${money(subtotal, s.currency)}</div>
       ${filterControls(s, p)}<div class="transactions-list">
@@ -247,7 +249,7 @@ export function bindBills({ s, p, change, status }) {
 }
 
 export function filterControls(s, p) {
-  const categories = (p.groups || []).flatMap((g) => g.items || []);
+  const categories = (p.groups || []).flatMap((g) => g.items || []).filter(canRecord);
   let options = '<option value="">All categories</option>';
   for (const item of categories) {
     options += `<option value="${esc(item.id)}">${esc(item.name)}</option>`;
@@ -327,7 +329,7 @@ export function bindFilters(s, p) {
   }
 
   function updateBreakdown(visibleTxns) {
-    const items = (p.groups || []).flatMap((g) => g.items || []);
+    const items = (p.groups || []).flatMap((g) => g.items || []).filter(canRecord);
     const breakdownHtml = [];
     for (const item of items) {
       const manual = item.actual;
@@ -433,7 +435,7 @@ export function bindActivity({ s, p, change, render, status }) {
       groups
         .map(
           (g) =>
-            `<optgroup label="${esc(g.name)}">${g.items.map((i) => `<option value="${esc(i.id)}" ${i.id === selected ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}</optgroup>`,
+            `<optgroup label="${esc(g.name)}">${g.items.filter(canRecord).map((i) => `<option value="${esc(i.id)}" ${i.id === selected ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}</optgroup>`,
         )
         .join('');
     // A single entry starts as its own line for the whole amount plus one empty part.

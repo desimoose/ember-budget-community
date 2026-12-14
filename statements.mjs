@@ -1,10 +1,11 @@
 import { reconciliationEntries } from './accounting.mjs';
-import { kindOf, touches, signedOn } from './ledger.mjs';
+import { canRecord, kindOf, touches, signedOn } from './ledger.mjs';
 import { matchIn } from './rules.mjs';
 function findItemByIdOrName(p, idOrName) {
   if (!p || !p.groups) return null;
   for (const group of p.groups) {
     for (const item of group.items || []) {
+      if (!canRecord(item)) continue;
       if (item.id === idOrName || item.name === idOrName) return item;
     }
   }
@@ -26,6 +27,7 @@ function chooseItem(p, row) {
   const matches = [];
   for (const group of p.groups) {
     for (const item of group.items || []) {
+      if (!canRecord(item)) continue;
       if (item.name && description.includes(item.name.toLowerCase())) {
         matches.push(item);
       }
@@ -90,7 +92,7 @@ export function reviewStatement(parsedRows, s, p, accountId, period) {
 }
 
 function categoryGroup(p, id) {
-  return p.groups.find((g) => g.items.some((i) => i.id === id));
+  return p.groups.find((g) => g.items.some((i) => canRecord(i) && i.id === id));
 }
 
 export function applyStatement(s, p, accountId, period, rows) {

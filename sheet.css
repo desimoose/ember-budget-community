@@ -1,0 +1,128 @@
+.sheet-tools {
+  font-size: 0.875rem;
+  color: var(--graphite);
+  margin-block: 4px 12px;
+}
+.sheet-tools summary {
+  padding-block: 12px;
+  color: var(--carbon);
+  cursor: pointer;
+  font-weight: 600;
+}
+.sheet-tools p {
+  margin: 0 0 12px;
+  line-height: 1.5;
+}
+.sheet-controls,
+.sheet-carry,
+.sheet-controls label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sheet-controls label {
+  flex-wrap: nowrap;
+  margin-right: auto;
+}
+.sheet-controls input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--ink);
+}
+.sheet-carry {
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-block: 10px;
+  overflow-wrap: anywhere;
+}
+.sheet-carry button {
+  white-space: normal;
+}
+.name-cell .sheet-high,
+.name-cell .sheet-previous:not([hidden]) {
+  display: block;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  margin-top: 4px;
+  color: var(--graphite);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.name-cell .sheet-high {
+  color: var(--ember-text);
+  font-weight: 600;
+}
+/* Narrow pointer windows need the planning menu below the values, as on touch screens. */
+@media (max-width: 900px) and (hover: hover) {
+  .budget-section .table-wrap tr:has(.plan-as) .name-cell {
+    padding-right: 0;
+  }
+  .budget-section .table-wrap tr:has(.plan-as) .row-actions {
+    position: static;
+    grid-column: 1 / -1;
+    grid-row: 10;
+    flex-basis: 100%;
+    width: 100%;
+    order: 99;
+    justify-content: flex-end;
+  }
+  .budget-section .plan-as {
+    opacity: 1;
+    min-width: 0;
+  }
+}
+#sheet-print {
+  display: none;
+}
+@media print {
+  body:has(#sheet-print) > :not(#sheet-print) {
+    display: none !important;
+  }
+  #sheet-print {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    color: black;
+    font: 9pt/1.35 sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  #sheet-print caption {
+    text-align: left;
+    font-size: 14pt;
+    font-weight: bold;
+    margin-bottom: 12pt;
+  }
+  #sheet-print tr {
+    break-inside: avoid;
+  }
+  #sheet-print :is(th, td) {
+    height: auto;
+    width: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: inherit;
+    padding: 4pt 2pt;
+    background: white;
+    color: black;
+    text-align: right;
+    border-bottom: 1px solid #ccc;
+  }
+  #sheet-print :is(th, td):nth-child(-n + 2) {
+    text-align: left;
+  }
+  #sheet-print tbody tr:nth-last-child(-n + 3) {
+    font-weight: bold;
+  }
+}
+@media (max-width: 900px) {
+  .budget-section .row-action-group {
+    max-width: 100%;
+    min-width: 0;
+  }
+  .budget-section .row-action-group .plan-as {
+    max-width: calc(100% - 46px);
+    min-width: 0;
+  }
+}

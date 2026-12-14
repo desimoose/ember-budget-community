@@ -8,6 +8,7 @@ import { join } from 'node:path';
 // Images with no generator, checked by hand on 2026-12-13 to show only fictional data. Pinned by
 // content: a replacement under the same name is refused until it is reviewed and re-pinned.
 export const REVIEWED_STATIC = {
+  'assign.png': '78d9ee3cb066fd07d95dd8f08ecd59901c2c991ec471e8c168ea3e913df0b5eb',
   'pot-plan.png': 'ca17eba137783ddc81f3939cd3cd58a03bfde2a51264e085e189b68a0aadec23',
   'weekly.png': '1e96ea0dc31cb8cb437a54d6513b1bbfcc2cb9dcb436314b20c7d450ebcb2b25',
   'payday.png': '3c67e54b542af2e53256f7a1e4eaac5f6110df19e565045393faacebeb91f70a',

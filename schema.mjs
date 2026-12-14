@@ -5,7 +5,7 @@ import { accountData } from './insights.mjs';
 
 // 3 (Ember 2.1) only adds optional fields to 2, so 2 loads as current with no upgrade step.
 // The bump exists so Ember 2.0 shows its newer-version message instead of "invalid".
-export const CURRENT_VERSION = 3;
+export const CURRENT_VERSION = 4;
 export const UPGRADE_LABEL = 'Before upgrade to version 2';
 
 export class NewerVersionError extends Error {
@@ -271,7 +271,7 @@ export function upgradeV1(v1) {
     months[key] = upgradeMonthV1(month, key.split('|')[1]);
   }
   const out = {
-    version: CURRENT_VERSION,
+    version: 3,
     currency: v1.currency,
     months,
     selectedMonth: v1.selectedMonth,
@@ -481,7 +481,7 @@ export function readAnyVersion(raw, { upgrade } = {}) {
     throw new Error('Invalid backup: expected an object.');
   if (Number.isInteger(input.version) && input.version > CURRENT_VERSION)
     throw new NewerVersionError();
-  if (input.version === 2 || input.version === 3)
+  if ([2, 3, 4].includes(input.version))
     return { state: validateBackup(input), from: input.version };
   if (input.version === 1) {
     const v1 = validateV1(input);

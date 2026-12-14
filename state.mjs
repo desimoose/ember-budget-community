@@ -237,6 +237,7 @@ export function deleteBudget(state, id, typedName, seed) {
   const budget = findBudget(state, id);
   if (typedName !== budget.name) throw new Error('Type the budget name to delete it.');
   const usage = budgetUsage(state, id, seed);
+  if (state.linePreferences?.some(r=>r.profile===id))throw Error("This budget holds notes or favourites. Archive it instead.");
   if (budgetHoldsData(usage))
     throw new Error(
       'This budget holds amounts, entries, accounts, trackers, bill schedules, due days, rules or closed months. Archive it instead.',

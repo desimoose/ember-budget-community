@@ -10,7 +10,7 @@ import {
 } from './parse.mjs';
 import { readStatement } from './imports.mjs';
 import { createBudget } from './state.mjs';
-import { kindOf } from './ledger.mjs';
+import { canRecord, kindOf } from './ledger.mjs';
 
 // ---------- zip reader ----------
 export const ZIP_LIMITS = {
@@ -449,7 +449,7 @@ export function buildBundle(read, { base = null, name } = {}) {
   };
   const line = (sec, lineName, key) => {
     if (lineByKey.has(key)) return lineByKey.get(key);
-    let item = sec.items.find((i) => lower(i.name) === lower(lineName));
+    let item = sec.items.find((i) => canRecord(i) && lower(i.name) === lower(lineName));
     if (!item) {
       item = { id: freshId('l'), name: clip(lineName, 200) || 'Unnamed', created: true };
       sec.items.push(item);
@@ -470,7 +470,7 @@ export function buildBundle(read, { base = null, name } = {}) {
       });
     const known = new Map();
     for (const s of sections)
-      for (const i of s.items) if (!known.has(lower(i.name))) known.set(lower(i.name), { s, i });
+      for (const i of s.items) if (canRecord(i) && !known.has(lower(i.name))) known.set(lower(i.name), { s, i });
     // Actual names categories, not groups: match by name, else a new line. A category whose
     // rows only bring money in is income; anything else is spending.
     const flows = new Map();

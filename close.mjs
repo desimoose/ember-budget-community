@@ -1,5 +1,5 @@
 import { calculate } from './core.mjs';
-import { scheduledDay, kindOf, parts } from './ledger.mjs';
+import { CARRY, scheduledDay, kindOf, parts } from './ledger.mjs';
 import { esc, money } from './format.mjs';
 import { parseAmount } from './parse.mjs';
 
@@ -50,6 +50,8 @@ export function reviewMonth(s, p) {
   let outstandingSum = 0;
 
   for (const item of allItems) {
+    // Carry-in was already recorded in a prior month. Its Actual should stay blank.
+    if (item.isIncome && item.id === CARRY) continue;
     const planned = item.planned ?? 0;
     const actual = item.actual ?? null;
 
