@@ -189,10 +189,17 @@ export function readStatement(text, mapping) {
   let directionIdx = hasAmount ? indexOf('direction') : -1;
   if (hasAmount && directionIdx === -1 && kept.length > 0) {
     const used = new Set([dateIdx, descIdx, amountIdx, categoryIdx, accountIdx]);
+    // The direction column says DR/CR on every row, or uses both DR and CR with some rows blank.
+    // Ignoring the second kind booked every debit as money in; its blank rows stop the import
+    // below. A column with one word and blanks (a payment method, a stray note) is not one.
     if (kept.every(({ cells }) => !hasSignMark(cells[amountIdx])))
-      directionIdx = headerCells.findIndex(
-        (h, i) => !used.has(i) && kept.every(({ cells }) => directionOf(cells[i]) !== null),
-      );
+      directionIdx = headerCells.findIndex((h, i) => {
+        if (used.has(i)) return false;
+        const ways = kept.map(({ cells }) => directionOf(cells[i]));
+        if (kept.some(({ cells }, k) => !isBlank(cells[i]) && ways[k] === null)) return false;
+        if (ways.every((w) => w !== null)) return true;
+        return ways.includes('debit') && ways.includes('credit');
+      });
   }
   const directionColumn = directionIdx === -1 ? null : String(headerCells[directionIdx]).trim();
 
@@ -236,10 +243,13 @@ export function readStatement(text, mapping) {
     let amountCents;
     let flow;
     if (directionIdx !== -1) {
-      const way = directionOf(cells[directionIdx]);
+      const mark = cells[directionIdx];
+      const way = directionOf(mark);
       if (way === null)
         throw new Error(
-          `Row ${line}: "${cells[directionIdx]}" in the ${directionColumn} column is not DR or CR.`,
+          isBlank(mark)
+            ? `Row ${line}: the ${directionColumn} column is blank here but says DR on some rows and CR on others. Add DR or CR to this row, then import again.`
+            : `Row ${line}: "${mark}" in the ${directionColumn} column is not DR or CR.`,
         );
       const value = signedCents(cells[amountIdx], line);
       if (value < 0)
@@ -498,7 +508,7 @@ export function findDuplicates(rows, existing, groups = []) {
     const amount = Number(t.amountCents ?? t.amount);
     const merchant = t.description ?? t.note ?? '';
     existingKeys.add(
-      duplicateKey(t.date, amount, normalizeDescription(merchant), entryMoneyIn(groups, t)),
+      duplicateKey(t.date, amount, keyText(merchant), entryMoneyIn(groups, t)),
     );
   }
   const map = new Map();
@@ -506,7 +516,7 @@ export function findDuplicates(rows, existing, groups = []) {
     const key = duplicateKey(
       row.date,
       row.amountCents,
-      normalizeDescription(row.description),
+      keyText(row.description),
       rowMoneyIn(row),
     );
     if (existingKeys.has(key)) againstExisting.add(idx);
@@ -523,6 +533,15 @@ export function findDuplicates(rows, existing, groups = []) {
 
 function duplicateKey(date, amountCents, normDesc, moneyIn = false) {
   return `${date}|${amountCents}|${moneyIn ? 'in' : 'out'}|${normDesc}`;
+}
+
+// Saved notes keep the first 120 characters of the bank's description, so duplicate keys
+// compare that same prefix on both sides. When normalizing leaves nothing (emoji only),
+// the raw text is used so different descriptions still differ.
+const NOTE_LIMIT = 120;
+function keyText(text) {
+  const raw = String(text ?? '').slice(0, NOTE_LIMIT);
+  return normalizeDescription(raw) || raw.trim().toLowerCase();
 }
 
 // Where each row's category comes from, in order: the file's own category column, a rule
@@ -1259,7 +1278,7 @@ export function bindImports({ s, p, change, commit, status }) {
         duplicateKey(
           t.date,
           Number(t.amount ?? t.amountCents),
-          normalizeDescription(t.note || ''),
+          keyText(t.note || ''),
           entryMoneyIn(p.groups, t),
         ),
       ),
@@ -1273,7 +1292,7 @@ export function bindImports({ s, p, change, commit, status }) {
             (a) => a.id === r.accountId && a.profile === s.selectedProfile,
           )) &&
         !keySet.has(
-          duplicateKey(r.date, r.amountCents, normalizeDescription(r.description), rowMoneyIn(r)),
+          duplicateKey(r.date, r.amountCents, keyText(r.description), rowMoneyIn(r)),
         ),
     );
     if (!ready.length) {
@@ -1290,7 +1309,7 @@ export function bindImports({ s, p, change, commit, status }) {
             duplicateKey(
               t.date,
               Number(t.amount ?? t.amountCents),
-              normalizeDescription(t.note || ''),
+              keyText(t.note || ''),
               entryMoneyIn(pr.groups, t),
             ),
           ),
@@ -1299,7 +1318,7 @@ export function bindImports({ s, p, change, commit, status }) {
           const key = duplicateKey(
             r.date,
             r.amountCents,
-            normalizeDescription(r.description),
+            keyText(r.description),
             rowMoneyIn(r),
           );
           if (

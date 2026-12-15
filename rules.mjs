@@ -8,13 +8,21 @@ export const RULE_LIMIT = 500;
 export const MATCH_WORDS = { contains: 'contains', starts: 'starts with', equals: 'is' };
 const ID_ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789';
 
-/** Lower case, accents and punctuation removed, spaces collapsed. Rules and duplicates use it. */
+/**
+ * Lower case, Latin accents and punctuation removed, spaces collapsed. Rules and duplicates
+ * use it. Letters, digits and marks from every script are kept, so セブン-イレブン and ローソン
+ * stay different (an a–z filter turned all non-Latin text into the same empty string).
+ */
 export function normalizeDescription(description) {
   return String(description)
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9\s]/g, ' ')
+    // Emoji presentation selectors and joiners carry no meaning of their own.
+    .replace(/[\uFE00-\uFE0F\u200D]/g, '')
+    // Latin letters outside a–z (ø, ß, ł) stay word breaks as before, so saved rules still match.
+    .replace(/(?![a-z])\p{Script=Latin}/gu, ' ')
+    .replace(/[^\p{L}\p{N}\p{M}\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }

@@ -257,6 +257,9 @@ export function readRows(text, delimiter = ',') {
   let row = [];
   let inQuotes = false;
   let started = false;
+  // A quote opens a quoted field only when nothing but spaces or tabs comes before it in the
+  // field (`, "Smith, John"` is common). After other text it is literal, so `Coffee 5" cup`
+  // stays one field instead of swallowing later rows.
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (inQuotes) {
@@ -283,7 +286,7 @@ export function readRows(text, delimiter = ',') {
       row.push(field);
       field = '';
       started = true;
-    } else if (ch === '"') {
+    } else if (ch === '"' && /^[ \t]*$/.test(field)) {
       inQuotes = true;
       started = true;
     } else {
