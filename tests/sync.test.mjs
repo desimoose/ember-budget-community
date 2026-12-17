@@ -93,3 +93,25 @@ test('review shows changed plan values even when both copies have the same entry
   assert.match(diff, /380/);
   assert.match(diff, /410/);
 });
+
+test('unlink cancels outstanding codes without deleting the ledger', async () => {
+  const {send} = fixture();
+  const key = makeSecret(), code = pairCode(), a = await channel(key);
+  await send({op:'create',token:a.token,box:a.seal('private',1)});
+  await send(await invite(key,code,1000000));
+  await send({op:'cancel',token:a.token});
+  await send({op:'cancel',token:a.token});
+  await assert.rejects(redeem(send,code,1000001));
+  assert.equal(a.open(await send({op:'read',token:a.token})), 'private');
+});
+
+test('hosted admission limits persist across requests and leave existing saves writable', async () => {
+  const {send,db} = fixture();
+  db.exec(readFileSync('relay/pages.sql','utf8'));
+  const a = await channel(makeSecret());
+  for(let i=0;i<5;i++) await send({op:'create',token:i?makeSecret():a.token,box:a.seal('test',1)});
+  await assert.rejects(send({op:'create',token:makeSecret(),box:a.seal('test',1)}));
+  await send({op:'put',token:a.token,rev:1,box:a.seal('changed',2)});
+  await send({op:'delete',token:a.token,rev:2});
+  await send({op:'create',token:makeSecret(),box:a.seal('replacement',1)});
+});

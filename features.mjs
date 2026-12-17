@@ -501,7 +501,7 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
           )
           .join('') +
         '</select></label><button class="button secondary" id="recover">Restore previous save</button>' +
-        '<span id="pinned-copy-actions" hidden><button class="button secondary" id="download-copy">Download this copy</button> <button class="button secondary" id="delete-copy">Delete this copy</button></span>'
+        '<span id="pinned-copy-actions" hidden><button class="button secondary" id="download-copy">Download unencrypted JSON</button> <button class="button secondary" id="delete-copy">Delete this copy</button></span>'
       : 'Your first change will create a recovery copy.';
     if (list.skipped) {
       const warning = document.createElement('p');
@@ -521,6 +521,7 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
     area.querySelector('select')?.addEventListener('change', syncPinnedActions);
     syncPinnedActions();
     area.querySelector('#download-copy')?.addEventListener('click', () => {
+      if (!confirm('Save this recovery copy as unencrypted JSON? Anyone with the file can read every budget.')) return;
       const copy = selectedCopy();
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([copy.raw], { type: 'application/json' }));
@@ -564,7 +565,8 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
   const save = async (update) => {
     if (blocked) throw Error('Recover your saved data first.');
     const secret = $('#secret').value;
-    if (secret.length < 12) throw Error('Use at least 12 characters.');
+    $('#secret').value = '';
+    if (secret.trim().length < 12) throw Error('Use at least 12 characters.');
     const rawAtStart = budgetStore().getItem(STORAGE_KEY);
     readAnyVersion(rawAtStart);
     if (transferring) throw Error('Another transfer is in progress.');
@@ -604,9 +606,11 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
   };
   const load = async (file, source) => {
     if (transferring) throw Error('Another transfer is in progress.');
+    const secret = $('#secret').value;
+    $('#secret').value = '';
     if (file.size > 16000000) throw Error('Encrypted file is too large.');
     const text = await file.text();
-    if (await restore(await unseal(text, $('#secret').value))) {
+    if (await restore(await unseal(text, secret))) {
       handle = source;
       previous = text;
     }
@@ -616,9 +620,15 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
   $('#update-file').onclick = task(() => save(true));
   $('#receive').onclick = task(async () => {
     if (!window.showOpenFilePicker) return $('#encrypted').click();
-    const [source] = await window.showOpenFilePicker(fileOptions);
-    await load(await source.getFile(), source);
+    const field = $('#secret');
+    try {
+      const [source] = await window.showOpenFilePicker(fileOptions);
+      await load(await source.getFile(), source);
+    } finally {
+      field.value = '';
+    }
   });
+  $('#encrypted').oncancel = () => { $('#secret').value = ''; };
   $('#encrypted').onchange = task(async () => {
     const input = $('#encrypted');
     const file = input.files[0];

@@ -412,7 +412,7 @@ async function drawFolder(panel) {
   let body;
   if (!sup)
     body = `<p>This browser can't save to a folder automatically. <span id="folder-remind-line">${remindLine()}</span></p>
- <div class="folder-actions10"><button class="button primary" id="folder-download" type="button">Download backup</button></div>`;
+ <div class="folder-actions10"><button class="button primary" id="folder-download" type="button">Set up encrypted download</button></div>`;
   else if (failed)
     body = '<p>Ember could not read the backup folder. Reload this page and try again.</p>';
   else if (!handle)
@@ -447,7 +447,7 @@ async function drawFolder(panel) {
   };
   panel
     .querySelector('#folder-download')
-    ?.addEventListener('click', () => $('#backup-json')?.click());
+    ?.addEventListener('click', () => $('#secret')?.focus());
   panel.querySelector('#folder-choose')?.addEventListener('click', () =>
     run(async () => {
       try {

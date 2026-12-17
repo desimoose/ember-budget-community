@@ -173,6 +173,33 @@ try {
     ),
   );
   assert.ok(!(await phone.evaluate(() => JSON.stringify(localStorage).includes('Private salary'))));
+  if (!process.env.EMBER_LIVE_PROOF) {
+    // Failure to persist the review marker must abort a restore before any replacement.
+    const before = await phone.evaluate(() => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(k,v) {
+        if (k === 'ember-linked-v1') {
+          Storage.prototype.setItem = original;
+          window.markerBlocked = true;
+          throw new DOMException('Storage full', 'QuotaExceededError');
+        }
+        return original.call(this,k,v);
+      };
+      return localStorage.getItem('ember-budget-v1');
+    });
+    await phone.locator('#restore-file').setInputFiles({
+      name:'fictional.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(s)),
+    });
+    await phone.waitForFunction(() => window.markerBlocked === true);
+    await phone.reload();
+    await phone.unlockHere();
+    assert.ok(await phone.evaluate((x) => localStorage.getItem('ember-budget-v1') === x, before));
+    await act(phone, 'check');
+    await wait(phone, 'Synced');
+    assert.equal(await amount(phone),410);
+    await go(phone,'settings');
+    console.log('PASS restore blocked at quota and original ledger retained after reload');
+  }
   await phone.rotate();
   await act(phone, 'check');
   await wait(phone, 'Synced');
@@ -182,6 +209,14 @@ try {
   await wait(phone, 'Disconnected');
   await act(pc, 'check');
   await wait(pc, 'unavailable');
+  if (!process.env.EMBER_LIVE_PROOF) {
+    await pc.evaluate(() => localStorage.setItem('ember-linked-v1','unreadable'));
+    await pc.locator('#devices summary').click();
+    await act(pc, 'unlink');
+    await wait(pc, 'Disconnected');
+    assert.equal(await amount(pc),410);
+    console.log('PASS damaged link removal retains local ledger');
+  }
   assert.deepEqual(errors, []);
   console.log('PASS offline collision, resolution, relock, ciphertext and remote deletion');
 } finally {

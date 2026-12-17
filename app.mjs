@@ -1,11 +1,11 @@
-import { mountDevices } from './devices.mjs';
+import { mountDevices, requireRestoreReview } from './devices.mjs';
 import { simplify } from './ledger-view.mjs';
 import { mountFocus } from './focus-ui.mjs';
 import { mountCalendar } from './calendar.mjs';
 import { mountSheet } from './sheet.mjs';
 import { mountSaving } from './saving.mjs';
 import { unlock, watchLock, lockControls, lock } from './lock-ui.mjs';
-import { sameSession } from './secure-store.mjs';
+import { sameSession, encrypted as protectedLedger } from './secure-store.mjs';
 import { demoState, monthToday } from './plan.mjs';
 import { demo, budgetStore } from './workspace.mjs';
 import { getProfile, calculate, validateBackup } from './core.mjs';
@@ -600,8 +600,12 @@ function bind() {
     });
     render();
   });
-  $('#backup-json')?.addEventListener('click', () => downloadJSON(seed));
-  $('#upgrade-download')?.addEventListener('click', () => downloadJSON(seed));
+  $('#backup-json')?.addEventListener('click', () => {
+    if (!protectedLedger() || confirm('Download unencrypted JSON? Anyone with this file can read all budgets.')) downloadJSON(seed);
+  });
+  $('#upgrade-download')?.addEventListener('click', () => {
+    if (!protectedLedger() || confirm('Download unencrypted JSON? Anyone with this file can read all budgets.')) downloadJSON(seed);
+  });
   $('#dismiss-upgrade-note')?.addEventListener('click', () => {
     upgradeNote = false;
     render();
@@ -640,7 +644,8 @@ async function replaceAll(raw) {
   const clean = readAnyVersion(raw).state;
   const before = budgetStore().getItem(STORAGE_KEY);
   const current = loadState(budgetStore(), seed).state;
-  const proceed = confirm(restorePreview(current, clean));
+  const warning = protectedLedger() ? '' : '\n\nThis device has no master passphrase. Continue saving all restored budgets here unencrypted? Cancel to set up protection first.';
+  const proceed = confirm(restorePreview(current, clean) + warning);
   if (!proceed) return false;
   if (budgetStore().getItem(STORAGE_KEY) !== before)
     throw Error('Budget changed during confirmation. Review a fresh preview.');
@@ -673,10 +678,10 @@ async function replaceAll(raw) {
   }
   if (budgetStore().getItem(STORAGE_KEY) !== before)
     throw new Error('Budget changed during restore. Try again.');
+  if (!demo) requireRestoreReview();
   budgetStore().setItem(STORAGE_KEY, JSON.stringify(clean), before);
   lastCell = null;
   state = clean;
-  window.dispatchEvent(new Event('ember-restore'));
   persistenceBlocked = false;
   view = 'overview';
   setStatus('Backup restored.');

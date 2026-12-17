@@ -35,6 +35,10 @@ export async function relay({ op, token, rev, box, wrap, ticket }, run, now = Da
       );
     } else row = await run('DELETE FROM ledgers WHERE id=? AND rev=? RETURNING rev', id, rev);
   }
+  if (op === 'cancel') {
+    await run('DELETE FROM invitations WHERE owner=?', id);
+    return { cancelled: true };
+  }
   if (op === 'invite') {
     required(valid(wrap, 512) && typeof ticket === 'string' && /^[a-f0-9]{64}$/.test(ticket));
     await run('DELETE FROM invitations WHERE until_ms<=?', now);
@@ -71,6 +75,7 @@ export async function endpoint(request, run, allow) {
   try {
     return response(await relay(await request.json(), run), 200);
   } catch (e) {
+    if (e.message?.includes('Sync capacity reached')) return response({ capacity: true }, 429);
     return response({}, e.message === 'unavailable' ? 409 : e.message === 'invalid' ? 400 : 503);
   }
 }

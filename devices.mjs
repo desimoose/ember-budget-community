@@ -31,7 +31,15 @@ let view,
   conflict = false,
   lastRaw,
   needsReview = false;
+// This write must succeed before a backup can replace a linked budget.
+export function requireRestoreReview() {
+  const saved = config();
+  if (!saved) return;
+  localStorage.setItem(link, syncCredentials({ ...syncCredentials(saved), review: true }));
+  needsReview = true;
+}
 class Notice extends Error {}
+class Declined extends Notice {}
 async function send(body) {
   if (!active() || !window.isSecureContext) throw new Notice('Unlock Ember over HTTPS to sync.');
   if (body.box?.length > 1800000)
@@ -46,6 +54,8 @@ async function send(body) {
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(15000),
   });
+  if (body.op === 'create' && [400,403,413,429].includes(response.status))
+    throw new Declined('Sync signup unavailable. Your budget is still local. Try later.');
   if (response.status === 409)
     throw new Notice(
       body.op === 'join'
@@ -122,16 +132,18 @@ async function run(op, input) {
     if (!active() || saved !== config()) throw new Notice('Link changed. Check again.');
   };
   try {
-    if (op === 'unlink') {
-      if (
-        confirm(
-          'Disconnect here? If this is your last device, delete the shared copy first or you’ll lose access to it. Other devices stay connected.',
-        )
-      )
+    let base;
+    try {
+      base = saved ? syncCredentials(saved) : null;
+    } catch {
+      if (op !== 'unlink') throw new Notice('Unreadable device link. Disconnect here and pair again from a trusted device.');
+      guard();
+      if (confirm('Forget the damaged link on this device? Your local budget stays here. This cannot delete the shared copy or cancel active pairing codes. Use another linked device to manage them.')) {
+        guard();
         disconnect();
+      }
       return;
     }
-    const base = saved ? syncCredentials(saved) : null;
     if (!base && !['start', 'join'].includes(op)) return;
     if (base && ['start', 'join'].includes(op)) return;
     const localRaw = read(),
@@ -148,11 +160,32 @@ async function run(op, input) {
       )
     )
       return;
-    if (op !== 'auto' || status !== 'Synced') status = 'Checking…';
+    if (!conflict && (op !== 'auto' || status !== 'Synced')) status = 'Checking…';
     display();
     const secret = base?.secret ?? (op === 'join' ? await redeem(send, input) : makeSecret());
     const a = await channel(secret),
       token = a.token;
+    if (op === 'unlink') {
+      if (!confirm('Disconnect here and cancel outstanding pairing codes? Other devices stay connected. Delete the shared copy first if this is your last device.')) return;
+      try {
+        await send({ op: 'cancel', token });
+      } catch {
+        if (!confirm('Could not cancel pairing codes. They may still give access for up to five minutes. Disconnect anyway?')) return;
+      }
+      guard();
+      disconnect();
+      return;
+    }
+    if (op === 'delete') {
+      const { rev } = await send({ op: 'head', token });
+      unchanged();
+      if (!Number.isSafeInteger(rev) || rev < 1) throw new Notice('Cannot verify the shared revision.');
+      if (!confirm('Delete the shared encrypted copy and cancel all codes? Unsynced changes on the server will be lost. Each device keeps its local budget.')) return;
+      await send({ op: 'delete', token, rev });
+      guard();
+      disconnect();
+      return;
+    }
     const localHash = await fingerprint(local);
     const remember = async (rev, box, hash) => {
       const next = { secret, rev, hash, stamp: await stamp(box) };
@@ -176,9 +209,16 @@ async function run(op, input) {
         throw new Notice('This budget is too large to sync. Save an encrypted backup.');
       const pending = { secret, rev: 1, hash: localHash, stamp: await stamp(box) };
       unchanged();
-      localStorage.setItem(link, syncCredentials(pending));
+      const wrapped = syncCredentials(pending);
+      localStorage.setItem(link, wrapped);
       mountPanel();
-      await send({ op: 'create', token, box });
+      try {
+        await send({ op: 'create', token, box });
+      } catch (error) {
+        // A network timeout can follow a committed upload. Keep the key in that case.
+        if (error instanceof Declined && config() === wrapped) disconnect();
+        throw error;
+      }
       if (!active() || syncCredentials(config()).secret !== secret) return;
       status = 'Synced';
       await showCode(secret);
@@ -207,18 +247,6 @@ async function run(op, input) {
       ? decide(base, localHash, remoteHash, head.rev, await stamp(head.box))
       : 'join';
     unchanged();
-    if (op === 'delete') {
-      if (
-        !confirm(
-          'Delete the shared encrypted copy and cancel all codes? Each device keeps its local budget.',
-        )
-      )
-        return;
-      await send({ op: 'delete', token, rev: head.rev });
-      guard();
-      disconnect();
-      return;
-    }
     const review =
       action === 'conflict' ||
       action === 'join' ||
@@ -234,7 +262,7 @@ async function run(op, input) {
       if (action === 'join') {
         if (
           !confirm(
-            'Use the shared budget on this device?\n' +
+            'Only use a code you created on your own device. All linked devices can read and change every budget, including future entries. Connect?\n' +
               comparison +
               '\nThis replaces all local budgets. A recovery copy will be saved here.',
           )
@@ -289,12 +317,21 @@ async function run(op, input) {
         remote.selectedProfile = local.selectedProfile;
       }
       const text = JSON.stringify(remote);
+      const wrapped = syncCredentials({ secret, rev: head.rev, stamp: await stamp(head.box), hash: remoteHash });
+      unchanged();
+      if (op === 'auto' && (!safeToRefresh() || dirty)) {
+        status = 'Update ready · Open Settings';
+        return;
+      }
+      // No await between the final guard, persistence and updating in-memory state.
       ledgerStore.setItem(STORAGE_KEY, text, localRaw);
       lastRaw = text;
       try {
-        await remember(head.rev, head.box, remoteHash);
+        localStorage.setItem(link, wrapped);
+        conflict = false;
+        status = 'Synced';
       } finally {
-        if (active()) apply(remote);
+        apply(remote);
       }
     }
     needsReview = false;
@@ -323,6 +360,8 @@ async function showCode(secret) {
   status = 'Enter this code on your other device within five minutes. Keep it private.';
 }
 function disconnect() {
+  needsReview = false;
+  clearTimeout(expiry);
   localStorage.removeItem(link);
   conflict = false;
   code = '';
@@ -355,7 +394,9 @@ function mountPanel() {
   if (form)
     form.onsubmit = (e) => {
       e.preventDefault();
-      run('join', form.elements.code.value);
+      const input = form.elements.code.value;
+      form.reset();
+      run('join', input);
     };
   display();
 }
@@ -397,6 +438,7 @@ export function mountDevices(route, navigate, refresh) {
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
+        q('#devices form')?.reset();
         code = '';
         display();
       } else schedule(200);
@@ -404,12 +446,6 @@ export function mountDevices(route, navigate, refresh) {
     setInterval(() => {
       if (active() && !conflict) run('auto');
     }, 15000);
-    window.addEventListener('ember-restore', () => {
-      if (config()) {
-        needsReview = true;
-        localStorage.setItem(link, syncCredentials({ ...syncCredentials(config()), review: true }));
-      }
-    });
   }
   if (config()) {
     const badge = document.createElement('button');

@@ -52,7 +52,7 @@ export function backupName(device, date = new Date()) {
 // per-device salt, so the "unchanged since the last backup" digest kept in
 // IndexedDB says nothing about the ledger to anyone without the passphrase.
 export async function deriveSessionKey(passphrase, device) {
-  if (passphrase.length < 12) throw Error('Use at least 12 characters.');
+  if (passphrase.trim().length < 12) throw Error('Use at least 12 characters.');
   device ??= deviceId();
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const base = await crypto.subtle.importKey('raw', encoder.encode(passphrase), 'PBKDF2', false, [

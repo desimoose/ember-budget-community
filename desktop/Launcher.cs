@@ -12,9 +12,9 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Ember Budget")]
 [assembly: AssemblyProduct("Ember Budget")]
 [assembly: AssemblyCompany("Ember Budget")]
-[assembly: AssemblyVersion("2.3.0.0")]
-[assembly: AssemblyFileVersion("2.3.0.0")]
-[assembly: AssemblyInformationalVersion("2.3.0")]
+[assembly: AssemblyVersion("2.3.1.0")]
+[assembly: AssemblyFileVersion("2.3.1.0")]
+[assembly: AssemblyInformationalVersion("2.3.1")]
 
 internal static class Launcher
 {
@@ -34,7 +34,11 @@ internal static class Launcher
         bool created;
         using (Mutex mutex = new Mutex(true, "Local\\EmberBudgetDesktop", out created))
         {
-            if (!created) { if (IsOurs()) OpenApp(); return; }
+            if (!created) {
+                if (Array.IndexOf(args, "--verify") >= 0) Environment.ExitCode = 1;
+                else MessageBox.Show("Ember is already running. Open it from the Ember icon in the system tray.", "Ember Budget");
+                return;
+            }
             var listener = new TcpListener(IPAddress.Loopback, Port);
             try {
                 listener.Server.ExclusiveAddressUse = true;
@@ -80,17 +84,6 @@ internal static class Launcher
             if (name.StartsWith(prefix, StringComparison.Ordinal)) map["/" + name.Substring(prefix.Length)] = name;
         map["/"] = map["/index.html"];
         return map;
-    }
-
-    private static bool IsOurs()
-    {
-        try
-        {
-            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(Origin + "__ember_desktop_health");
-            request.Timeout = 900;
-            using (HttpWebResponse response = (HttpWebResponse)request.GetResponse()) return response.Headers["X-Ember-Budget"] == Marker;
-        }
-        catch { return false; }
     }
 
     private static void OpenApp()

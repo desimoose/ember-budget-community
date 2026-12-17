@@ -25,6 +25,7 @@ async function getKey(secret, salt) {
   );
 }
 export async function seal(raw, secret) {
+  if (secret.trim().length < 12) throw Error('Use at least 12 characters.');
   const salt = crypto.getRandomValues(new Uint8Array(16)),
     iv = crypto.getRandomValues(new Uint8Array(12));
   const bytes = await crypto.subtle.encrypt(
