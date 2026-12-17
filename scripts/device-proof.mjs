@@ -58,7 +58,11 @@ try {
     );
     const live = process.env.EMBER_LIVE_PROOF === '1';
     await page.goto(live ? (phone ? 'https://ember-budget.pages.dev/app/' : 'http://127.0.0.1:17843/') : url);
-    if (phone) await page.getByRole('button', { name: 'Link another device' }).click();
+    if (phone && live) {
+      // The hosted browser shows installation guidance on the first visit.
+      await page.locator('.install-guide button').click({ timeout: 45000 });
+    }
+    if (phone) await page.getByRole('button', { name: 'Link another device' }).click({ timeout: 45000 });
     else await go(page, 'settings');
     assert.equal(await page.locator('[data-op=start]').count(), 0);
     await page.click('#protect-ledger');
@@ -151,7 +155,8 @@ try {
   await act(phone, 'check');
   await wait(phone, 'Review changes');
   await phone.screenshot({ path: 'output/' + (process.env.EMBER_ANDROID_PROOF === '1' ? 'android' : 'iphone') + '-conflict.png', scale: 'css' });
-  assert.match(await phone.innerText('#sync-message'), /380.*410/);
+  // A periodic revision check can briefly replace the comparison while capturing the screen.
+  await wait(phone, /380.*410/);
   await act(phone, 'remote');
   await wait(phone, 'Synced');
   assert.equal(await amount(phone), 410);
