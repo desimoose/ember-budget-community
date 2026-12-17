@@ -93,7 +93,7 @@ export function forecast(
       if (tx.some((t) => !t.refund && t.date <= date && t.id === 's-' + date + '-' + item.id))
         continue;
       if (!r.accountId || !r.amount) {
-        warnings.add(name + ' needs ' + (!r.accountId ? 'an account' : 'an amount') + ' in Bills.');
+        warnings.add(name + ' needs ' + (!r.accountId ? 'an account' : 'an amount') + ' in Calendar.');
         continue;
       }
       const matches = tx.filter(
@@ -112,7 +112,7 @@ export function forecast(
       )
         continue;
       if (matches.length) {
-        warnings.add(name + ' has a possible match. Check the date and amount in Bills.');
+        warnings.add(name + ' has a possible match. Check the date and amount in Calendar.');
         if (credit) continue;
       }
       if (date < today) {

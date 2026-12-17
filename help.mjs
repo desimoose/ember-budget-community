@@ -8,9 +8,7 @@ export const manual = `<article class="manual"
 id="help">
 <h1>Your first
 month</h1>
-<p class="intro">Start with what you expect to earn. Give every dollar a job, including the dollars you
-want to save. Then compare your plan with what actually
-happened.</p>
+<p class="intro">Start with your expected income. Add your bills and savings, then see how much you have left to spend.</p>
 <section class="first10"><h2>Start here</h2>
 <p>Use the five tabs at the bottom of your phone or the sidebar on a computer. Choose a month and year at the top. Open <b>More</b> for accounts, imports, reports, reconciliation, Settings and Help. Older pictures show Home as Overview and Activity as Transactions.</p>
 <details><summary>Read a card or find a payment</summary>
@@ -25,15 +23,15 @@ ${photo('assign','Expanded Remaining to assign card showing $4,840','Tap the min
 <p>In Calendar, choose a marked date. Next 7 days always starts today. Preview weekend and holiday adjustments before exporting. Import dates only once to avoid duplicates.</p>
 <p>In Savings, check milestones, test a wishlist purchase or estimate how long your emergency fund could last. Round-ups are suggestions. Record deposits separately.</p>
 <p>Open More → Reconcile → Month-end plan. Leave money alone, carry it forward or plan a pot contribution or debt payment. Review the preview. Carry-in is money already earned. Preparing a plan does not move cash or close the month. Print monthly summary / PDF lets you save a PDF. Keep exports private and use a full backup for recovery.</p></details>
-<p>On your first visit, pick a month and currency, then a starting point: Renter, Family, Freelancer, Student or Blank. Each starter gives you sections and lines with every amount empty. Enter your monthly income and any rent, groceries or savings amounts you know, then choose Create my budget. You can also try a sample month. Sample edits disappear on reload and never change your own budget.</p>
-<details><summary>Loans, EMIs, giving, family commitments and insurance</summary>
-<p>Choose the first payment month, then open <b>Calendar → Add bill</b>. Pick a commitment and give it a name you recognize. Enter the due day, payment amount, account and reminder. Repeat monthly, quarterly, twice a year, yearly or just once.</p>
+<p>On your first visit, pick a month and currency. Choose a starter or select Blank. Each starter gives you sections and lines with every amount empty. Enter your monthly income and any rent, groceries or savings amounts you know, then choose Create my budget. You can also try a sample month. Sample edits disappear on reload and never change your own budget.</p>
+<details><summary>Set up a recurring payment or a loan instalment</summary>
+<p>Choose the first payment month, then open <b>Calendar → Add bill</b>. Choose the payment type and enter a name. Enter the due day, payment amount, account and reminder. Repeat monthly, quarterly, twice a year, yearly or just once.</p>
 <p>For a loan with six monthly instalments of $180 starting in January, choose EMI, enter 180 and set June as the last payment month. Ember tracks the payments you enter. It does not calculate interest or send payments.</p>
 <p>For a yearly insurance renewal, start in its renewal month and choose Yearly. Use Once for a charity donation or Monthly for regular family support. Set reminders to Off if you only want the amount in your forecast. Change dates in <b>Manage recurring bills</b>.</p></details>
 <details><summary>Can I cover a purchase before payday?</summary>
 <p>Add your chequing account in Accounts. In Calendar, open Manage recurring bills and set an amount, account and due day for each payment. Open <b>Home → Before payday</b>. It starts today, even if you are viewing another month.</p>
 <p>Check the starting balance against your bank, enter your next payday and choose how much to keep. Select <b>Check balance</b>. Payments come before deposits on the same day. Only include expected income if you are confident it will arrive before payday. Check for missing bills and pending payments.</p>
-<p>Start with $1,100 on January 1. Rent of $700 on the 3rd and hydro of $85 on the 6th leave $315 before payday on the 10th. With a $200 cushion, you have $115 above it. Preview a $150 purchase on the 2nd. Your low becomes $165, or $35 below the cushion. Choose <b>Clear preview</b> to compare. Your entries stay the same.</p>
+<p><b>Example.</b> Imagine you have $1,100 on January 1. Rent of $700 on the 3rd and hydro of $85 on the 6th leave $315 before payday on the 10th. With a $200 cushion, you have $115 above it. Preview a $150 purchase on the 2nd. Your lowest balance would be $165, which is $35 below your cushion. Choose <b>Clear preview</b> to compare. Your entries stay the same.</p>
 ${photo('payday', 'Balance of $165 on January 6', 'The vertical marks show the $200 cushion.')}
 </details>
 <details><summary>Save for a holiday, gift or special occasion</summary>
@@ -45,7 +43,7 @@ ${photo('pot-plan', 'Six paydays left to save for a trip', 'Preview transfer che
 ${photo('weekly', 'Rent due soon in weekly review', 'Check bill opens the bill. Reviewed and Skip leave your records untouched.')}
 <p>Choose <b>Undo last step</b> to revisit an item. Review choices reset on reload or when you change budgets or months.</p></details>
 <details><summary>Record a purchase or transfer</summary>
-<p>Tap the plus button, or choose Add transaction on desktop. For groceries, enter 12.50, check the category, account and date, then save. Repeat fills in the previous entry. Check it before saving again. Undo last entry reverses the most recent quick entry while it remains unchanged in this session.</p>
+<p>Choose <b>+</b> on your phone or <b>+ Add</b> on a computer. For groceries, enter 12.50, check the category, account and date, then save. Repeat fills in the previous entry. Check it before saving again. Undo last entry reverses the most recent quick entry while it remains unchanged in this session.</p>
 <p>For a transfer, first add two accounts. Choose Transfer and select the source and destination. Check that the combined balance stays the same.</p>
 ${photo('quick', 'Amount and category in the phone quick entry sheet', 'Review the amount and category before saving.')}</details>
 <details><summary>Appearance, backups and moving devices</summary>
@@ -62,8 +60,7 @@ like a worksheet with a dashboard. You type your plan and record what you spend,
 connection, no account and no automatic
 payments.</p>
 <p>Open <b>Home</b> to see the plan. Pick a budget, year and month at the top. Each month in each budget
-has its own numbers. Budgets are separate, so their balances never combine. Anyone using this browser profile can see
-them.</p>
+has its own numbers. Budgets are separate, so their balances never combine. Anyone using this browser profile can see your budgets while Ember is unlocked.</p>
 <section id="yours"><h2>Make the budget fit you</h2>
 <p>You can keep as many budgets as you like. In <b>Settings → Budgets</b>, choose <b>New budget…</b>, give it a name and pick its sections: the standard set, a copy of the current budget or a starter. Rename, Move up and Move down sit on each budget’s row.</p>
 <p>On <b>Budget</b>, each section has an options button (⋯) with Rename, Move up, Move down, Add line, Change kind and Delete. <b>Add section</b> sits after the last section. The kind decides how a section counts: Income, Adjustments, Bills, Debt, Business, Living or Savings.</p>
@@ -175,16 +172,16 @@ and budget</b>. Verify the month, budget and totals
 afterward.</li></ol>
 <h3>Back up to a folder</h3>
 <p>In Edge or Chrome on a computer, open Settings and choose <b>Choose folder</b>. Pick a folder, for example inside OneDrive, Dropbox or iCloud Drive. Set a backup passphrase of at least 12 characters. If you lose it, these backups can’t be opened. After a session with changes, Ember writes one encrypted .ledger file a day to that folder and keeps the newest 30. After a reload, choose <b>Allow backups again</b> to let Ember keep writing.</p>
-<p>Some browsers, including Safari, Firefox and browsers on iPhone, can’t write to a folder. Settings says so and offers <b>Download backup</b>, and the weekly reminder stays on.</p>
+<p>If your browser can’t save to a folder automatically, choose <b>Download backup</b> in More → Settings. Turn on the weekly reminder if you’d like a prompt when you open Ember.</p>
 <p>To restore, open Settings on any device, choose a .ledger file under <b>Restore from a folder backup</b>, enter its passphrase and review the preview before you confirm.</p>
 <h3>One device at a time</h3>
 <p>Ember has no sync between devices. Each device keeps its own copy, and changes on one never reach the other. To move to a new device, back up on the old one, restore on the new one, check the totals, then keep working only on the new device.</p></section>
 <section><h2>Plan next month and track the year</h2>
 <p>Switch to February, open Budget and expand Copy a monthly plan. Choose January and confirm. The preview lists the changes. Empty destination plans are filled by default. Select Overwrite to replace existing plans. Blank source amounts never erase a plan. February keeps its own actuals, receipts and paid status.</p>
-<h3>Gifts, life events and vacations</h3><p>In <b>Savings &amp; debt → Savings pots</b>, choose Vacation. Set a $1,000 target and $100 already set aside. Open Manage pot and add $250. You now have $350, or 35%. Release $50 next month and $300 remains. Record the purchase separately in its spending line. Pot changes already count in Savings, so do not enter the contribution twice. Opening savings do not count as new income. Stop tracking keeps your entries.</p><p>In Savings &amp; debt, choose a savings line, name it Emergency fund, set a goal of 1000 and enter 100 saved before January. With 250 recorded under Actual you’ll see 35% saved. For debt, choose a debt line and enter the starting balance as the target. A 250 principal payment on 1000 leaves 750. Exclude interest and new borrowing from this estimate. Use a separate line per tracker.</p>
+<h3>Save toward a target</h3><p>In <b>Savings &amp; debt → Savings pots</b>, choose Vacation. Set a $1,000 target and $100 already set aside. Open Manage pot and add $250. You now have $350, or 35%. Release $50 next month and $300 remains. Record the purchase separately in its spending line. Pot changes already count in Savings, so do not enter the contribution twice. Opening savings do not count as new income. Stop tracking keeps your entries.</p><p>In Savings &amp; debt, choose a savings line, name it Emergency fund, set a goal of 1000 and enter 100 saved before January. With 250 recorded under Actual you’ll see 35% saved. For debt, choose a debt line and enter the starting balance as the target. A 250 principal payment on 1000 leaves 750. Exclude interest and new borrowing from this estimate. Use a separate line per tracker.</p>
 <p>Year combines recorded actuals for this budget. Spending includes debt and deductions. Savings is separate. Left subtracts both from income. Missing entries can overstate what’s left.</p></section>
 <section><h2>Recover, move or install Ember</h2>
-<p>In Settings, Automatic backups lists up to ten automatic saves plus ten named checkpoints on this device. Select a time and choose Restore previous save. All budgets will be replaced. Download a JSON copy first. Clearing site data also removes these backups.</p>
+<p>In More → Settings, <b>Recovery copies on this device</b> lists up to ten automatic saves plus ten named checkpoints on this device. Select a time and choose Restore previous save. All budgets will be replaced. Download a JSON copy first. Clearing site data also removes these backups.</p>
 <p>To move privately, enter a passphrase of at least 12 characters and choose Save encrypted copy. Choose a new file in a private shared folder or move the download there. Wait for your storage provider to finish syncing. On the second device, open Settings, enter the same passphrase and choose Load encrypted copy. Confirm replacement and verify totals. Changes never merge. Finish on one device before switching. If Update shared file reports a conflict, save a separate copy and compare before replacing anything. A lost passphrase cannot be reset.</p>
 <p>Wait for Offline copy ready in Settings. In Edge or Chrome choose Install app if offered. In Safari on iPhone choose Share, then Add to Home Screen. Open the Ember link in Safari or Chrome and choose Add to Home Screen. Installed apps can have separate storage, so check your numbers before you start.</p></section>
 <section id="tools"><h2>Track receipts and accounts</h2><p>In Accounts, set an opening balance for each asset or liability account. Only entries assigned to an account change its balance. Use the transfer form in Accounts to record both sides of a move between your accounts. In Activity, filter the list by text, dates or line, and export it as CSV. A refund reverses its entry, and Undo puts it back.</p><p>Insights shows your recorded monthly trends and an annual pace based on the months you’ve filled in. That estimate assumes the same pace continues.</p><p>The <b>Net worth</b> panel in Insights shows assets, liabilities and net worth at each month end for the year you pick, as a chart. Choose <b>Show table</b> for the same numbers. A month without account data shows a gap instead of zero.</p></section>

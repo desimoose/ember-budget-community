@@ -122,7 +122,7 @@ export function schedule(s, p) {
     .map((a) => `<option value="${esc(a.id)}">${esc(a.name)}</option>`)
     .join(
       '',
-    )}</select></label><label>First month<input type="month" name="startMonth" min="2000-01" max="2099-12"></label><label>Last month (optional)<input type="month" name="endMonth" min="2000-01" max="2099-12"></label><fieldset><legend>Months due</legend>${months.map((m, i) => `<label><input type="checkbox" name="active" checked value="${i + 1}">${short(m)}</label>`).join('')}</fieldset><button class="button primary">Save schedule</button></form><p>Reminders appear on Overview for unpaid bills in open months containing this category. No phone notifications. Copy your plan to carry custom lines forward. Paid status does not change Actual. With an amount, a new month starts with it as the plan when the plan is blank, and Overview offers to record it on the due date.</p></details>`;
+    )}</select></label><label>First month<input type="month" name="startMonth" min="2000-01" max="2099-12"></label><label>Last month (optional)<input type="month" name="endMonth" min="2000-01" max="2099-12"></label><fieldset><legend>Months due</legend>${months.map((m, i) => `<label><input type="checkbox" name="active" checked value="${i + 1}">${short(m)}</label>`).join('')}</fieldset><button class="button primary">Save schedule</button></form><p>Open Home to see reminders for unpaid bills in open months. Ember doesn’t send phone notifications. Marking a bill paid leaves Actual unchanged.</p><p>Copy your plan to keep custom categories. A scheduled amount fills a blank plan in a new month. On the due date, Home lets you record the payment.</p></details>`;
 }
 const planFields = (plan = {}) => `
 <label>Target date<input type="date" name="deadline" min="2000-01-01" max="2099-12-31" value="${esc(plan.deadline)}"></label>
@@ -222,7 +222,7 @@ export function year(s) {
     `<section class="panel records year"><table><thead><tr><th>Month</th><th>Income</th><th>Spending</th><th>Savings</th><th>Left</th></tr></thead><tbody>${[...data, totals].map((r) => `<tr><th>${r.month ? short(r.month) : 'Total'}</th>${[...fields.map((k) => r[k]), r.income == null ? null : r.income - (r.spending ?? 0) - (r.savings ?? 0)].map((v) => `<td>${format(v, s.currency)}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`
   );
 }
-export const recovery = `<article class="panel setting-card"><h2>Automatic backups</h2><p>This browser keeps up to 10 automatic saves and 10 named checkpoints, including copies made before restoring. The oldest in each group drops off first. Clearing site data removes both groups.</p><div id="copies" aria-live="polite">Checking backups…</div><div class="checkpoint-row"><label>Checkpoint label<input id="checkpoint-label" maxlength="80" placeholder="Optional"></label><button class="button secondary" id="checkpoint">Save named checkpoint</button></div></article>
+export const recovery = `<article class="panel setting-card"><h2>Recovery copies on this device</h2><p>This browser keeps up to 10 automatic saves and 10 named checkpoints, including copies made before restoring. The oldest in each group drops off first. Clearing site data removes both groups.</p><div id="copies" aria-live="polite">Checking backups…</div><div class="checkpoint-row"><label>Checkpoint label<input id="checkpoint-label" maxlength="80" placeholder="Optional"></label><button class="button secondary" id="checkpoint">Save named checkpoint</button></div></article>
 <article class="panel setting-card"><h2>Move an encrypted copy</h2><p>Save a .ember file to a private folder or USB drive. Check that it exists before switching devices. The file has its own passphrase. Changing your ledger’s master passphrase does not change this file. Loading replaces all budgets. Keep your passphrase separately. Ember cannot reset it.</p><label>Passphrase (12+ characters)<input id="secret" type="password" autocomplete="off"></label><div class="setting-actions"><button class="button secondary" id="send">Save encrypted copy</button><button class="button secondary" id="receive">Load encrypted copy</button><input hidden type="file" id="encrypted" accept=".ember"><button class="button secondary" id="update-file" hidden>Update shared file</button></div><p id="transfer" role="status"></p></article>
 <article class="panel setting-card"><h2>Install Ember</h2><p id="offline">Checking offline support…</p><button class="button secondary" hidden id="install">Install app</button><p>In Edge or Chrome, use the browser’s Install app menu. On iPhone, use Safari’s Share menu and Add to Home Screen. On Android, open Chrome’s menu and choose Add to Home screen, then Install. Use Settings to download a full backup before switching devices.</p></article>`;
 
@@ -384,7 +384,7 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
       if (message)
         message.textContent = success
           ? pot.dataset.pot
-            ? 'Pot updated. See Transactions for the entry.'
+            ? 'Pot updated. See Activity for the entry.'
             : 'Savings pot created.'
           : $('#save-status')?.textContent || 'Check the amount and try again.';
     };

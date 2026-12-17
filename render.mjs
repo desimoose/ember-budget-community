@@ -179,7 +179,7 @@ export function screen({
   }
   function shell(content) {
     return /* HTML */ `<aside class="sidebar">
-        <a class="brand" href="#overview" aria-label="Ember Budget overview"
+        <a class="brand" href="#overview" aria-label="Ember Budget home"
           ><span class="ember-mark" aria-hidden="true"></span
           ><span>Ember <small>Budget</small></span></a
         >
@@ -492,7 +492,7 @@ export function screen({
     return /* HTML */ `<div class="page-heading compact-heading">
         <div>
           <h1>Budget ${state.selectedMonth.slice(0, 4)}</h1>
-          <p class="heading-copy">Plan each line, then record what actually happened.</p>
+          <p class="heading-copy">Enter what you expect under Planned and what you earned or spent under Actual.</p>
         </div>
         <button
           class="button ${structureOpen() || starts ? 'secondary' : 'primary'}"
@@ -550,8 +550,7 @@ export function screen({
         <div>
           <h1>Calendar</h1>
           <p class="heading-copy">
-            Set a due date and mark each bill as paid. Track loans, EMIs, insurance, charitable
-            giving and family support alongside credit cards, utilities and subscriptions.
+            Choose a date to see what’s due. Marking a bill paid clears its reminder.
           </p>
         </div>
         <button class="button primary" id="add-category">+ Add bill</button

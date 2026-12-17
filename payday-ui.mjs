@@ -99,7 +99,7 @@ export function mountPayday(root, { state: s }) {
     error.textContent = '';
     try {
       if (localDay() !== today)
-        throw Error('The date changed. Reopen Overview to refresh your balance.');
+        throw Error('The date changed. Reopen Home to refresh your balance.');
       const read = (field, allowSign = false) => parseAmount(field.value, { currency, allowSign });
       const options = {
         today,

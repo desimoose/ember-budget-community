@@ -531,7 +531,7 @@ function bind() {
               const manual = cents - total;
               if (manual < 0) {
                 throw new Error(
-                  'Manual portion cannot be negative. Remove an entry in Transactions first.',
+                  'This total is less than the payments already recorded. Check the entries in Activity first.',
                 );
               }
               item.actual = manual;
