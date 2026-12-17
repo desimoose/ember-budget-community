@@ -60,6 +60,16 @@ try {
   assert.equal((await run(update)).status, 409);
   await send({ op: 'delete', rev: 2, token: a.token });
   assert.equal((await run({ op: 'read', token: a.token })).status, 409);
+  await db.exec(readFileSync('relay/pages.sql', 'utf8'));
+  await db.exec("WITH RECURSIVE nums(n) AS (VALUES(1) UNION ALL SELECT n+1 FROM nums WHERE n<100) INSERT INTO ledgers SELECT n,1,'dummy' FROM nums");
+  assert.equal((await run(value)).status, 503);
+  await db.exec("DELETE FROM ledgers WHERE id='1'");
+  await send(value);
+  for (let i = 0; i < 125; i++) {
+    const r = await run({ op: 'available', token: a.token });
+    if (r.status === 429) break;
+    assert.ok(i < 124, 'burst should be limited');
+  }
   console.log(
     'PASS Cloudflare local D1 and Pages function, desktop origin, code redemption, concurrent write refusal and delete',
   );

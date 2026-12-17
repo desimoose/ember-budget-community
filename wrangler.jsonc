@@ -1,0 +1,17 @@
+{
+  "name": "ember-budget",
+  "pages_build_output_dir": "./output/cloudflare",
+  "compatibility_date": "2025-04-01",
+  "d1_databases": [
+    {
+      "binding": "EMBER_SYNC",
+      "database_name": "ember-budget-sync",
+      "database_id": "c81f3463-0d4d-4b80-a53c-423b0a2e5704"
+    }
+  ],
+  "env": {
+    "preview": {
+      "d1_databases": []
+    }
+  }
+}

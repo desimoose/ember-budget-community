@@ -32,12 +32,13 @@ try {
   const wait = (page, str) =>
     page.locator('#sync-message').filter({ hasText: str }).waitFor({ timeout: 25000 });
   async function device(phone) {
-    const b = phone
+    const pixel = phone && process.env.EMBER_ANDROID_PROOF === '1';
+    const b = phone && !pixel
       ? await webkit.launch()
       : await chromium.launch(process.env.CI ? {} : { channel: 'msedge' });
     browsers.push(b);
     const page = await b.newPage({
-      ...(phone ? devices['iPhone 13'] : { viewport: { width: 1360, height: 900 } }),
+      ...(pixel ? devices['Pixel 7'] : phone ? devices['iPhone 13'] : { viewport: { width: 1360, height: 900 } }),
       reducedMotion: 'reduce',
     });
     page.setDefaultTimeout(18000);
@@ -55,7 +56,8 @@ try {
       },
       JSON.stringify(phone ? createState(seed) : s),
     );
-    await page.goto(url);
+    const live = process.env.EMBER_LIVE_PROOF === '1';
+    await page.goto(live ? (phone ? 'https://ember-budget.pages.dev/app/' : 'http://127.0.0.1:17843/') : url);
     if (phone) await page.getByRole('button', { name: 'Link another device' }).click();
     else await go(page, 'settings');
     assert.equal(await page.locator('[data-op=start]').count(), 0);
@@ -104,7 +106,7 @@ try {
   await phone.fill('#devices input', code);
   await phone.click('#devices form button');
   await wait(phone, 'Synced');
-  await phone.screenshot({ path: 'output/iphone-sync.png', scale: 'css' });
+  await phone.screenshot({ path: 'output/' + (process.env.EMBER_ANDROID_PROOF === '1' ? 'android' : 'iphone') + '-sync.png', scale: 'css' });
   console.log('Paired');
   const amount = async (page, n) => {
     await go(page, 'budget');
@@ -148,7 +150,7 @@ try {
   await phone.context().setOffline(false);
   await act(phone, 'check');
   await wait(phone, 'Review changes');
-  await phone.screenshot({ path: 'output/iphone-conflict.png', scale: 'css' });
+  await phone.screenshot({ path: 'output/' + (process.env.EMBER_ANDROID_PROOF === '1' ? 'android' : 'iphone') + '-conflict.png', scale: 'css' });
   assert.match(await phone.innerText('#sync-message'), /380.*410/);
   await act(phone, 'remote');
   await wait(phone, 'Synced');
@@ -180,4 +182,17 @@ try {
 } finally {
   for (const b of browsers) await b.close();
   server.kill();
+  if (process.env.EMBER_LIVE_PROOF === '1') {
+    // Clean up only the synthetic ledger created in this run, even on failed assertions.
+    const created = requests.map((raw) => JSON.parse(raw)).find((r) => r.op === 'create');
+    if (created) {
+      const post = (op, rev) => fetch('https://ember-budget.pages.dev/sync', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://ember-budget.pages.dev' },
+        body: JSON.stringify({ op, token: created.token, rev }),
+      });
+      const current = await post('head');
+      if (current.ok) assert.ok((await post('delete', (await current.json()).rev)).ok);
+      assert.equal((await post('head')).status, 409);
+    }
+  }
 }

@@ -15,6 +15,10 @@ try {
     }
     foreach ($asset in (Get-Content -LiteralPath (Join-Path $root 'assets.json') -Raw | ConvertFrom-Json)) {
         $expected = $hash.ComputeHash([IO.File]::ReadAllBytes((Join-Path $root $asset)))
+        if ($asset -eq 'devices.mjs') {
+            $source = [IO.File]::ReadAllText((Join-Path $root $asset))
+            $expected = $hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($source.Replace("const endpoint = '/sync';", "const endpoint = 'https://ember-budget.pages.dev/sync';")))
+        }
         $actual = $hash.ComputeHash($client.DownloadData("$origin/$asset"))
         if ([Convert]::ToBase64String($expected) -ne [Convert]::ToBase64String($actual)) {
             throw "The packaged copy of $asset differs from the release."

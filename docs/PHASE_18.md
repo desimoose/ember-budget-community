@@ -1,6 +1,6 @@
 # Phase 18 · One ledger on two devices
 
-Version 2.3 preview. Pairing requires a host running the sync service. A static site can still run Ember locally.
+Version 2.3. Hosted sync is in beta. Pairing requires a host running the sync service. A static site can still run Ember locally.
 
 ## Everyday use
 
@@ -26,11 +26,11 @@ Under **Disconnect or delete**, choose **Disconnect here** to leave the other de
 
 ## Running your own service
 
-Use the same private HTTPS site in both browsers, including when installing the site as a web app. The packaged Windows preview targets the Ember Pages service. For your own host on Windows, use the browser version.
+Use the same private HTTPS site in both browsers, including when installing the site as a web app. The packaged Windows app targets the Ember Pages service. For your own host on Windows, use the browser version.
 
 * With a Node runtime supporting node:sqlite, set EMBER_SYNC_DB to an absolute writable SQLite path outside the web root and EMBER_SYNC_ORIGIN to the exact HTTPS origin without a trailing slash. Run node server.mjs behind an HTTPS reverse proxy to loopback port 4173 or the configured PORT. Restrict access to your own devices. Protect the database and its backups.
-* For Pages, import relay/schema.sql into D1 and [bind the database](https://developers.cloudflare.com/pages/functions/bindings/) as EMBER_SYNC. Package functions/sync.js from the repository root with the site. Test /sync on a staging deployment before distributing a matching installer.
-* Before exposing a service, enforce access, request limits, rate limits and storage quotas at the host. Origin checks alone cannot prevent storage abuse. Disable request body logging. Encrypted snapshots are limited to 1,800,000 encoded characters. Static output from npm run build:ledger contains no relay.
+* For Pages, import relay/schema.sql and relay/pages.sql into D1 and [bind the database](https://developers.cloudflare.com/pages/functions/bindings/) as EMBER_SYNC. Package functions/sync.js from the repository root with the site. Test /sync on a staging deployment before distributing a matching installer.
+* Before exposing a service, enforce access, request limits, rate limits and storage quotas at the host. Origin checks alone cannot prevent storage abuse. Disable request body logging. Encrypted snapshots are limited to 1,800,000 encoded characters. The hosted beta caps storage at 100 shared ledgers and limits bursts to 120 requests per minute per IP per running worker instance. This local counter can reset and is not a global quota. Static output from npm run build:ledger contains no relay.
 
 ## Privacy boundaries
 
