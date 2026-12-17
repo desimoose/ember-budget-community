@@ -193,9 +193,13 @@ export function screen({
         <div class="side-footer">${state.selectedMonth.slice(0, 4)} · Saved on this device</div>
       </aside>
       <main class="main-area">
+        <div class="app-bar">
         ${header()}
         <div class="tools14">
-          <button type="button" id="find14"><span aria-hidden="true">⌕</span> Search</button>
+          <button type="button" id="find14"
+            ><svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+            Search</button
+          >
           <button type="button" id="hide14">Hide balances</button>
           <button
             type="button"
@@ -203,11 +207,12 @@ export function screen({
             aria-expanded="false"
             aria-controls="mobile-more-sheet"
           >
-            More <span aria-hidden="true">•••</span>
+            More <svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>
           </button>
           <button type="button" class="mobile-add" data-quick aria-label="Add transaction">
             + <span>Add</span>
           </button>
+        </div>
         </div>
         <div class="content">${content}</div>
       </main>

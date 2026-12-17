@@ -73,7 +73,7 @@ export function entryRow(s, p) {
       <label class="entry-amount">Amount<input name="entry-amount" inputmode="decimal" autocomplete="off"></label>
       <label>Account<select name="entry-account"><option value="">No account</option>${accounts.map((a) => `<option value="${esc(a.id)}" ${a.id === keep.accountId ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>
       <label>Note<input name="entry-note" maxlength="120" autocomplete="off"></label>
-      <button type="submit" class="button secondary">Save</button>
+      <button type="submit" class="button primary">Save</button>
     </div>
     <p class="entry-row-status" role="status" aria-live="polite"></p>
   </form>`;

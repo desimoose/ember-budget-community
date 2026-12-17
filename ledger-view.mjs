@@ -15,7 +15,12 @@ function action(text, label) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'toggle18';
-  button.textContent = text;
+  // The row menu uses the same outline icon set as the navigation, not a text glyph.
+  if (text === '•••') {
+    button.classList.add('icon18');
+    button.innerHTML =
+      '<svg class="ui-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>';
+  } else button.textContent = text;
   button.setAttribute('aria-label', label);
   return button;
 }

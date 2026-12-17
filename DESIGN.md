@@ -12,6 +12,14 @@ The profile, year and month controls give the workspace its context. Repeating t
 
 Screen headings scale from 32 to 48 pixels. The working area stops growing at 1200 pixels so the distance between a row name and its amount stays manageable. Fixed-width digits and right-aligned money inputs keep decimal places stable during edits. The same spacing variables set panel padding and row gaps. On phones the navigation keeps all twelve destinations visible, with an icon and text for each.
 
+## Spacing and alignment
+
+The profile, year and month controls share one bar with Search, Hide balances, More and Add. The bar's first label and last button sit on the content column's edges, so every screen has one left edge and one right edge. The save status lives in that bar and nowhere else.
+
+Home stacks its blocks 16 pixels apart. Cards use a 12 pixel radius and 24 pixels of padding, with card titles at 17 pixels. Summaries inside a card are separated by space and rules, never by another card. Completion bars are graphite on the line colour. On Budget, each section's planned total sits on the heading's line and ends on the Variance figures' edge. Page heading actions group together at the right. Icons come from one 16 pixel outline set, including row menus.
+
+These rules live in `rhythm.css`, loaded last, and `npm run test:layout` checks them at 1440 pixels.
+
 ## Motion has a job
 
 - The website sculpture responds to the pointer and scrolling. Pause freezes the scene. A still image covers browsers without WebGL.

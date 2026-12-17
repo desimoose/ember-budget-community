@@ -1,0 +1,265 @@
+/* Shared rhythm, loaded last. One app bar, one card shape, one stack gap.
+   Uses the existing tokens only (styles.css :root and the dark theme in everyday.css). */
+
+/* App bar: the month controls and the tools share one row whose edges line up
+   with the content column (.content is 1200px wide at most, centred, with the
+   same clamp padding). */
+@media (min-width: 901px) {
+  .app-bar {
+    --bar-pad: clamp(var(--space-3), 4vw, 64px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-3);
+    row-gap: var(--space-1);
+    min-height: 64px;
+    padding: 10px max(var(--bar-pad), calc((100% - var(--page-max-width, 1200px)) / 2 + var(--bar-pad)));
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .app-bar .topbar {
+    flex: 1 1 auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+    justify-content: flex-start;
+    gap: var(--space-3);
+  }
+  .app-bar .save-status {
+    min-width: 0;
+    margin-left: auto;
+    font-size: var(--type-xs, 12px);
+  }
+  .app-bar .tools14 {
+    flex: none;
+    margin-left: auto;
+    padding: 0;
+    gap: 4px;
+    border: 0;
+    background: transparent;
+    margin-right: -12px; /* the last button's own padding sits outside the column edge */
+  }
+  .app-bar .tools14 #find14 {
+    margin-right: 0;
+  }
+  .app-bar .tools14 .mobile-add {
+    margin-left: var(--space-1);
+    margin-right: 12px;
+  }
+  /* The bar already says where the ledger is saved. */
+  .sidebar .side-footer {
+    visibility: hidden;
+  }
+  .content {
+    padding-top: var(--space-4);
+  }
+  /* Focus moves and in-page jumps stop below the sticky bar. */
+  html {
+    scroll-padding-top: 96px;
+  }
+}
+@media print {
+  .app-bar {
+    position: static;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+  }
+}
+.tools14 :is(#find14, .mobile-more-trigger) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.tools14 .ui-icon {
+  flex: none;
+}
+@media (max-width: 360px) {
+  .tools14 .mobile-more-trigger .ui-icon {
+    display: none;
+  }
+}
+
+/* Phones keep their own sticky header; the wrapper steps aside. */
+@media (max-width: 900px) {
+  .app-bar {
+    display: contents;
+  }
+}
+
+/* Home: one stack gap, one card radius, one card padding, one card title size. */
+/* :is() takes its most specific argument, so listing the ids also outranks
+   #payday and #weekly-review's own margins. */
+body .content[data-screen='overview'] > :is(section, details, div.panel, div.metric-grid, #payday, #weekly-review) {
+  margin-top: 0;
+  margin-bottom: var(--space-2);
+}
+body .content[data-screen='overview'] > .page-heading {
+  margin-bottom: var(--space-3);
+}
+body .content[data-screen='overview'] > .demo10 {
+  margin-bottom: var(--space-3);
+}
+body .content :is(.hero-summary, .daily10 > div, #payday, #weekly-review, .metric-card, .panel.records) {
+  border-radius: var(--radius-cards, 12px);
+}
+body .content :is(.hero-summary, .daily10 > div, .metric-card, .panel.records) {
+  padding: var(--space-3);
+}
+body .content #payday {
+  padding: var(--space-2) var(--space-3);
+}
+body .content #weekly-review summary {
+  padding: var(--space-2) var(--space-3);
+}
+body .content #weekly-review .weekly-content {
+  padding: 0 var(--space-3) var(--space-3);
+}
+body .content :is(#payday summary, #weekly-review summary, .due10 button, .records-feature h2, .records-overspent h2) {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
+}
+body .content #payday summary span {
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+/* The records panel held cards inside a card. Its two summaries now sit on the
+   panel itself, separated by space and the panel's existing rules. */
+body .content .records-grid {
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+body .content .records-feature {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+}
+body .content :is(.records-grid, .records-feature, .records-review, .records-activity, .records-overspent) {
+  font-family: inherit;
+}
+/* "Actuals recorded" is a completion measure, drawn like Plan completion. */
+body .content .records-feature progress {
+  appearance: none;
+  height: 8px;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+body .content .records-feature progress::-webkit-progress-bar {
+  background: var(--line);
+}
+body .content .records-feature progress::-webkit-progress-value {
+  background: var(--graphite);
+}
+body .content .records-feature progress::-moz-progress-bar {
+  background: var(--graphite);
+}
+
+/* Budget: the section total reads on the heading's line instead of hanging a
+   small label above it. */
+body .content[data-screen='budget'] .section-title {
+  align-items: center;
+}
+body .content[data-screen='budget'] .section-total {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: baseline;
+  gap: 6px;
+}
+body .content[data-screen='budget'] .section-total strong {
+  margin: 0;
+}
+body .content[data-screen='budget'] .section-total span {
+  font-size: 13px;
+}
+/* With a mouse the section menu only appears on hover, so it no longer holds
+   space: the total ends on the Variance column's right edge. */
+@media (hover: hover) and (min-width: 901px) {
+  body .content[data-screen='budget'] .section-end {
+    position: relative;
+    padding-right: 27px; /* table border + row inset + Variance cell padding */
+  }
+  body .content[data-screen='budget'] .section-menu-button {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    translate: 0 -50%;
+  }
+}
+
+/* Row menus: the icon button is quieter than the values beside it. */
+/* No display value here: some screens hide these buttons on wide layouts. */
+.toggle18.icon18 {
+  line-height: 0;
+  min-width: 36px;
+  padding: 6px;
+  color: var(--body-tone);
+  background: transparent;
+}
+.toggle18.icon18:hover,
+.toggle18.icon18[aria-expanded='true'] {
+  color: var(--ink);
+  background: var(--fog);
+}
+
+/* Page headings: the title leads; every action groups at the right edge
+   instead of spreading across the row when there are two. */
+body .content .page-heading {
+  justify-content: flex-start;
+  column-gap: var(--space-1);
+}
+body .content .page-heading > :first-child {
+  margin-right: auto;
+  padding-right: var(--space-2);
+}
+body .content .page-heading > .button {
+  white-space: nowrap;
+}
+
+/* Calendar bill rows: the name column takes the free width, every column
+   starts on the same top line, and the note under the actions gets its own line. */
+@media (min-width: 651px) {
+  body .content .bill-row {
+    grid-template-columns: 100px minmax(0, 1fr) 110px 110px auto;
+    align-items: start;
+  }
+}
+body .content .bill-name > :is(.button, .pay) {
+  margin: var(--space-1) var(--space-2) 0 0;
+  vertical-align: middle;
+}
+body .content .bill-name > small {
+  display: block;
+  margin-top: 4px;
+  color: var(--graphite);
+  font-size: var(--type-xs, 12px);
+}
+body .content :is(.bill-name span, .bill-amount small) {
+  font-size: var(--type-xs, 12px);
+}
+
+/* First run: the lock banner shares the form's 590px column, and the three
+   secondary links read as one set. */
+body .content:has(> .welcome10) > .security-bar {
+  max-width: 590px;
+  margin: 0 auto var(--space-4);
+}
+body .content .welcome-options :is(a, button) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+@media (max-width: 900px) {
+  body .content .page-heading {
+    margin-bottom: var(--space-3);
+  }
+}
