@@ -18,7 +18,38 @@ const types = {
   '.json': 'application/json; charset=utf-8',
 };
 
+// The local test relay is opt-in. Production uses the Pages function.
+let run, endpoint;
+const syncFile = process.env.EMBER_SYNC_DB;
+const syncOrigin = process.env.EMBER_SYNC_ORIGIN;
+if (
+  syncFile &&
+  (!syncOrigin || new URL(syncOrigin).origin !== syncOrigin || !syncOrigin.startsWith('https://'))
+)
+  throw Error('Set EMBER_SYNC_ORIGIN to your public HTTPS origin.');
+if (syncFile || process.env.EMBER_TEST_SYNC === '1') {
+  const { DatabaseSync } = await import('node:sqlite');
+  const db = new DatabaseSync(syncFile || ':memory:');
+  db.exec(await readFile(join(root, 'relay/schema.sql'), 'utf8'));
+  run = async (sql, ...params) => db.prepare(sql).get(...params);
+  ({ endpoint } = await import('./relay/api.mjs'));
+}
 const server = createServer(async (req, res) => {
+  if (run && req.url === '/sync') {
+    const origin = 'http://127.0.0.1:' + server.address().port;
+    const response = await endpoint(
+      new Request(origin + '/sync', {
+        method: req.method,
+        headers: req.headers,
+        ...(req.method === 'POST' ? { body: req, duplex: 'half' } : {}),
+      }),
+      run,
+      [syncOrigin || origin],
+    );
+    res.writeHead(response.status, Object.fromEntries(response.headers));
+    res.end(await response.text());
+    return;
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     res.writeHead(405, { 'content-type': 'text/plain; charset=utf-8', allow: 'GET, HEAD' });
     res.end('Method not allowed');

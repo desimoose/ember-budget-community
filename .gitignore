@@ -22,3 +22,9 @@ Thumbs.db
 # Local ledger reports
 ember-budget-*.csv
 transactions*.csv
+
+# Private sync storage
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*

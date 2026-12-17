@@ -211,6 +211,7 @@ try {
   await page.locator('.bill-name').filter({ hasText: 'Fictional glacier card' }).first().waitFor();
   await go('settings');
   await history();
+  await loc('.drawer18:has(#currency-select) > summary').click();
   await loc('#currency-select').selectOption('GBP');
   await check(pass);
   {

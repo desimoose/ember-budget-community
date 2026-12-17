@@ -43,7 +43,8 @@ export function transactions(s, p) {
     (sum, t) => sum + (t.refund ? -t.amount : t.amount),
     0,
   );
-  const transactionRows = filteredTransactions
+  const transactionRows = [...filteredTransactions]
+    .sort((a, b) => b.date.localeCompare(a.date))
     .map((t) => {
       const itemName = entryName(p, t);
       const account = accounts.find((a) => a.id === t.accountId);
@@ -87,9 +88,9 @@ export function transactions(s, p) {
     ${accountsHtml}
   `;
   return `
-    <section class="activity"><h1>Activity</h1><p>Record each purchase once. A refund reverses the amount for its category.</p>
+    <section class="activity"><h1>Activity</h1>
       ${entryRow(s, p)}${formHtml}
-      <div class="transactions-summary">All entries, net of refunds: ${money(subtotal, s.currency)}</div>
+      <div class="transactions-summary">Total after refunds ${money(subtotal, s.currency)}</div>
       ${filterControls(s, p)}<div class="transactions-list">
         ${transactionRows}
       </div>
@@ -435,7 +436,13 @@ export function bindActivity({ s, p, change, render, status }) {
       groups
         .map(
           (g) =>
-            `<optgroup label="${esc(g.name)}">${g.items.filter(canRecord).map((i) => `<option value="${esc(i.id)}" ${i.id === selected ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}</optgroup>`,
+            `<optgroup label="${esc(g.name)}">${g.items
+              .filter(canRecord)
+              .map(
+                (i) =>
+                  `<option value="${esc(i.id)}" ${i.id === selected ? 'selected' : ''}>${esc(i.name)}</option>`,
+              )
+              .join('')}</optgroup>`,
         )
         .join('');
     // A single entry starts as its own line for the whole amount plus one empty part.

@@ -12,9 +12,9 @@ using System.Windows.Forms;
 [assembly: AssemblyTitle("Ember Budget")]
 [assembly: AssemblyProduct("Ember Budget")]
 [assembly: AssemblyCompany("Ember Budget")]
-[assembly: AssemblyVersion("2.2.0.0")]
-[assembly: AssemblyFileVersion("2.2.0.0")]
-[assembly: AssemblyInformationalVersion("2.2.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
+[assembly: AssemblyFileVersion("2.3.0.0")]
+[assembly: AssemblyInformationalVersion("2.3.0")]
 
 internal static class Launcher
 {
@@ -143,7 +143,7 @@ internal static class Launcher
             }
             string header = "HTTP/1.1 " + status + "\r\nContent-Type: " + type + "\r\nContent-Length: " + body.Length
                 + "\r\nReferrer-Policy: no-referrer\r\nPermissions-Policy: camera=(), microphone=(), geolocation=()"
-                + "\r\nContent-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+                + "\r\nContent-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://ember-budget.pages.dev/sync; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
                 + "\r\nX-Content-Type-Options: nosniff\r\nCache-Control: no-store\r\nX-Ember-Budget: " + Marker + "\r\nConnection: close\r\n\r\n";
             byte[] headerBytes = Encoding.ASCII.GetBytes(header);
             stream.Write(headerBytes, 0, headerBytes.Length);

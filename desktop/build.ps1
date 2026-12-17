@@ -11,6 +11,14 @@ $args += Join-Path $PSScriptRoot 'Launcher.cs'
 foreach ($asset in $assets) {
   $file = Join-Path $root $asset
   if (-not (Test-Path -LiteralPath $file)) { throw "Missing whitelisted asset: $asset" }
+  if ($asset -eq 'devices.mjs') {
+    # Only the packaged client needs a cross-origin sync destination.
+    $source = [IO.File]::ReadAllText($file)
+    $marker = "const endpoint = '/sync';"
+    if (-not $source.Contains($marker)) { throw 'Missing desktop sync endpoint marker' }
+    $file = Join-Path $outDir 'devices.desktop.mjs'
+    [IO.File]::WriteAllText($file, $source.Replace($marker, "const endpoint = 'https://ember-budget.pages.dev/sync';"))
+  }
   $logical = 'EmberBudget.assets/' + $asset
   $args += '/resource:' + $file + ',' + $logical
 }

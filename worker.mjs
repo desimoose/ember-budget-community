@@ -1,4 +1,4 @@
-const cacheName = 'ember-budget-web-2.2.0';
+const cacheName = 'ember-budget-web-2.3.0';
 const cache = globalThis.caches;
 // Ember's own shell caches: the 1.x names (-v11-2) and the versioned names from 2.0.0 on.
 const emberCache = /^ember-budget-(web|shell)-(?:v\d+(?:-\d+)?|\d+\.\d+\.\d+)$/;

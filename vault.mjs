@@ -1,4 +1,4 @@
-import { readLedger, sealLedger, reveal } from './lockbox.mjs';
+import { readLedger, sealLedger, reveal, protect } from './lockbox.mjs';
 import { packCopy, unpackCopy, migrateCopy, current } from './secure-store.mjs';
 import { STORAGE_KEY } from './state.mjs';
 import { readAnyVersion, UPGRADE_LABEL } from './schema.mjs';
@@ -215,6 +215,19 @@ export async function finishMigration(expected, key, previous) {
   if (current() !== expected) throw Error('Ledger changed.');
   const record = JSON.parse(expected);
   const raw = readLedger(key, record);
+  // A reset changes the local encryption key. Rewrap the device link before
+  // clearing pending, so retrying an interrupted migration remains safe.
+  const linked = localStorage.getItem('ember-linked-v1');
+  if (previous && linked) {
+    let credentials;
+    try {
+      credentials = reveal(previous, linked, 'sync-link');
+    } catch {
+      /* Already migrated or unreadable. Never block access to local budgets. */
+    }
+    if (credentials)
+      localStorage.setItem('ember-linked-v1', protect(key, credentials, 'sync-link'));
+  }
   delete record.pending;
   record.emberVault = 2;
   record.data = sealLedger(key, raw, record);

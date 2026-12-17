@@ -49,6 +49,14 @@ export const ledgerStore = {
     localStorage.setItem(name, JSON.stringify(record));
   },
 };
+// Device credentials must never share the backup/checkpoint encryption context.
+export function syncCredentials(value) {
+  check(current());
+  if (!session) throw Error('Unlock first.');
+  return typeof value === 'string'
+    ? JSON.parse(reveal(session.key, value, 'sync-link'))
+    : protect(session.key, JSON.stringify(value), 'sync-link');
+}
 export function packCopy(record, key) {
   if (!key) {
     check(current());

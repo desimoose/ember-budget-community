@@ -1,6 +1,6 @@
 # Ember Budget
 
-[Ember 2.1.0 guide](docs/PHASES_12_13.md) · Back up your ledger before upgrading. Older versions cannot open new saves.
+[Device sync and self-hosting](docs/PHASE_18.md) · [Budget and savings guide](docs/PHASES_14_17.md) · Back up your ledger before upgrading. Older versions cannot open new saves.
 
 [Open Ember](https://ember-budget.pages.dev/app/) · [Try a sample month](https://ember-budget.pages.dev/app/?demo=1) · [Phase 10 guide and verification](PHASE-10.md)
 
@@ -20,7 +20,7 @@ Budgets live in the browser profile for the address you opened. In Settings choo
 
 ## Standalone ledger
 
-Use this option when you want to run just the app under your own control. Ember needs no database, API key, cloud account, analytics service or marketing site. The host delivers app files. Your records stay in the browser profile for that address. Devices do not sync. Choose **Set master passphrase** on Overview before entering private data.
+Use this option when you want to run just the app under your own control. Ember needs no database, API key, cloud account, analytics service or marketing site. The host delivers app files. Your records stay in the browser profile for that address. Static hosting alone leaves sync unavailable. Choose **Set master passphrase** on Home before entering private data.
 
 1. Start from a clean Community source checkout. Install Node.js 24. For one computer, run `npm start` and open http://127.0.0.1:4173/. This address is local to that computer. Use the same port next time.
 2. For an independent static deployment, run `npm run build:ledger`. This command uses only built-in Node modules. It prints a fresh folder under `output/ledger-…`. Inspect it before publishing. It includes blank categories, a fictional sample month, Help images and license notices. Never serve your repository, Downloads, backups or a private workbook build.

@@ -1,3 +1,5 @@
+import { mountDevices } from './devices.mjs';
+import { simplify } from './ledger-view.mjs';
 import { mountFocus } from './focus-ui.mjs';
 import { mountCalendar } from './calendar.mjs';
 import { mountSheet } from './sheet.mjs';
@@ -343,6 +345,17 @@ function render() {
     });
   }
   if (!demo) lockControls(view, persistenceBlocked);
+  if (!persistenceBlocked && !newerVersion && !upgradeError) {
+    simplify(view);
+    if (!demo)
+      mountDevices(view, navigate, (next) => {
+        state = next;
+        lastCell = null;
+        savedRevision++;
+        setStatus('Saved on this device');
+        render();
+      });
+  }
 }
 function refreshReminders() {
   const panel = $('#bill-reminders');
@@ -663,6 +676,7 @@ async function replaceAll(raw) {
   budgetStore().setItem(STORAGE_KEY, JSON.stringify(clean), before);
   lastCell = null;
   state = clean;
+  window.dispatchEvent(new Event('ember-restore'));
   persistenceBlocked = false;
   view = 'overview';
   setStatus('Backup restored.');

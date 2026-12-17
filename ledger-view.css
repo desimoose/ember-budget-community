@@ -1,0 +1,594 @@
+/* Numbers align in columns. Secondary controls stay beside the object they affect. */
+.content [hidden],
+#devices [hidden] {
+  display: none !important;
+}
+body .content[data-screen] :is(.panel, .budget-section, .activity) {
+  box-shadow: none;
+}
+body .content[data-screen] h1 {
+  font-size: clamp(28px, 3vw, 42px);
+  letter-spacing: -0.055em;
+  font-weight: 520;
+}
+body
+  .content[data-screen]
+  :is(.big, .amount-input input, .transaction-row, .variance, .section-total, .year) {
+  font-variant-numeric: tabular-nums;
+}
+body .content[data-screen] .drawer18 {
+  margin: 8px 0;
+  border-top: 1px solid var(--line);
+}
+body .content[data-screen] .drawer18 > summary {
+  cursor: pointer;
+  padding: 14px 2px;
+  font-size: 14px;
+  color: var(--carbon);
+  font-weight: 550;
+  background: none;
+  border: none;
+}
+.drawer18 > summary:after {
+  content: ' +';
+  float: right;
+}
+.drawer18[open] > summary:after {
+  content: ' −';
+}
+.drawer18 > summary {
+  list-style: none;
+}
+.drawer18 > summary::-webkit-details-marker {
+  display: none;
+}
+#devices {
+  grid-column: 1/-1;
+}
+#devices button,
+.toggle18,
+#sync-state {
+  border: none;
+  border-radius: 8px;
+  color: var(--carbon);
+  background: var(--fog);
+  font: inherit;
+  font-size: 14px;
+  min-height: 40px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+#devices button {
+  margin: 4px 8px 6px 0;
+  min-height: 44px;
+}
+#devices button:first-of-type {
+  background: var(--carbon);
+  color: var(--paper);
+}
+#devices button:disabled {
+  opacity: 0.65;
+}
+#devices form {
+  margin-top: 12px;
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#devices label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  min-width: 0;
+}
+#devices input {
+  font: inherit;
+  width: min(260px, 100%);
+  padding: 10px;
+  background: var(--paper);
+  border-radius: 8px;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+#devices summary {
+  cursor: pointer;
+  font-size: 14px;
+  padding: 8px 0;
+}
+#sync-code {
+  display: block;
+  background: var(--cream);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 12px;
+  font-size: clamp(14px, 3.6vw, 19px);
+  overflow-wrap: anywhere;
+  user-select: all;
+  font-family: monospace;
+}
+#sync-message {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+#sync-state {
+  font-size: 12px;
+  min-height: 30px;
+  max-width: 135px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: none;
+  color: var(--ember-text);
+}
+.tools18 #undo-activity {
+  font: inherit;
+  font-size: 14px;
+  background: none;
+  border: 0;
+  color: var(--ember-text);
+  cursor: pointer;
+  min-height: 40px;
+}
+.tools18,
+.plan18 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+body .content .tools18 .budget-total {
+  margin: 0 auto 0 0;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.tools18 .budget-total strong {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+.tools18 input {
+  min-width: 0;
+  flex: 1;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+body .plan18 {
+  gap: 6px 18px;
+}
+body .plan18 :is(.sheet-tools, .roll) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+  font-size: 13px;
+}
+body .plan18 :is(.sheet-tools, .roll)[open],
+body .plan18 .roll:has(details[open]) {
+  width: 100%;
+}
+body .plan18 summary {
+  font-size: 13px;
+  min-height: 36px;
+  cursor: pointer;
+}
+body .budget-section .name-cell strong {
+  font-size: 14px;
+  font-weight: 540;
+}
+.name-cell .toggle18,
+.account18 .toggle18 {
+  float: right;
+  background: none;
+  padding: 0 6px;
+  font-size: 11px;
+  min-width: 36px;
+  color: var(--graphite);
+}
+body .budget-section .amount-input {
+  border-color: transparent;
+  border-radius: 4px;
+  background: var(--soft);
+}
+body .budget-section .amount-input:focus-within {
+  outline: 2px solid var(--ember);
+}
+body .budget-section .amount-input input {
+  text-align: right;
+  font-size: 15px;
+}
+body .budget-section .table-wrap {
+  border-radius: 8px;
+}
+body .budget-section tbody td {
+  padding: 5px 10px;
+}
+body .budget-section .variance {
+  text-align: right;
+  font-size: 14px;
+}
+body .budget-section .row-actions:not([hidden]) {
+  min-width: 0;
+}
+body .budget-section tr:not(:has(.row-actions:not([hidden]))) .variance {
+  padding-right: 16px;
+}
+body .budget-section thead th:last-child {
+  width: 1%;
+  padding: 0;
+}
+body .activity {
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 14px;
+  padding: 0;
+}
+body .activity h1 {
+  margin: 0 0 12px;
+}
+body .activity .transactions-summary {
+  font-weight: 500;
+  font-size: 15px;
+  padding: 10px 0;
+}
+body .activity .transaction-row {
+  display: grid;
+  align-items: center;
+  grid-template-columns:
+    100px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(100px, auto)
+    50px 42px;
+  gap: 8px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 8px 0;
+  box-shadow: none;
+  background: none;
+}
+body .activity .transaction-row > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  grid-row: 1;
+}
+body .activity .transaction-row > :nth-child(1) {
+  grid-column: 1;
+  color: var(--graphite);
+}
+body .activity .transaction-row > :nth-child(2) {
+  grid-column: 3;
+  color: var(--graphite);
+}
+body .activity .transaction-row > :nth-child(3) {
+  grid-column: 5;
+  text-align: right;
+  font-weight: 600;
+}
+body .activity .transaction-row > :nth-child(4) {
+  grid-column: 2;
+  font-weight: 550;
+}
+body .activity .transaction-row > :nth-child(5) {
+  grid-column: 4;
+  color: var(--graphite);
+}
+body .activity .transaction-row > [data-edit] {
+  grid-column: 6;
+}
+body .activity .transaction-row > .toggle18 {
+  grid-column: 7;
+}
+body .activity .transaction-row > .extra18 {
+  grid-column: 1/-1;
+  grid-row: 2;
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+body .activity .transaction-row button {
+  border: 0;
+  background: var(--fog);
+  min-height: 40px;
+  padding: 4px 6px;
+}
+body .year-total18 {
+  font-weight: 600;
+  background: var(--cream);
+}
+body .content[data-screen='insights'] .metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 900px) {
+  body .content[data-screen] {
+    padding-top: 12px;
+  }
+  body .demo10 {
+    font-size: 12px;
+    padding: 6px 10px;
+    margin-bottom: 12px;
+  }
+  body
+    .content:is([data-screen='budget'], [data-screen='bills'], [data-screen='goals'])
+    .heading-copy {
+    display: none;
+  }
+  body .content:is([data-screen='budget'], [data-screen='bills']) .page-heading {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  body .content:is([data-screen='budget'], [data-screen='bills']) .page-heading button {
+    width: auto;
+    font-size: 13px;
+    padding: 8px 12px;
+  }
+  body .budget-section {
+    margin: 12px 0;
+  }
+  body .budget-section .table-wrap tbody tr[data-row] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 2px 6px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    margin: 0;
+    padding: 5px 0 8px;
+    background: transparent;
+    box-shadow: none;
+  }
+  body .budget-section .table-wrap tbody tr[data-row] td {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    grid-column: auto;
+    grid-row: auto;
+    margin: 0;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    gap: 2px;
+  }
+  body .budget-section .table-wrap tbody tr[data-row] .name-cell {
+    grid-column: 1/-1;
+    display: block;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  body .budget-section .table-wrap tbody tr[data-row] .name-cell .item-meta {
+    display: inline-flex;
+    margin: 0 0 0 6px;
+  }
+  body .budget-section .table-wrap tbody tr[data-row] .row-actions {
+    grid-column: 1/-1;
+    position: static;
+    width: 100%;
+  }
+  body .budget-section .table-wrap tbody tr[data-row] td:before {
+    width: auto;
+    text-align: right;
+    font-size: 11px;
+    font-weight: 450;
+    line-height: 16px;
+  }
+  body .budget-section .table-wrap tbody tr[data-row] .amount-input {
+    min-width: 0;
+    width: 100%;
+    flex: none;
+    height: 38px;
+    margin: 0;
+    padding: 0 3px;
+  }
+  body .budget-section .amount-input > span {
+    display: none;
+  }
+  body .budget-section .table-wrap tbody tr[data-row] .amount-input input {
+    font-size: 16px;
+    min-width: 0;
+    padding: 0 2px;
+    min-height: 36px;
+  }
+  body .budget-section .table-wrap tbody tr[data-row] .variance {
+    line-height: 38px;
+    overflow-wrap: anywhere;
+    text-align: right;
+    font-size: 14px;
+  }
+  body .activity .transaction-row {
+    grid-template-columns: minmax(0, 1fr) auto 44px 36px;
+    gap: 0 6px;
+  }
+  body .activity .transaction-row > :nth-child(1) {
+    grid-column: 1;
+    grid-row: 1;
+    font-size: 12px;
+  }
+  body .activity .transaction-row > :nth-child(2) {
+    grid-column: 1;
+    grid-row: 3;
+    font-size: 12px;
+  }
+  body .activity .transaction-row > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  body .activity .transaction-row > :nth-child(4) {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  body .activity .transaction-row > :nth-child(5) {
+    grid-column: 2/-1;
+    grid-row: 3;
+    text-align: right;
+    font-size: 12px;
+  }
+  body .activity .transaction-row > [data-edit] {
+    grid-column: 3;
+    grid-row: 1/3;
+  }
+  body .activity .transaction-row > .toggle18 {
+    grid-column: 4;
+    grid-row: 1/3;
+  }
+  body .activity .transaction-row > .extra18 {
+    grid-row: 5;
+  }
+  body .content[data-screen='insights'] .metrics-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  body .content[data-screen='insights'] .metrics-grid article {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    padding: 14px 0;
+  }
+  body .content[data-screen='insights'] .metrics-grid :is(h2, p.big) {
+    font-size: 17px;
+    margin: 0;
+  }
+  body .year table,
+  body .year tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  body .year thead {
+    display: none;
+  }
+  body .year tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line);
+    padding: 8px;
+  }
+  body .year tbody tr th {
+    grid-column: 1/-1;
+    padding: 4px 0;
+  }
+  body .year tbody tr td {
+    font-size: 14px;
+    padding: 6px;
+    text-align: left;
+    border: 0;
+    overflow-wrap: anywhere;
+  }
+  body .year tbody td:before {
+    content: attr(data-label);
+    display: block;
+    color: var(--graphite);
+    font-size: 12px;
+  }
+  body
+    .accounts-screen
+    .account18:not(.expanded18)
+    td:not(:first-child):not([data-label='Current balance']) {
+    display: none;
+  }
+}
+@media (min-width: 901px) {
+  .account18 .toggle18 {
+    display: none;
+  }
+}
+
+body .content .plan18 {
+  align-items: baseline;
+}
+body .content .plan18 summary {
+  padding: 10px 0;
+  min-height: 40px;
+  line-height: 1.4;
+}
+body .content .plan18 .roll details {
+  padding: 0;
+  margin: 0;
+}
+body .content[data-screen='budget'] .section-total span {
+  font-size: 12px;
+}
+body .content[data-screen='budget'] .section-total strong {
+  font-weight: 600;
+  font-size: 16px;
+}
+body .content .budget-section thead th {
+  font-weight: 550;
+  font-size: 12px;
+}
+body
+  .content
+  .budget-section
+  .table-wrap
+  tr[data-row]
+  .row-actions:not([hidden])
+  .row-action-group {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+body .content .budget-section .table-wrap tr[data-row] .row-actions:not([hidden]) .plan-as {
+  display: block;
+  visibility: visible;
+  opacity: 1;
+}
+@media (max-width: 900px) {
+  body .topbar:has(#sync-state) {
+    position: sticky;
+  }
+  body .topbar #sync-state {
+    position: absolute;
+    bottom: 1px;
+    left: 10px;
+    min-height: 24px;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+  body .content .budget-section .table-wrap tbody tr[data-row] .variance {
+    align-self: stretch;
+    justify-content: flex-start;
+  }
+  body .content .budget-section .table-wrap tbody tr[data-row] td:before {
+    margin: 0;
+  }
+}
+
+#devices {
+  margin: 12px 0 20px;
+}
+#devices #sync-message {
+  color: var(--carbon);
+  line-height: 1.55;
+  white-space: pre-line;
+}
+#devices #sync-code:not([hidden])::after {
+  content: 'One use · expires in five minutes';
+  display: block;
+  font:
+    13px/1.6 Inter,
+    system-ui,
+    sans-serif;
+  user-select: none;
+}
+#devices:has(#sync-choice:not([hidden])) > p:not(#sync-message) {
+  display: none;
+}
+.welcome-options {
+  flex-wrap: wrap;
+}

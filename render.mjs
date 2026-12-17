@@ -491,7 +491,7 @@ export function screen({
     const starts = startBannerArea(state, profile, editable);
     return /* HTML */ `<div class="page-heading compact-heading">
         <div>
-          <h1>Budget ${state.selectedMonth.slice(0, 4)}</h1>
+          <h1>Budget</h1>
           <p class="heading-copy">Enter what you expect under Planned and what you earned or spent under Actual.</p>
         </div>
         <button
@@ -588,7 +588,7 @@ export function screen({
     return /* HTML */ `<div class="page-heading compact-heading">
         <div>
           <h1>Settings</h1>
-          <p class="heading-copy">Currency, backups and export.</p>
+          <p class="heading-copy">Device sync, backups and preferences.</p>
         </div>
       </div>
       <section class="settings-grid">
@@ -631,8 +631,7 @@ export function screen({
         <p>
           A monthly budget planner that keeps your numbers on this device. Make as many budgets as
           you need, with your own sections, and plan any line outside Income as a share of income. A
-          blank is never counted as zero. Ember has no account, no bank link and no sync between
-          devices. Back up to a file or a folder you choose, and restore it on a new device.
+          blank is never counted as zero. Link devices to sync encrypted budgets, or use a backup to move between devices.
         </p>
         <p>
           ${encrypted() ? 'Locked when you reopen Ember. Clearing browser data deletes it, so keep a backup somewhere else.' : 'Stored in this browser only and not encrypted. Clearing browser data deletes it, so keep a backup somewhere else.'}

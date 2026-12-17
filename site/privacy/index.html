@@ -21,10 +21,10 @@
     </header>
     <main>
       <h1>Your ledger, your copy.</h1>
-      <p>Updated 12 December 2026 · Ember Budget Community</p>
+      <p>Updated 17 December 2026 · Ember Budget Community</p>
       <p>
         You keep control of your records. Ember requires no account and makes no claim to the data
-        you enter. The app runs in your browser. It has no budget server, bank connection,
+        you enter. The app runs in your browser. It works offline and has no bank connection,
         advertising or built-in analytics.
       </p>
       <h2>What stays here</h2>
@@ -42,12 +42,15 @@
         copies replace the oldest in each group. Restoring a backup can leave earlier records in
         recovery history. Sample ledger changes disappear when you reload the demo.
       </p>
+      <h2>Optional device sync</h2>
+      <p>Sync is off until you create or enter a pairing code. It sends an encrypted copy of all budgets, including transaction and import details, to the sync host. The public site uses Cloudflare. The host can see access requests, network metadata, update times and file sizes. Your devices encrypt the budget and keep the key. Keep your five-minute code private. Anyone who uses it first can access and change your budgets.</p>
+      <p>Disconnect here stops updates on one device. Delete shared copy removes the active server record and pending invitation. It leaves copies on previously linked devices. The hosting provider may retain earlier database backups under its retention policy. Delete the shared copy before clearing your last connected device. Keep a separate backup.</p>
       <h2>What leaves your device</h2>
       <p>
         When you open the public site or check for updates, Cloudflare serves the files and may
         process your IP address, requested address and browser information. See
         <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>. Other
-        hosts have their own practices. Ember does not upload your transactions or statements. Only
+        hosts have their own practices. Without device sync, your budget stays local unless you export it. Only
         use a host you trust because it supplies the code that opens your ledger.
       </p>
       <p>
@@ -64,7 +67,7 @@
       </p>
       <p>
         Check the file exists before leaving this device. Restoring replaces all budgets at the
-        destination. Devices do not merge changes. To remove the local ledger and recovery history,
+        destination. Linked devices can replace each other’s copies. When both have changed, choose a version in Settings. To remove the local ledger and recovery history,
         clear site data for this address in your browser. Delete exported files and any synced
         copies separately. Removing an app icon alone may leave data behind.
       </p>
