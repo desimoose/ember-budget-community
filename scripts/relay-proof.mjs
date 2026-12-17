@@ -31,11 +31,12 @@ const mf = new Miniflare(
 try {
   const db = await mf.getD1Database('EMBER_SYNC');
   await db.exec(readFileSync('relay/schema.sql', 'utf8'));
+  await db.exec(readFileSync('relay/admission.sql', 'utf8'));
   const endpoint = 'https://example.test/sync';
-  const run = (body, origin = 'http://127.0.0.1:17843') =>
+  const run = (body, origin = 'http://127.0.0.1:17843', ip = '192.0.2.1') =>
     mf.dispatchFetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Origin: origin },
+      headers: { 'Content-Type': 'application/json', Origin: origin, 'CF-Connecting-IP': ip },
       body: JSON.stringify(body),
     });
   const send = async (body) => {
@@ -65,6 +66,12 @@ try {
   assert.equal((await run(value)).status, 429);
   await db.exec("DELETE FROM ledgers WHERE id='1'");
   await send(value);
+  await db.exec("DELETE FROM ledgers WHERE id='2'");
+  const extra = { ...value, token:makeSecret() };
+  assert.equal((await run(extra)).status,429);
+  assert.equal((await run(extra,undefined,'192.0.2.2')).status,200);
+  assert.equal((await run({op:'head',token:a.token})).status,200);
+  console.log('PASS one network limited, another admitted and existing budget accessible');
   for (let i = 0; i < 125; i++) {
     const r = await run({ op: 'available', token: a.token });
     if (r.status === 429) break;

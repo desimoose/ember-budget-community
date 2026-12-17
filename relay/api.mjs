@@ -5,7 +5,7 @@ const digest = async (token) =>
     new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))),
     (x) => x.toString(16).padStart(2, '0'),
   ).join('');
-export async function relay({ op, token, rev, box, wrap, ticket }, run, now = Date.now()) {
+export async function relay({ op, token, rev, box, wrap, ticket }, run, now = Date.now(), admit) {
   const required = (x) => {
     if (!x) throw Error('invalid');
   };
@@ -17,6 +17,7 @@ export async function relay({ op, token, rev, box, wrap, ticket }, run, now = Da
   if (op === 'read') row = await run('SELECT rev,box FROM ledgers WHERE id=?', id);
   if (op === 'create') {
     required(valid(box, 1800000));
+    if (admit && !(await admit())) throw Error('Sync capacity reached');
     row = await run(
       'INSERT INTO ledgers VALUES(?,1,?) ON CONFLICT DO NOTHING RETURNING rev',
       id,
@@ -55,7 +56,7 @@ export async function relay({ op, token, rev, box, wrap, ticket }, run, now = Da
   if (!row) throw Error('unavailable');
   return row;
 }
-export async function endpoint(request, run, allow) {
+export async function endpoint(request, run, allow, admit) {
   const origin = request.headers.get('origin');
   const headers = {
     'Cache-Control': 'no-store',
@@ -73,7 +74,7 @@ export async function endpoint(request, run, allow) {
   const size = Number(request.headers.get('content-length'));
   if (!size || size > 1801000) return response({}, 413);
   try {
-    return response(await relay(await request.json(), run), 200);
+    return response(await relay(await request.json(), run, Date.now(), admit), 200);
   } catch (e) {
     if (e.message?.includes('Sync capacity reached')) return response({ capacity: true }, 429);
     return response({}, e.message === 'unavailable' ? 409 : e.message === 'invalid' ? 400 : 503);

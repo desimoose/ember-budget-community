@@ -43,6 +43,7 @@
         recovery history. Sample ledger changes disappear when you reload the demo.
       </p>
       <h2>Optional device sync</h2>
+      <p>When you create a sync group, Ember limits signup attempts from the same IP address. It counts attempts under a daily code derived from the address. The counter has no budget identifier. The sync database stores the code instead of the address and removes previous days’ counters and keys on the next signup. Cloudflare processes network requests.</p>
       <p>Sync is off until you create or enter a pairing code. It sends an encrypted copy of all budgets, including transaction and import details, to the sync host. The public site uses Cloudflare. The host can see access requests, network metadata, update times and file sizes. Your devices encrypt the budget and keep the key. Keep your five-minute code private. Anyone who uses it first can access and change your budgets.</p>
       <p>Disconnect here stops updates on one device. Delete shared copy removes the active server record and pending invitation. It leaves copies on previously linked devices. The hosting provider may retain earlier database backups under its retention policy. Delete the shared copy before clearing your last connected device. Keep a separate backup.</p>
       <h2>What leaves your device</h2>
