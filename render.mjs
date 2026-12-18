@@ -287,7 +287,7 @@ export function screen({
     const railLabel =
       result.income == null
         ? 'Allocation breakdown unavailable until income is entered'
-        : `${money(result.allocated)} allocated from ${money(result.income)}`;
+        : `${money(result.allocated)} planned of ${money(result.income)}`;
     const blankButton =
       '<button class="button secondary" data-view="budget" data-blanks>Show blank lines</button>';
     const progress = Number.isFinite(result.completion) ? result.completion : 0;
@@ -302,9 +302,9 @@ export function screen({
             ? `${money(-remain)} over plan`
             : remain === 0
               ? result.balanced
-                ? 'Every dollar is assigned.'
+                ? 'Every dollar has a plan.'
                 : 'Review your blank lines.'
-              : `${money(remain)} left to assign`;
+              : `${money(remain)} not planned yet`;
     const helper =
       result.income == null
         ? "Enter this month's income to see what's left to plan."
@@ -322,12 +322,12 @@ export function screen({
       <div id="bill-reminders" aria-live="polite"></div>
       <section class="hero-summary">
         <div>
-          <div class="label">Remaining to assign</div>
-          <div class="remaining-value" data-testid="remaining">${money(remain)}</div>
+          <div class="label">${remain != null && remain < 0 ? 'Planned over income' : 'Not planned yet'}</div>
+          <div class="remaining-value" data-testid="remaining">${remain != null && remain < 0 ? money(-remain) : money(remain)}</div>
           <p>${esc(helper)}</p>
         </div>
         <div class="rail-wrap">
-          <div class="rail-labels"><span>Income</span><span>Allocated</span></div>
+          <div class="rail-labels"><span>Income</span><span>Planned</span></div>
           <div class="allocation-rail" role="img" aria-label="${railLabel}">
             <span class="rail-income"></span
             ><span
@@ -336,7 +336,7 @@ export function screen({
             ></span>
           </div>
           <div class="rail-labels">
-            <span>${money(result.income)}</span><span>${money(result.allocated)} allocated</span>
+            <span>${money(result.income)}</span><span>${money(result.allocated)} planned</span>
           </div>
         </div>
       </section>
@@ -346,11 +346,11 @@ export function screen({
           ><small>Actual ${money(result.actualIncome)}</small>
         </article>
         <article class="metric-card">
-          <span class="label">Planned allocated</span><strong>${money(result.allocated)}</strong
+          <span class="label">Planned</span><strong>${money(result.allocated)}</strong
           ><small>Actual ${money(result.actualAllocated)}</small>
         </article>
         <article class="metric-card">
-          <span class="label">Actual remaining</span
+          <span class="label">Left after spending</span
           ><strong>${money(result.actualRemaining)}</strong><small>Based on actual entries</small>
         </article>
       </div>
@@ -361,14 +361,14 @@ export function screen({
         <section class="panel breakdown">
           <div class="panel-heading">
             <div>
-              <h2>Planned allocations</h2>
+              <h2>Planned by section</h2>
             </div>
             <button class="text-button" data-view="budget">View budget →</button>
           </div>
           <div class="breakdown-list">${sectionTotals(result)}</div>
         </section>
         <section class="panel progress-panel">
-          <h2>Plan completion</h2>
+          <h2>Plan progress</h2>
           <div class="progress-number">${progress}<span>%</span></div>
           <progress
             max="100"
@@ -376,7 +376,7 @@ export function screen({
             aria-label="Budget entry completion ${progress}%"
           ></progress>
           <p>${filled} of ${lines.length} lines filled in. Blank lines aren't counted as $0.</p>
-          ${remain > 0 ? /* HTML */ `<p>${money(remain)} still to assign.</p>` : ''}
+          ${remain > 0 ? /* HTML */ `<p>${money(remain)} not planned yet.</p>` : ''}
           ${filled < lines.length ? blankButton : ''}
         </section>
       </div>`;
@@ -420,7 +420,6 @@ export function screen({
             type="text"
             autocomplete="off"
             value="${inputValue(plan, state.currency)}"
-            placeholder="—"
             data-item="${esc(item.id)}"
             data-field="planned"
             ${readonly ? 'readonly aria-label="Calculated planned amount"' : ''}
@@ -436,7 +435,6 @@ export function screen({
             type="text"
             autocomplete="off"
             value="${inputValue(actual, state.currency)}"
-            placeholder="—"
             data-item="${esc(item.id)}"
             data-field="actual"
             ${canRecord(item) ? '' : 'disabled readonly aria-label="Carry-in is planned only"'}
@@ -464,7 +462,7 @@ export function screen({
         );
         // A section with no lines yet stays visible in the plain view, so it can be filled in.
         if (!items.length && (g.items.length > 0 || term !== '' || showBlanks)) return '';
-        return /* HTML */ `<section class="budget-section" data-section-id="${esc(g.id)}">
+        return /* HTML */ `<section class="budget-section" data-section-id="${esc(g.id)}" data-kind="${esc(kindOf(g))}">
           ${sectionHeading(state, g, { index, count: result.groups.length, total: money(g.planned), editable })}
           ${sectionPanel(state, profile, g, editable)}
           <div class="table-wrap">
@@ -474,7 +472,7 @@ export function screen({
                   <th scope="col">Category</th>
                   <th scope="col">Planned</th>
                   <th scope="col">Actual</th>
-                  <th scope="col">Variance</th>
+                  <th scope="col">Difference</th>
                   <th scope="col"><span class="sr-only">Actions</span></th>
                 </tr>
               </thead>
@@ -534,12 +532,12 @@ export function screen({
           ><input id="show-blanks" type="checkbox" ${showBlanks ? 'checked' : ''} /> Show blank
           lines</label
         >
-        <div class="budget-total">Remaining <strong>${money(result.remaining)}</strong></div>
+        <div class="budget-total">Not planned yet <strong>${money(result.remaining)}</strong></div>
       </div>
       ${rollover(state)}
       ${sections || '<div class="empty-state">No matching categories. Try another search or add a category.</div>'}
       ${addSectionArea(state, profile, editable)}
-      <p class="table-note">Variance: a positive number means you're better off than planned.</p>`;
+      <p class="table-note">Difference: a positive number means you're better off than planned.</p>`;
   }
   function bills() {
     const { profile, result } = getComputed();

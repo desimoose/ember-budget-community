@@ -1316,7 +1316,7 @@ tbody tr:first-child td {
   }
 
   .table-wrap tbody td:nth-child(4)::before {
-    content: 'Variance';
+    content: 'Difference';
     color: var(--graphite);
     font-size: 11px;
   }

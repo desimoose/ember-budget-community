@@ -91,6 +91,8 @@ try {
           await click('.hero-summary summary');
         }
         await page.screenshot({ path: 'output/focus-home-' + width + '.png' });
+        // The totals cards live in the closed Month details section.
+        await click('.month-details > summary');
         await click('.metric-card summary');
         assert.ok(await one('.metric-card .detail-body14').isVisible());
         await click('#hide14');

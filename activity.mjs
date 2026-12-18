@@ -56,7 +56,7 @@ export function transactions(s, p) {
         ? `<span class="entry-label"><span class="entry-payee">${esc(t.payee)}</span>${t.note ? `<small class="entry-note">${esc(t.note)}</small>` : ''}</span>`
         : `<span>${esc(t.note || '')}</span>`;
       return `<div class="transaction-row" data-txn-id="${esc(t.id)}">
-        <span>${esc(t.date)}</span>
+        <span><time datetime="${esc(t.date)}">${esc(new Date(t.date + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }))}</time></span>
         <span>${esc(itemName)}</span>
         <span${refundClass}>${money(t.amount, s.currency)}${t.refund ? ' (Refund)' : ''}</span>
         ${description}
@@ -90,7 +90,7 @@ export function transactions(s, p) {
   return `
     <section class="activity"><h1>Activity</h1>
       ${entryRow(s, p)}${formHtml}
-      <div class="transactions-summary">Total after refunds ${money(subtotal, s.currency)}</div>
+      <div class="transactions-summary">Total this month ${money(subtotal, s.currency)}</div>
       ${filterControls(s, p)}<div class="transactions-list">
         ${transactionRows}
       </div>
@@ -494,17 +494,17 @@ export function bindActivity({ s, p, change, render, status }) {
       });
       dialog.querySelector('[data-add-part]').disabled = rows().length >= 20;
       if (total == null || amounts.includes(null)) {
-        left.textContent = 'Left to assign: check the amounts above.';
+        left.textContent = 'Left to split: check the amounts above.';
         left.dataset.state = '';
         return;
       }
       const gap = total - amounts.reduce((a, b) => a + b, 0);
       left.textContent =
         gap === 0
-          ? `Left to assign: ${money(0, s.currency)}. Every cent is assigned.`
+          ? `Left to split: ${money(0, s.currency)}. Every cent is split.`
           : gap > 0
-            ? `Left to assign: ${money(gap, s.currency)}`
-            : `Assigned ${money(-gap, s.currency)} more than the total`;
+            ? `Left to split: ${money(gap, s.currency)}`
+            : `Split ${money(-gap, s.currency)} more than the total`;
       left.dataset.state = gap === 0 ? 'done' : '';
     }
     function close() {

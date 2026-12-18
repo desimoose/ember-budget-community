@@ -64,7 +64,7 @@ export function entryRow(s, p) {
   const date = keep.date ?? todayIn(s.selectedMonth) ?? `${s.selectedMonth}-01`;
   const accounts = (s.accounts ?? []).filter((a) => a.profile === p.id);
   return `<form class="entry-row" data-entry-row novalidate aria-labelledby="entry-row-title" aria-describedby="entry-row-keys">
-    <div class="entry-row-head"><h2 id="entry-row-title">New entry</h2><p id="entry-row-keys">Tab moves along · Enter saves · Esc clears · in Date, t is today and + or − move a day</p></div>
+    <div class="entry-row-head"><h2 id="entry-row-title">New entry</h2><p id="entry-row-keys" class="sr-only">Tab moves along · Enter saves · Esc clears · in Date, t is today and + or − move a day</p></div>
     <div class="entry-row-fields">
       <label>Date<input name="entry-date" value="${esc(date)}" autocomplete="off" spellcheck="false" inputmode="numeric"></label>
       <label>Payee<input name="entry-payee" maxlength="60" autocomplete="off"></label>

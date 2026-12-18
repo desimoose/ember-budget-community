@@ -180,17 +180,17 @@ export function dashboard(s, p) {
     <div class="panel records">
       <div class="records-grid">
         <section class="records-feature">
-          <h2 id="actuals-heading">Actuals recorded</h2>
+          <h2 id="actuals-heading">Spending recorded</h2>
           <progress max="100" value="${r.coverage}" aria-labelledby="actuals-heading"></progress>
           <p>${Math.round(r.coverage)}% recorded · ${r.missing.length} missing</p>
         </section>
         <section class="records-feature">
-          <h2>Upcoming bills left to pay</h2>
+          <h2>Bills still to pay</h2>
           <p>${money(r.outstanding, s.currency)}</p>
         </section>
       </div>
       <div class="records-review">
-        <a href="#" data-view="close" class="review-link">Review discrepancies</a>
+        <a href="#" data-view="close" class="review-link">Check mismatches</a>
         <span class="review-counts">${r.overspent.length} overspent · ${r.mismatches.length} mismatches</span>
       </div>
       <section class="records-activity">
@@ -236,7 +236,7 @@ export function closing(s, p) {
   return `
     <div class="compact-heading">
       <h1>Reconcile month</h1>
-      <p class="intro">Compare opening balance + actual income − allocations to your statement. Use balances for the entire budget.</p>
+      <p class="intro">Compare opening balance + actual income − recorded spending and savings to your statement. Use balances for the entire budget.</p>
     </div>
 
     <div class="metrics-grid">
@@ -245,7 +245,7 @@ export function closing(s, p) {
         <strong>${actualIncome === null ? 'Needs income' : money(actualIncome, s.currency)}</strong>
       </article>
       <article class="panel setting-card">
-        <h2 class="small">Allocations</h2>
+        <h2 class="small">Recorded spending and savings</h2>
         <strong>${money(actualAllocated, s.currency)}</strong>
       </article>
       <article class="panel setting-card">

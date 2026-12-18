@@ -5,6 +5,8 @@ import { getProfile } from './core.mjs';
 import { reviewMonth } from './close.mjs';
 
 const folded = new Set();
+// Sections the person opened themselves, so an empty one stays open after re-renders.
+const opened = new Set();
 function dialog(title, html, parent = document.getElementById('app')) {
   const d = document.createElement('dialog');
   d.className = 'dialog14';
@@ -74,6 +76,17 @@ function search(ctx) {
 function budget(root, ctx) {
   const s = ctx.state,
     p = ctx.profile;
+  const hasAmount = (el, sel = 'tr[data-row] input') =>
+    [...el.querySelectorAll(sel)].some((i) => i.value.trim() !== '');
+  // While a month is being planned every section stays open. Once spending is
+  // recorded (any Actual amount), sections with nothing in them fold to one line.
+  const started = hasAmount(root, 'tr[data-row] input[id^="actual-"]');
+  const sections = [...root.querySelectorAll('.budget-section')];
+  // Column headings show on the first section that is open (CSS hides the rest).
+  const markHeads = () => {
+    const first = sections.find((sec) => !sec.querySelector('.table-wrap')?.hidden);
+    for (const sec of sections) sec.classList.toggle('heads14', sec === first);
+  };
   for (const section of root.querySelectorAll('.budget-section')) {
     const key = JSON.stringify([s.selectedProfile, section.dataset.sectionId]);
     const table = section.querySelector('.table-wrap'),
@@ -89,13 +102,30 @@ function budget(root, ctx) {
       toggle.setAttribute('aria-label', (open ? 'Collapse ' : 'Expand ') + name);
     }
     head.prepend(toggle);
-    show(!folded.has(key) || !!root.querySelector('#search')?.value);
+    // Income never folds on its own: it is what every other line is planned against.
+    const empty = started && section.dataset.kind !== 'income' && !hasAmount(section);
+    if (empty) {
+      section.classList.add('empty14');
+      const note = document.createElement('span');
+      note.className = 'empty-note14';
+      note.textContent = 'Nothing planned';
+      head.append(note);
+    }
+    const fold = folded.has(key) || (empty && !opened.has(key));
+    show(!fold || !!root.querySelector('#search')?.value);
     toggle.onclick = () => {
-      if (table.hidden) folded.delete(key);
-      else folded.add(key);
+      if (table.hidden) {
+        folded.delete(key);
+        opened.add(key);
+      } else {
+        folded.add(key);
+        opened.delete(key);
+      }
       show(table.hidden);
+      markHeads();
     };
   }
+  markHeads();
   for (const row of root.querySelectorAll('tr[data-row]')) {
     const id = row.dataset.row;
     const current = linePreference(s, id);
@@ -178,8 +208,8 @@ function overview(root, ctx) {
     root.querySelector('.hero-summary'),
     [
       ['Planned income', cash(r.income)],
-      ['Less planned allocations', cash(r.allocated)],
-      ['Remaining to assign', cash(r.remaining)],
+      ['Minus everything planned', cash(r.allocated)],
+      ['Not planned yet', cash(r.remaining)],
     ],
     'Open budget',
     () => ctx.navigate('budget'),
@@ -197,7 +227,7 @@ function overview(root, ctx) {
     left,
     [
       ['Recorded income', cash(r.actualIncome)],
-      ['Recorded allocations', cash(r.actualAllocated)],
+      ['Recorded spending and savings', cash(r.actualAllocated)],
     ],
     'Open activity',
     () => ctx.navigate('transactions'),

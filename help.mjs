@@ -13,7 +13,7 @@ month</h1>
 <p>Use the five tabs at the bottom of your phone or the sidebar on a computer. Choose a month and year at the top. Open <b>More</b> for accounts, imports, reports, reconciliation, Settings and Help. Older pictures show Home as Overview and Activity as Transactions.</p>
 <details><summary>Read a card or find a payment</summary>
 <p>Tap a card marked + for the calculation and next action. Here, $5,000 of planned income less $160 assigned leaves $4,840 to budget. Your bank balance can be different.</p>
-${photo('assign','Expanded Remaining to assign card showing $4,840','Tap the minus sign to close the card.')}
+${photo('assign','Expanded Not planned yet card showing $4,840','Tap the minus sign to close the card.')}
 <p>Search finds payments and categories across saved months. Hide balances covers the screen. Use Lock now when leaving your device. Under More, you can opt to reopen your last screen in this tab.</p></details>
 <details><summary>Make next month quicker</summary>
 <p>In Budget, tap a star for a note or favourite shared across months. After saving one, you need Ember 2.2 or later to open your budget. Keep a backup before switching versions.</p>
@@ -116,8 +116,8 @@ assigned</th><td>5,000</td><td>5,015</td></tr><tr><th>Remaining</th><td>0</td><t
 pays older debt, the $30 subscription is separate from the business set-aside, and the emergency deposit
 is extra savings. Count each dollar only
 once.</p>
-<p>Clear Search. Choose <b>Show blank lines</b> on Home to find missing planned amounts. Enter
-<b>0</b> in every other unused Planned field. Open <b>Home</b>. Remaining to assign should be
+<p>Clear Search. On Home, open <b>Month details</b> and choose <b>Show blank lines</b> to find missing planned amounts. Enter
+<b>0</b> in every other unused Planned field. Open <b>Home</b>. Not planned yet should be
 <b>$0</b> and Plan completion should be <b>100%</b>. Completion counts filled-in lines. A zero balance means
 the plan gives all your income a purpose, including
 savings.</p>
@@ -135,7 +135,7 @@ ${photo(
   'A groceries line with $350 planned, $385 actual and negative $35 variance',
   'Search for a line to isolate it. The section total still includes the other lines.',
 )}
-<p><b>Variance</b> shows the difference. Groceries are $35 over plan, so the variance is −$35. Transit is
+<p><b>Difference</b> compares the two. Groceries are $35 over plan, so the difference is −$35. Transit is
 $20 under plan, so it shows +$20. For income, a positive variance means you earned more than
 planned.</p>
 <p><b>Typing many entries?</b> On a screen wider than 900 pixels, Activity has an entry row above the list with Date, Payee, Category, Amount, Account and Note. Tab moves to the next field. Enter saves and starts a new row. Esc clears the row. In Date, type t for today, or + and − to move one day. Category filters as you type. On a phone, use the plus button.</p>
@@ -159,7 +159,7 @@ ${photo(
 against your records. If you actually moved only $335 to the emergency fund, correct that Actual
 amount to bring the remainder to zero. If the $350 transfer happened, keep the shortfall
 visible.</p></section>
-<section id="backup"><h2>Lock your ledger</h2><p>On Home or in Settings choose <b>Set master passphrase</b>. Back up first, close other Ember tabs and use a unique phrase with at least 15 characters. Store the safety pass separately in a password manager or on paper. Enter it again to confirm. Anyone with this pass and the ledger can reset access.</p><p>Choose <b>Lock now</b> before stepping away. Your tab locks after five idle minutes and on reload. To reset a forgotten phrase, choose <b>Use safety pass</b> on the unlock screen and save the new safety pass. Changing your phrase rotates both keys. Neither key restores deleted browser data. If both are lost, use a separate backup in a fresh browser profile.</p><p>Encryption protects stored ledger records and checkpoints. Preferences, downloaded JSON and CSV, older files and records visible in an unlocked session are outside that protection. An encrypted .ember backup has its own passphrase.</p><h2>Save a copy you can
+<section id="backup"><h2>Lock your ledger</h2><p>On Home or in Settings choose <b>Add a passphrase</b>. Back up first, close other Ember tabs and use a unique phrase with at least 15 characters. Store the safety pass separately in a password manager or on paper. Enter it again to confirm. Anyone with this pass and the ledger can reset access.</p><p>Choose <b>Lock now</b> before stepping away. Your tab locks after five idle minutes and on reload. To reset a forgotten phrase, choose <b>Use safety pass</b> on the unlock screen and save the new safety pass. Changing your phrase rotates both keys. Neither key restores deleted browser data. If both are lost, use a separate backup in a fresh browser profile.</p><p>Encryption protects stored ledger records and checkpoints. Preferences, downloaded JSON and CSV, older files and records visible in an unlocked session are outside that protection. An encrypted .ember backup has its own passphrase.</p><h2>Save a copy you can
 restore</h2>
 <p>Ember saves in this browser on this device. When you create your first budget, Ember asks the browser to keep its data. Settings shows whether the browser agreed. Clearing site data, closing a private session or using a
 different browser or address can still make your budget unavailable. JSON and CSV exports are readable. The optional .ember file is encrypted. Use a locked browser profile on a shared computer.</p><p><b>Try a recovery drill.</b> Save an encrypted copy. In a fresh browser profile, open the same trusted Ember address and load the file in Settings. Check a familiar balance and your next bill before relying on the copy. Keep the original profile until you finish.</p>
@@ -193,7 +193,7 @@ afterward.</li></ol>
 <p>Wait for Offline copy ready in Settings. In Edge or Chrome choose Install app if offered. In Safari on iPhone choose Share, then Add to Home Screen. Open the Ember link in Safari or Chrome and choose Add to Home Screen. Installed apps can have separate storage, so check your numbers before you start.</p></section>
 <section id="tools"><h2>Track receipts and accounts</h2><p>In Accounts, set an opening balance for each asset or liability account. Only entries assigned to an account change its balance. Use the transfer form in Accounts to record both sides of a move between your accounts. In Activity, filter the list by text, dates or line, and export it as CSV. A refund reverses its entry, and Undo puts it back.</p><p>Insights shows your recorded monthly trends and an annual pace based on the months you’ve filled in. That estimate assumes the same pace continues.</p><p>The <b>Net worth</b> panel in Insights shows assets, liabilities and net worth at each month end for the year you pick, as a chart. Choose <b>Show table</b> for the same numbers. A month without account data shows a gap instead of zero.</p></section>
 
-<section id="reconcile"><h2>Reconcile and close a month</h2><p>For bills you choose status-only, record payment, or link an existing transaction to the bill. Never create duplicate entries for the same bill. To reconcile the selected budget, take the opening balance, add actual income, subtract allocations, and compare to the ending balance. Closing a month locks all entries until you reopen it. Review missing actuals and any paid bill without a recorded payment. A matching ending balance alone cannot prove every entry is correct.</p></section>
+<section id="reconcile"><h2>Reconcile and close a month</h2><p>For bills you choose status-only, record payment, or link an existing transaction to the bill. Never create duplicate entries for the same bill. To reconcile the selected budget, take the opening balance, add actual income, subtract recorded spending and savings, and compare to the ending balance. Closing a month locks all entries until you reopen it. Review missing actuals and any paid bill without a recorded payment. A matching ending balance alone cannot prove every entry is correct.</p></section>
 
 <section id="statements"><h2>Import a bank file</h2>
 <p>Open <b>Import</b>, choose the account and pick the CSV file your bank gives you, or paste its text. Ember finds the header row, even below a few lines of bank details, and reads commas or semicolons. Map the date, description and amount columns. Ember reads dates such as 2027-01-31, 01/31/2027, 31/01/2027, 31.01.2027, 2027/01/31, 31-Jan-2027 and 31 Jan 2027. When every date fits both day-first and month-first, Ember asks which one your bank uses and shows sample rows both ways.</p>
@@ -218,11 +218,11 @@ ${photo('account-reconciled', 'Chequing and Savings reconciled to $650 and $450'
 wrong</h2>
 <details><summary>Where did my entries go?</summary><p>Check the budget, month, browser and address. Clear
 Search and choose All sections. Turn off the blank-line filter if it is active. On a phone, each line
-stacks Planned, Actual and Variance in a single card. An archived budget is listed under Settings → Budgets. If you cleared storage, restore a saved
+stacks Planned, Actual and Difference in a single card. An archived budget is listed under Settings → Budgets. If you cleared storage, restore a saved
 copy.</p></details>
 <details><summary>Why is there a dash or a negative number?</summary><p>Enter planned income to see
-Remaining to assign. A negative value means you assigned more than you expect to earn. Reduce a planned
-amount or correct missing income. Variance needs both Planned and Actual on the same
+Not planned yet. A negative value means you assigned more than you expect to earn. Reduce a planned
+amount or correct missing income. Difference needs both Planned and Actual on the same
 line.</p></details>
 <details><summary>How do I change a percentage?</summary><p>Change the rate next to the line’s Planned amount. To go back to a fixed figure, switch it to Amount. Income lines can’t be percentages, because the percentage is taken from planned income.</p></details>
 <details><summary>Why can’t I delete a section or budget?</summary><p>Ember won’t delete a section or line that holds entries or paid marks. The message names the months involved. Move or remove those entries first. A budget with data can be archived instead.</p></details>

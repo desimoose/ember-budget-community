@@ -56,6 +56,31 @@ try {
     return r.right - parseFloat(getComputedStyle(e).paddingRight);
   });
   near(totalRight, varRight, 'section total over Variance');
+  // Declutter: a section with no amounts folds to one line once the budget has
+  // amounts; Income never folds, even when it is empty.
+  const folded = p.locator('.budget-section.empty14');
+  assert.ok((await folded.count()) > 0, 'empty sections fold');
+  assert.ok(await folded.first().locator('.table-wrap').isHidden(), 'folded table hidden');
+  // Clear Income one field at a time; if Income folded, no field is left to clear.
+  const incomeInputs = p.locator('.budget-section[data-kind=income] tr[data-row] input:visible:not([readonly])');
+  for (let i = 0; i < 12; i++) {
+    const at = (await incomeInputs.evaluateAll((els) => els.map((e) => e.value))).findIndex((v) => v !== '');
+    if (at < 0) break;
+    await incomeInputs.nth(at).fill('');
+    await incomeInputs.nth(at).press('Tab');
+    await p.waitForTimeout(150);
+  }
+  assert.ok(
+    await p.locator('.budget-section[data-kind=income] .table-wrap').first().isVisible(),
+    'empty Income stays open',
+  );
+  // Folding Income keeps the column headings visible on the next open section.
+  await p.locator('.budget-section[data-kind=income] .fold14').click();
+  assert.ok(
+    (await p.locator('.budget-section thead th:visible').evaluateAll((els) => els.filter((e) => e.getBoundingClientRect().height > 8).length)) >= 4,
+    'headings visible with Income folded',
+  );
+  await p.locator('.budget-section[data-kind=income] .fold14').click();
   // Row menus stay icons, and Accounts still hides its desktop toggle.
   assert.equal(await p.locator('tr[data-row] .toggle18 svg').count() > 0, true, 'row menu icon');
 
@@ -66,6 +91,12 @@ try {
   assert.ok(actions.length === 2 && actions[1].left - actions[0].right <= 12, 'calendar actions grouped');
   const row = await p.locator('.bill-row').first().evaluate((r) => [...r.children].map((c) => Math.round(c.getBoundingClientRect().top)));
   assert.ok(row.every((t) => t === row[0]), 'bill row columns share a top line ' + row);
+  // Activity leads with the list; the entry row opens from its heading button.
+  await p.click('nav [data-view="transactions"]');
+  assert.ok(await p.locator('[data-entry-row]').isHidden(), 'entry row starts hidden');
+  await p.click('.add-entry18');
+  assert.ok(await p.locator('[data-entry-row]').isVisible(), 'entry row opens');
+  assert.equal(await p.locator('.editor18:visible').count(), 0, 'full editor hidden until Edit');
   // Accounts keeps its row toggle hidden on desktop.
   await p.click('.mobile-more-trigger');
   await p.click('.more-destinations [data-view="accounts"]');
@@ -88,6 +119,17 @@ try {
   // Phones still show the save status line.
   await p.setViewportSize({ width: 390, height: 850 });
   assert.ok((await box('#save-status')).width > 20, 'save status visible on phones');
+  // A brand-new budget (income only, no spending recorded) keeps every section open.
+  const fresh = await b.newPage({ reducedMotion: 'reduce', viewport: { width: 1440, height: 900 } });
+  await fresh.goto(base);
+  await fresh.fill('#start-plan [name=income]', '3000');
+  await fresh.click('#start-plan button.primary');
+  await fresh.waitForSelector('.hero-summary');
+  await fresh.click('nav [data-view="budget"]');
+  await fresh.waitForSelector('.budget-section');
+  assert.equal(await fresh.locator('.budget-section.empty14').count(), 0, 'new budget: nothing folded');
+  assert.equal(await fresh.locator('.budget-section .table-wrap[hidden]').count(), 0, 'new budget: every section open');
+  await fresh.close();
   console.log('PASS app bar at 1440/1024/960, first-run column, Home rhythm, Budget totals, Calendar rows, focus clearance, phone save status');
 } finally {
   await b?.close();

@@ -263,3 +263,96 @@ body .content .welcome-options :is(a, button) {
     margin-bottom: var(--space-3);
   }
 }
+
+/* ---- Declutter pass ---------------------------------------------------- */
+
+/* Home hierarchy: "Left to spend" (the dark card) is the one heavy block.
+   "Not planned yet" follows it as a plain card with a smaller figure. */
+body .content[data-screen='overview'] .hero-summary {
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+body .content[data-screen='overview'] .hero-summary .remaining-value {
+  font-size: 32px;
+  letter-spacing: -0.04em;
+}
+body .content .month-details {
+  margin-top: var(--space-3);
+}
+body .content[data-screen] .drawer18.month-details > summary {
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+body .content .month-details[open] > summary {
+  margin-bottom: var(--space-2);
+}
+
+/* Activity: the full editor appears only when a row's Edit opens it. */
+body .content .editor18:not([open]) {
+  display: none;
+}
+
+/* Budget: favourite and row menus appear with the row under the pointer or
+   keyboard focus. Starred or noted lines keep their marker. */
+@media (hover: hover) {
+  body .content tr[data-row] :is(.star14:not(.has14), .toggle18) {
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+  body .content tr[data-row]:is(:hover, :focus-within) :is(.star14, .toggle18),
+  body .content tr[data-row] .toggle18[aria-expanded='true'] {
+    opacity: 1;
+  }
+}
+/* Sections with nothing planned fold to one line. */
+body .content .budget-section.empty14 .section-total {
+  display: none;
+}
+body .content .empty-note14 {
+  margin-left: var(--space-1);
+  color: var(--graphite);
+  font-size: 14px;
+  font-weight: 400;
+}
+body .content .budget-section.empty14 .section-title {
+  margin-bottom: 0;
+}
+/* One set of column headings: every section shares the same column widths, and
+   only the first shows its headings. Later headings stay in the table for screen
+   readers but take no visible space. */
+@media (min-width: 901px) {
+  body .content .budget-section table {
+    table-layout: fixed;
+  }
+  body .content .budget-section thead th:nth-child(2),
+  body .content .budget-section thead th:nth-child(3) {
+    width: 24%;
+  }
+  body .content .budget-section thead th:nth-child(4) {
+    width: 15%;
+  }
+  body .content .budget-section thead th:nth-child(5) {
+    width: 8px;
+  }
+  body .content .budget-section:not(.heads14) thead th {
+    height: 0;
+    padding-block: 0;
+    border: 0;
+    line-height: 0;
+    color: transparent;
+    background: transparent;
+    overflow: hidden;
+  }
+  body .content .budget-section:not(.heads14) thead tr {
+    background: transparent;
+  }
+}
+
+/* Phones: the bar's + already adds an entry and the inline entry row is not shown
+   there, so the heading button would do nothing. */
+@media (max-width: 900px) {
+  body .content .add-entry18 {
+    display: none;
+  }
+}

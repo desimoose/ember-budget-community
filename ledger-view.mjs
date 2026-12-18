@@ -99,9 +99,35 @@ export function simplify(view) {
     toggle(b, filters);
     const list = one('.transactions-list');
     const breakdown = one('#category-breakdown')?.closest('details');
-    if (breakdown) list.after(breakdown);
+    if (breakdown) {
+      breakdown.querySelector('summary').textContent = 'Totals by category';
+      list.after(breakdown);
+    }
     list.after(editor);
-    if (!list.children.length) list.textContent = 'Use + to record your first transaction.';
+    // The list leads. The quick entry row opens from one button beside the heading;
+    // the full editor above stays hidden until a row's Edit opens it.
+    const entry = one('[data-entry-row]');
+    if (entry && !entry.contains(document.activeElement)) {
+      const add = document.createElement('button');
+      add.type = 'button';
+      add.className = 'button primary add-entry18';
+      add.textContent = 'Add a transaction';
+      const h1 = one('.activity > h1');
+      if (h1) {
+        const head = document.createElement('div');
+        head.className = 'page-heading';
+        h1.before(head);
+        head.append(h1, add);
+      }
+      entry.hidden = true;
+      add.onclick = () => {
+        entry.hidden = false;
+        add.hidden = true;
+        entry.querySelector('input')?.focus();
+      };
+    }
+    if (!list.children.length)
+      list.textContent = 'No transactions this month yet. Use Add to record one.';
     for (const row of all('.transaction-row')) {
       const edit = row.querySelector('[data-edit]');
       const extra = document.createElement('div');
@@ -116,9 +142,19 @@ export function simplify(view) {
     }
   }
   if (view === 'overview') {
-    const lower = one('.overview-lower');
-    if (lower) group('Allocation and plan progress', [lower]);
     one('.records + button[data-view=goals]')?.remove();
+    // Order by what people check most: what's left to spend and what's due, then
+    // what's still unplanned, then the routine checks. Totals and records wait in
+    // one closed section.
+    const daily = one(':scope > .daily10'),
+      hero = one(':scope > .hero-summary');
+    if (daily && hero) daily.after(hero);
+    const details = group('Month details', [
+      one(':scope > .metric-grid'),
+      one(':scope > .panel.records'),
+      one('.overview-lower'),
+    ]);
+    details?.classList.add('month-details');
   }
   if (view === 'goals') {
     const pots = one('.pots'),

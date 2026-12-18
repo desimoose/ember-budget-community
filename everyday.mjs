@@ -215,9 +215,9 @@ function dashboard(ctx, root) {
     '<li><span>' + esc(label) + '</span><strong>' + esc(cash(n)) + '</strong></li>';
   const card = document.createElement('section');
   card.className = 'daily10';
-  card.innerHTML = `<div class="money10"><details><summary><span>${a.left < 0 ? 'Over spending plan' : 'Left in spending categories'}</span><strong>${cash(Math.abs(a.left))}</strong>
+  card.innerHTML = `<div class="money10"><details><summary><span>${a.left < 0 ? 'Over spending plan' : 'Left to spend'}</span><strong>${cash(Math.abs(a.left))}</strong>
  <progress max="100" value="${Math.max(0, Math.min(100, pct ?? 0))}" aria-label="Spending plan used"></progress>
- <p>${cash(a.spent)} spent of ${cash(a.plan)}${pct == null ? '' : ' · ' + pct + '% used'}${elapsed === null ? '' : ' · ' + elapsed + '% of month elapsed'}</p>
+ <p>${cash(a.spent)} spent of ${cash(a.plan)}${pct == null ? '' : ' · ' + pct + '% used'}${elapsed === null ? '' : ' · ' + elapsed + '% of the month gone'}</p>
  <span>How this is calculated</span></summary><p>Bills, living and business plans minus recorded spending, including refunds and unplanned costs. Savings and debt are separate. Your bank balance may differ.</p>
  <ul>${rows.map((i) => line(i.name, (i.planned ?? 0) - (i.actual ?? 0))).join('')}</ul></details></div>
  <div class="due10"><button data-jump="bills">Upcoming bills <span>View bills</span></button><ul>${

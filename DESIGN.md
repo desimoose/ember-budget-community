@@ -20,6 +20,16 @@ Home stacks its blocks 16 pixels apart. Cards use a 12 pixel radius and 24 pixel
 
 These rules live in `rhythm.css`, loaded last, and `npm run test:layout` checks them at 1440 pixels.
 
+## Less on screen, in plain words
+
+Home answers two questions in order: how much is left to spend this month, and what is due. "Left to spend" is the one heavy card. "Not planned yet" follows as a plain card, then Before payday and Weekly review as single rows. The totals cards, records and plan progress wait in one closed Month details section.
+
+On Budget, every section stays open while a month is being planned. Once spending is recorded, a section with no amounts folds to its name and "Nothing planned". Income never folds. On wide screens column headings show once, on the first open section; phone rows keep their own labels. Favourite stars and row menus appear with the row under the pointer or keyboard focus.
+
+Activity leads with the month's list. The quick entry row opens from Add a transaction, and the full editor appears only from a row's Edit. Dates read as "Dec 2".
+
+Screens use everyday words: Left to spend, Not planned yet, Difference, Spending recorded, Check mismatches, Total this month, Left to split, Add a passphrase. `tests/plain-words.test.mjs` fails if a retired term returns. Exported files keep their original column names so older imports still match.
+
 ## Motion has a job
 
 - The website sculpture responds to the pointer and scrolling. Pause freezes the scene. A still image covers browsers without WebGL.

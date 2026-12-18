@@ -415,8 +415,8 @@ export function lockControls(view, blocked) {
   const bar = document.createElement('div');
   bar.className = 'security-bar';
   bar.innerHTML = encrypted()
-    ? `<span>Encrypted · Locks after 5 minutes idle</span><button class="button secondary" id="lock-now">Lock now</button>${view === 'settings' ? '<button class="button secondary" id="rotate-key">Change master passphrase</button>' : ''}`
-    : `<span>Local ledger · Unencrypted</span><button class="button secondary" id="protect-ledger">Set master passphrase</button>`;
+    ? `<span>Locked with a passphrase · Locks after 5 idle minutes</span><button class="button secondary" id="lock-now">Lock now</button>${view === 'settings' ? '<button class="button secondary" id="rotate-key">Change master passphrase</button>' : ''}`
+    : `<span>Saved on this device · No passphrase yet</span><button class="button secondary" id="protect-ledger">Add a passphrase</button>`;
   if (view === 'settings') root.querySelector('.page-heading').after(bar);
   else root.prepend(bar);
   bar.querySelector('#protect-ledger')?.addEventListener('click', () => setup(dialog()));
