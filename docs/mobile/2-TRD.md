@@ -52,7 +52,7 @@ Confirmed from vendor pages on 28 December 2026 unless marked.
 
 ## Building for iOS without a Mac
 
-Use a GitHub Actions macOS runner. The simulator build needs no Apple account. Phone and TestFlight builds need a paid Apple Developer membership and signing secrets, which the owner adds in GitHub. Runner support for Xcode 27 must be checked in Phase 0. A borrowed or rented Mac is the fallback.
+Use a GitHub Actions macOS runner. The simulator build needs no Apple account. Phone and TestFlight builds need a paid Apple Developer membership and signing secrets, which the owner adds in GitHub. Use the `xcode-27` runner: `macos-latest` stops at Xcode 26. A borrowed or rented Mac is the fallback.
 
 ## Build
 

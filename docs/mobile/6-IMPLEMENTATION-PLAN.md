@@ -6,7 +6,7 @@
 |---|---|
 | 0 and 1, Android | Built and tested on an emulator with Android 17, including the shrunk release build. Not tried on a physical phone |
 | 2, sync | Dropped, see below |
-| 3, iPhone | Written, with a build and simulator workflow. Never compiled |
+| 3, iPhone | Compiles with Xcode 27.1 and passes nine self-tests in the iPhone 17 simulator. Not tried on a physical iPhone |
 | 4, phone features | Biometric unlock built on both. Bill reminders not built |
 | 5, stores | Listing, privacy text and signing steps ready. Nothing submitted |
 

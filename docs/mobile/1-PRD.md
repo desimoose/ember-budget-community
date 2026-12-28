@@ -1,6 +1,6 @@
 # Ember for Android and iOS · Product requirements
 
-Status: built on 28 December 2026 from Ember 2.4.0. Android is tested on an emulator. The iPhone app is written but has not been compiled. Changes from the first draft are listed in `6-IMPLEMENTATION-PLAN.md`.
+Status: built on 28 December 2026 from Ember 2.4.0. Android is tested on an emulator. The iPhone app compiles and passes a short self-test in the iPhone simulator. It has not been tried on a real iPhone. Changes from the first draft are listed in `6-IMPLEMENTATION-PLAN.md`.
 
 ## Goal
 
