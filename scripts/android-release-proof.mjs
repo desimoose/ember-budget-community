@@ -93,6 +93,8 @@ await pause(1500);
 shell(`am start -W -n ${APP}/.MainActivity`);
 await tap(words(/^Choose a passphrase$/));
 const phrase = 'fictional phrase for tests';
+await pause(1500);
+await hideKeyboard();
 const code = (await find(words(/^([0-9A-F]{8}-){7}[0-9A-F]{8}$/))).text;
 await type(fields()[0], phrase);
 await hideKeyboard();

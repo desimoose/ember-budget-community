@@ -777,3 +777,25 @@ body .quick-overlay .quick-sheet .quick-actions {
 .native form[data-reconcile] button[type='submit'] {
   margin-bottom: 20px;
 }
+
+/* Show and Hide sit inside the right edge of a passphrase field. */
+.native .phone-secret {
+  position: relative;
+}
+.native .phone-secret input {
+  padding-right: 68px;
+}
+.native .phone-show {
+  position: absolute;
+  right: 4px;
+  bottom: 3px;
+  min-width: 56px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ember-text);
+  font: 600 14px Inter, sans-serif;
+}
+.native .phone-secret:has(.phone-invalid) .phone-show {
+  bottom: 31px;
+}

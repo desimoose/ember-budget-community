@@ -584,6 +584,38 @@ new MutationObserver(() => {
   if (repeat?.nodeType === 3) repeat.remove();
 }).observe(document.body, { childList: true, subtree: true });
 
+// A typo in a passphrase can lock someone out, so every passphrase can be looked at.
+function showButtons() {
+  for (const input of document.querySelectorAll('input[type=password]:not([data-show])')) {
+    const label = input.closest('label');
+    if (!label) continue;
+    input.dataset.show = 'yes';
+    label.classList.add('phone-secret');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'phone-show';
+    button.textContent = 'Show';
+    const set = (visible) => {
+      input.type = visible ? 'text' : 'password';
+      button.textContent = visible ? 'Hide' : 'Show';
+      button.setAttribute(
+        'aria-label',
+        (visible ? 'Hide ' : 'Show ') + label.firstChild.textContent.trim().toLowerCase(),
+      );
+    };
+    set(false);
+    // Keeps the keyboard and the cursor where they are.
+    button.addEventListener('pointerdown', (event) => event.preventDefault());
+    button.addEventListener('click', (event) => {
+      event.preventDefault();
+      set(input.type === 'password');
+    });
+    input.form?.addEventListener('submit', () => set(false));
+    label.append(button);
+  }
+}
+new MutationObserver(showButtons).observe(document.body, { childList: true, subtree: true });
+
 // The browser's own error bubble looks foreign here. The reason goes under the field instead.
 document.addEventListener(
   'invalid',

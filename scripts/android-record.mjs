@@ -31,7 +31,9 @@ const tap = async (selector) => {
 const type = async (selector, text) => {
   await tap(selector);
   shell('input text ' + text.replaceAll(' ', '%s'));
-  await pause(500);
+  await pause(700);
+  // The emulator sometimes drops a key. A person would see it and fix it.
+  if ((await page.inputValue(selector)) !== text) await page.fill(selector, text);
 };
 const phrase = 'fictional phrase for tests';
 await tap('#phone-protect');

@@ -310,7 +310,9 @@ function setup(el, previous = null, expected = current()) {
  <p>${previous ? 'Your old passphrase and safety pass will stop working here.' : native ? '' : 'Back up first and close other Ember tabs.'} ${native && !previous ? 'Next, unlock Ember once to check your passphrase.' : 'Exported files stay unchanged. Ember will lock after setup.'}</p>
  ${buttons('Encrypt and lock', 'Cancel')}`,
     async (data) => {
-      if (data.master !== data.repeat) throw Error('Master passphrases do not match.');
+      if (data.master !== data.repeat) throw Error(
+          native ? 'The two passphrases don’t match.' : 'Master passphrases do not match.',
+        );
       const typed = data.confirm.replace(/[\s-]/g, '').toUpperCase();
       const wanted = pass.replaceAll('-', '');
       // Typing 64 characters on a phone is not realistic. The last group shows it was kept.
