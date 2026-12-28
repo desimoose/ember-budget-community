@@ -27,26 +27,26 @@ One JSON file in the app's private data folder, and one localStorage number, `em
 
 ### At every start, before anything is saved
 
-`app.mjs:742` saves a blank ledger when storage is empty. Mirroring that save would destroy the good copy. So this check runs before `unlock()` and `loadState()`, and blocks all ledger and copy writes until it finishes.
+`decideCopy()` in `secure-store.mjs` makes this choice, and `tests/mobile.test.mjs` covers each row.
 
 | Ledger | Copy | Action |
 |---|---|---|
-| Encrypted | Readable, or locked with an older key | Finish the lock first: replace the copy and delete temporary files. If the copy may hold newer changes, encrypt it into recovery history after unlock before deleting it |
-| Good | Same or older | Refresh the copy |
-| Good | Newer | Ask. Keep both |
-| Missing or damaged | Good | Ask. Keep the damaged text or the unused copy |
-| Missing | Missing | New user. Continue |
+| Good | Missing, older or unreadable | Write the copy again. An unreadable one is kept aside |
+| Good | Higher number | Use the copy. It is simply a later save that Android dropped |
+| Good | Same number, different text | Ask. The one not chosen is set aside |
+| Missing or cut off | Good | Ask: restore, or start fresh and set the copy aside |
+| Missing | Unreadable | Say so and offer to try again. Never treated as a new phone |
+| Missing | Missing | New person |
 
 ### Rules
 
-1. `raw` is copied as stored. If the ledger is locked, the copy is locked.
-2. Every write to `ember-budget-v1` updates it. Those are in `secure-store.mjs`, `vault.mjs:235` and `lock-ui.mjs:337`. A test fails if a new direct write appears.
-3. Write a temporary file, check it, then replace the old one. Writes run in order and the latest wins.
-4. Turning on the lock or changing the passphrase waits for the copy to be replaced before `lock(true)` reloads the page (`lock-ui.mjs:346`). If the app is killed first, the start check finishes the job.
-5. Start fresh archives the old copy. It is deleted only when the person asks.
-6. A restore marks a linked phone "review required". The mark is applied after unlock and before any sync, using the same protection as `requireRestoreReview()` (`devices.mjs:35`). Otherwise an old copy could replace newer shared data.
-7. If the copy cannot be written, the main save still counts and Settings shows a warning.
-8. The demo never writes it.
+1. Only an encrypted ledger is copied. The native side refuses anything else.
+2. Every ledger write goes through `storeLedger()`. A test fails if a direct write appears.
+3. The number is saved before the ledger, so an older save can never look newer.
+4. Each copy is written to a new file, swapped in and read back.
+5. A passphrase change waits for the copy before recovery history is re-encrypted.
+6. Budgets set aside are listed in Settings and on the lock screen, and none is deleted until its replacement has been read back.
+7. If the copy cannot be written, the save still counts and the header says so.
 
 It does not protect against uninstalling, a lost phone or clearing app data. The app must still ask for outside backups.
 
@@ -66,4 +66,4 @@ Scheduled notifications are held by the system outside Ember's encryption. By de
 
 ## Temporary export files
 
-Kept in the app's private cache under the export's own name. Android can report a share as finished before the other app has read the file, so files are not deleted at once. Files older than 24 hours are removed at launch. Until then, a JSON or CSV export is readable text inside the app's storage, and the export warning says so.
+Android writes straight to the chosen place, so there is none. iPhone needs a temporary file while its save screen is open. It is deleted when that screen closes, and any left behind is removed at the next launch.

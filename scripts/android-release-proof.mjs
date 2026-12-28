@@ -1,7 +1,8 @@
 // Uses the finished release build by touch alone. Release builds refuse browser tooling, and code
 // shrinking can break native features that work in a debug build. Usage: node ... <signed.apk>
 import assert from 'node:assert/strict';
-import { APP, adb, pause, shell } from './android-driver.mjs';
+import { APP, adb, pause, serial, shell } from './android-driver.mjs';
+if (!/^emulator-/.test(serial)) throw Error('This test clears Ember’s data, so it runs only on an emulator.');
 const apk = process.argv[2];
 const pass = (text) => console.log('PASS', text);
 const nodes = () => {

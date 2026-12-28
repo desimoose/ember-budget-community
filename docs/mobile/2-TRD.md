@@ -1,5 +1,7 @@
 # Ember for Android and iOS · Technical requirements
 
+> Written before the build. Sync, the share sheet and the Keyboard plugin below were dropped. `6-IMPLEMENTATION-PLAN.md` lists what changed, and `mobile/README.md` describes the app as built.
+
 ## Approach
 
 Use Capacitor 9: a small native app that shows Ember's existing files from inside the package. Nothing is loaded from the website except sync requests.

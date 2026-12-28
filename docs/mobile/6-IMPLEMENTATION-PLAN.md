@@ -1,5 +1,25 @@
 # Ember for Android and iOS · Implementation plan
 
+## Where it stands
+
+| Phase | State on 28 December 2026 |
+|---|---|
+| 0 and 1, Android | Built and tested on an emulator with Android 17, including the shrunk release build. Not tried on a physical phone |
+| 2, sync | Dropped, see below |
+| 3, iPhone | Written, with a build and simulator workflow. Never compiled |
+| 4, phone features | Biometric unlock built on both. Bill reminders not built |
+| 5, stores | Listing, privacy text and signing steps ready. Nothing submitted |
+
+What changed while building, and why:
+
+- **No sync.** The brief became "fully private on device". Without the internet permission the app cannot send a budget anywhere, which anyone can check. It also avoids a production server change.
+- **Passphrase before the first budget.** Everything saved is then encrypted, and the safety copy never holds readable text.
+- **The phone's save screen instead of the share sheet.** It reports whether the file was written, and Ember can read it back.
+- **The safety copy is needed in daily use.** Android dropped the last save in 3 of 3 tests when the app was closed at once. The copy brought it back each time.
+- **No new version number.** The website and Windows app were not released.
+
+The phases below are the original plan.
+
 Android comes first because it can be built and run on this PC. Each phase ends with something to try and a decision to continue.
 
 ## Phase 0 · Prove it can work

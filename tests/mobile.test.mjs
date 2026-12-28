@@ -87,3 +87,16 @@ test('the Android app asks for no network access and stays out of cloud backups'
     /FLAG_SECURE/,
   );
 });
+
+test('a backup made by Ember opens with standard tools and no Ember code', async () => {
+  const { openBackup } = await import('../scripts/open-backup.mjs');
+  const { seal } = await import('../vault.mjs');
+  const budgets = '{"note":"Fictional café ₹ 1,234.50"}';
+  const file = await seal(budgets, 'fictional backup phrase');
+  assert.equal(openBackup(file, 'fictional backup phrase'), budgets);
+  assert.throws(() => openBackup(file, 'fictional backup phrasE'));
+  const box = JSON.parse(file);
+  const bytes = Buffer.from(box.data, 'base64');
+  bytes[3] ^= 1;
+  assert.throws(() => openBackup(JSON.stringify({ ...box, data: bytes.toString('base64') }), 'fictional backup phrase'));
+});

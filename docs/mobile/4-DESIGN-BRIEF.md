@@ -1,5 +1,7 @@
 # Ember for Android and iOS · Design brief
 
+> Written before the build. See `6-IMPLEMENTATION-PLAN.md` for what changed.
+
 `DESIGN.md` still applies. The app keeps Ember's type, colours, 12 pixel cards and plain words. This is a fit-to-phone pass, not a redesign.
 
 ## Changes

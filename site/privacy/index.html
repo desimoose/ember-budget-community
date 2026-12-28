@@ -42,6 +42,21 @@
         copies replace the oldest in each group. Restoring a backup can leave earlier records in
         recovery history. Sample ledger changes disappear when you reload the demo.
       </p>
+      <h2 id="phone-app">The Android and iPhone app</h2>
+      <p>
+        The app collects nothing and has no account, ads or analytics. It makes no internet
+        connections, and the Android app does not hold the internet permission. You choose a
+        passphrase before entering a budget, and your budgets are encrypted on the phone with it.
+        If you turn on fingerprint or face unlock, the phone keeps the key in its own protected
+        storage. Ember never sees your fingerprint or face.
+      </p>
+      <p>
+        A file leaves the phone only when you save it somewhere yourself, such as Google Drive or
+        iCloud Drive. That provider then stores it under its own policy. An encrypted backup needs
+        its passphrase to open. JSON, CSV and calendar files are readable. Device sync, described
+        next, is not part of the phone app. To remove everything, uninstall the app and delete any
+        files you saved.
+      </p>
       <h2>Optional device sync</h2>
       <p>When you create a sync group, Ember limits signup attempts from the same IP address. It counts attempts under a daily code derived from the address. The counter has no budget identifier. The sync database stores the code instead of the address and removes previous days’ counters and keys on the next signup. Cloudflare processes network requests.</p>
       <p>Sync is off until you create or enter a pairing code. It sends an encrypted copy of all budgets, including transaction and import details, to the sync host. The public site uses Cloudflare. The host can see access requests, network metadata, update times and file sizes. Your devices encrypt the budget and keep the key. Keep your five-minute code private. Anyone who uses it first can access and change your budgets.</p>

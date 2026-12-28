@@ -1,5 +1,7 @@
 # Ember for Android and iOS · App flow
 
+> Written before the build. See `6-IMPLEMENTATION-PLAN.md` for what changed.
+
 ## First launch
 
 1. Open the app. With no ledger saved, show the current welcome screen.
