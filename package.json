@@ -1,6 +1,6 @@
 {
   "name": "ember-budget-community",
-  "version": "2.4.0",
+  "version": "2.4.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,7 @@
     "test:layout": "node scripts/layout-proof.mjs && node scripts/rhythm-proof.mjs",
     "test:lock": "node scripts/lock-proof.mjs",
     "test": "node --test tests/*.test.mjs",
-    "test:browser": "node scripts/statement-journey.mjs && node scripts/payday-proof.mjs && node scripts/pot-plan-proof.mjs && node scripts/weekly-proof.mjs && node scripts/privacy-proof.mjs && node scripts/focus-proof.mjs && node scripts/calendar-proof.mjs && node scripts/sheet-proof.mjs && node scripts/saving-proof.mjs",
+    "test:browser": "node scripts/statement-journey.mjs && node scripts/payday-proof.mjs && node scripts/pot-plan-proof.mjs && node scripts/weekly-proof.mjs && node scripts/privacy-proof.mjs && node scripts/focus-proof.mjs && node scripts/calendar-proof.mjs && node scripts/sheet-proof.mjs && node scripts/saving-proof.mjs && node scripts/reminder-proof.mjs",
     "build:crypto": "node scripts/bundle-crypto.mjs",
     "build:ledger": "node scripts/build-ledger.mjs",
     "build": "node site/build.mjs"

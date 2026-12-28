@@ -96,6 +96,8 @@ try {
   await row.locator('[data-payment] button').click();
   assert.equal(await row.locator('[data-paid]').getAttribute('aria-pressed'), 'true');
   await go('transactions');
+  // Remove waits in the row's own menu.
+  await page.getByRole('button', { name: /^More actions for/ }).first().click();
   await page.locator('[data-remove]').first().click();
   await go('overview');
   await alert.waitFor();
