@@ -41,7 +41,7 @@ html.native {
   opacity: 0.72;
 }
 /* iOS zooms the page into any field with smaller text and does not zoom back out. */
-.native :is(input:not([type='checkbox']):not([type='radio']), textarea, select) {
+.native :is(input:not([type='checkbox']):not([type='radio']):not(#quick-amount), textarea, select) {
   font-size: 16px;
 }
 /* Not available on a phone, or replaced by the phone's own version. */
@@ -292,12 +292,22 @@ html.native {
   max-width: none;
   margin: 0;
 }
-.native summary::marker {
-  content: '+\2002';
-  font-weight: 500;
+/* :where keeps this weaker than every heading that already hides or draws its own marker. */
+:where(.native) summary {
+  list-style-type: '+\2002';
 }
-.native details[open] > summary::marker {
-  content: '\2212\2002';
+:where(.native details[open]) > summary {
+  list-style-type: '\2212\2002';
+}
+.native .more-destinations svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* Unlocking is a screen of its own, not a box floating over nothing. */
@@ -347,4 +357,32 @@ html.native {
 }
 .native .ledger-lock .text-button {
   min-height: 44px;
+}
+.native .content :is(input[type='month'], input[type='date']) {
+  min-width: 11em;
+}
+/* The save bar reaches the bottom edge, so nothing shows beneath it above the keyboard. */
+.native body .quick-overlay .quick-sheet,
+body .quick-overlay .quick-sheet {
+  padding-bottom: 0;
+}
+body .quick-overlay .quick-sheet .quick-actions {
+  bottom: 0;
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+}
+.native.typing .quick-overlay .quick-actions {
+  padding-bottom: 10px;
+}
+/* In dark mode the main card is almost the page colour, so its edge has to show. */
+.native .hero-summary {
+  border: 1px solid var(--line);
+}
+/* A finger leaves :hover behind until the next tap, so pressed colours belong to :active. */
+@media (hover: none) {
+  .native body :is(.button.primary, .quick-save):hover:not(:active) {
+    background: #ac3900;
+  }
+}
+.native .mobile-year-label select {
+  width: 84px;
 }

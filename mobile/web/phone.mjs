@@ -303,6 +303,16 @@ async function archiveRow(root) {
   $('.phone-backup', root)?.after(panel);
 }
 
+// Same 24 unit outline set as the bottom navigation, in place of text symbols.
+const ICONS = {
+  year: 'M4 5h16v15H4zM4 10h16M9.5 10v10M14.5 10v10M8 3v4M16 3v4',
+  accounts: 'M3 7h18v12H3zM3 11h18M16 15h2',
+  insights: 'M4 4v16h16M8 15l4-5 3 3 5-7',
+  import: 'M12 4v11M7.5 10.5L12 15l4.5-4.5M4 20h16',
+  close: 'M4 12.5l5 5L20 6.5',
+  settings: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
+  help: 'M9 9a3 3 0 1 1 4.2 2.7c-.8.4-1.2 1-1.2 1.8v.5M12 17.5v.01M12 21a9 9 0 1 1 0-18 9 9 0 0 1 0 18z',
+};
 window.addEventListener('ember-ready', ({ detail: ctx }) => {
   const root = $('.content');
   if (!root) return;
@@ -311,6 +321,12 @@ window.addEventListener('ember-ready', ({ detail: ctx }) => {
     archiveRow(root);
     $('.prefs10 details', root)?.remove();
   }
+  for (const [view, path] of Object.entries(ICONS)) {
+    const spot = $(`.more-destinations [data-view=${view}] span`);
+    if (spot) spot.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+  }
+  const again = $('#resume14')?.nextSibling;
+  if (again) again.textContent = ' Return to my last screen after unlocking';
   const more = $('.tools14 .mobile-more-trigger');
   if (more && !demo) {
     const button = document.createElement('button');
@@ -320,10 +336,13 @@ window.addEventListener('ember-ready', ({ detail: ctx }) => {
     button.onclick = () => lock(true);
     more.before(button);
   }
-  const bar = $('.security-bar', root);
-  if (bar) bar.querySelector('span').textContent = 'Encrypted on this phone. Locks after 5 minutes unused and whenever Ember closes.';
-  if (bar && ctx.view === 'settings') biometricRow(bar);
-  if (copyFailed && bar) bar.querySelector('span').textContent = 'Saved. The extra safety copy could not be written, so free some storage and save a backup.';
+  // The lock controls are added right after this event.
+  queueMicrotask(() => {
+    const bar = $('.security-bar', root);
+    if (bar) bar.querySelector('span').textContent = 'Encrypted on this phone. Locks after 5 minutes unused and whenever Ember closes.';
+    if (bar && ctx.view === 'settings') biometricRow(bar);
+    if (copyFailed && bar) bar.querySelector('span').textContent = 'Saved. The extra safety copy could not be written, so free some storage and save a backup.';
+  });
 });
 
 /* Fitting the phone ---------------------------------------------------------------------------- */

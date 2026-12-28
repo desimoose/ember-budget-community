@@ -37,6 +37,8 @@ export async function open({ fresh = false } = {}) {
   if (!device) throw Error('Start an Android emulator first.');
   const page = await (await device.webView({ pkg: APP })).page();
   page.setDefaultTimeout(15000);
+  // Playwright pretends every page is in light mode and full motion unless told not to.
+  await page.emulateMedia({ colorScheme: null, reducedMotion: null });
   return page;
 }
 export async function close() {

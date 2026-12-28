@@ -49,10 +49,13 @@ const color = (paper) => `<?xml version="1.0" encoding="utf-8"?>\n<resources>\n 
 await mkdir(res + 'values-night', { recursive: true });
 await writeFile(res + 'values/colors.xml', color(PAPER));
 await writeFile(res + 'values-night/colors.xml', color(NIGHT));
-await writeFile(res + 'values/styles.xml', `<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+// The web view answers prefers-color-scheme from isLightTheme, so each mode states it outright.
+const styles = (parent, light) => `<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="AppTheme" parent="${parent}">
         <item name="android:windowBackground">@color/paper</item>
+        <item name="isLightTheme">${light}</item>
+        <item name="android:isLightTheme" tools:targetApi="29">${light}</item>
     </style>
     <style name="AppTheme.NoActionBar" parent="AppTheme" />
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
@@ -61,7 +64,9 @@ await writeFile(res + 'values/styles.xml', `<?xml version="1.0" encoding="utf-8"
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>
-`);
+`;
+await writeFile(res + 'values/styles.xml', styles('Theme.AppCompat.Light.NoActionBar', true));
+await writeFile(res + 'values-night/styles.xml', styles('Theme.AppCompat.NoActionBar', false));
 const ios = 'mobile/ios/App/App/Assets.xcassets/';
 await png(ios + 'AppIcon.appiconset/AppIcon-512@2x.png', 1024, 520, PAPER);
 for (const name of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']) await png(ios + 'Splash.imageset/' + name, 2732, 260, PAPER);

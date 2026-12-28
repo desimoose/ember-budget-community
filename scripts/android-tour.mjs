@@ -15,7 +15,7 @@ await page.waitForSelector('.hero-summary');
 let n = 0;
 for (const view of ['overview', 'budget', 'transactions', 'bills', 'goals', 'accounts', 'year', 'insights', 'import', 'close', 'help']) {
   await page.evaluate((v) => window.emberNavigate(v), view);
-  await pause(500);
+  await pause(900);
   await shot(String(++n).padStart(2, '0') + '-' + view);
 }
 await page.evaluate(() => window.emberNavigate('overview'));

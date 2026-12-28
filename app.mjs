@@ -708,6 +708,7 @@ async function start() {
     location.href,
   );
   try {
+    if (native) await phone();
     if (!demo) {
       watchLock();
       // Before anything is saved: a blank first save must never replace a good safety copy.
