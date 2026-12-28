@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ember Budget</string>
+    <string name="title_activity_main">Ember Budget</string>
+    <string name="package_name">io.github.desimoose.ember</string>
+    <string name="custom_url_scheme">io.github.desimoose.ember</string>
+</resources>

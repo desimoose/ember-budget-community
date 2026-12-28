@@ -13,16 +13,30 @@ export const adb = (...args) =>
 export const shell = (command) => adb('shell', command).trim();
 export const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 let device;
+// Connect only after the app is up: attaching to a process that is being closed hangs for good.
 export async function open({ fresh = false } = {}) {
   if (!/^emulator-/.test(serial) && fresh) throw Error('Clearing app data is only allowed on an emulator.');
-  device ??= (await _android.devices()).find((d) => d.serial() === serial);
-  if (!device) throw Error('Start an Android emulator first.');
+  await close();
   if (fresh) shell('pm clear ' + APP);
   shell(`am start -W -n ${APP}/.MainActivity`);
-  const view = await device.webView({ pkg: APP });
-  const page = await view.page();
-  page.setDefaultTimeout(20000);
+  for (let i = 0; !shell(`pidof ${APP} || true`) && i < 50; i++) await pause(100);
+  const pid = shell('pidof ' + APP);
+  for (let i = 0; !shell('cat /proc/net/unix').includes('webview_devtools_remote_' + pid); i++) {
+    if (i > 50) throw Error('The app did not open a debuggable web view.');
+    await pause(100);
+  }
+  device = (await _android.devices()).find((d) => d.serial() === serial);
+  if (!device) throw Error('Start an Android emulator first.');
+  const page = await (await device.webView({ pkg: APP })).page();
+  page.setDefaultTimeout(15000);
   return page;
 }
-export const stop = () => shell('am force-stop ' + APP);
-export const close = () => device?.close();
+export async function close() {
+  const old = device;
+  device = null;
+  await old?.close();
+}
+export async function stop() {
+  shell('am force-stop ' + APP);
+  await close();
+}

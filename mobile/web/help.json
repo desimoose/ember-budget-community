@@ -1,0 +1,107 @@
+[
+ [
+  "<details><summary>Device sync between Windows and iPhone</summary>",
+  "</details>",
+  "<details><summary>Use Ember on this phone and a computer</summary>\n<p>The phone app has no sync and no account. To move a budget, open <b>More → Settings</b>, save an encrypted backup to Google Drive, iCloud Drive or another folder, then open that file in Ember on the other device. Restoring replaces every budget there. Changes never merge, so finish on one device before switching.</p></details>"
+ ],
+ [
+  "Check the downloaded file yourself. The browser can report",
+  "</p>",
+  "</p>"
+ ],
+ [
+  "For ongoing updates between devices, see Device sync below. ",
+  "To move",
+  "To move"
+ ],
+ [
+  "<p>Changing web addresses also changes",
+  "</p>",
+  ""
+ ],
+ [
+  "${photo('recovery', 'Settings with backup",
+  "')}",
+  ""
+ ],
+ [
+  "<h2>Lock your ledger</h2><p>On Home or in Settings",
+  "<p>Encryption protects",
+  "<h2>Your passphrase</h2><p>Your passphrase has at least 15 characters and only you know it. The safety pass can replace a forgotten passphrase on this phone. Keep it in a password manager or on paper, away from the phone. Anyone with the safety pass and your phone can reset access.</p><p>Choose <b>Lock now</b> in Settings before handing your phone to someone. Ember also locks after five minutes without use and whenever it is closed. If your phone has a fingerprint or face lock, turn on the shortcut in Settings. Your passphrase always works too. To reset a forgotten one, choose <b>Use safety pass</b> on the unlock screen. If you lose both, only a backup file can bring your budget back.</p><p>Encryption protects"
+ ],
+ [
+  "<p>Ember saves in this browser on this device.",
+  "${photo(\n  'backup',",
+  "<p>Ember saves on this phone only. Uninstalling the app or losing the phone removes your budget, so keep a backup file somewhere else.</p><p><b>Try a recovery drill.</b> Save a backup, then choose it under <b>Restore from a backup</b>. Check the preview, then cancel. You now know the file and its passphrase work.</p>\n${photo(\n  'backup',"
+ ],
+ [
+  "${photo(\n  'backup',",
+  ")}",
+  ""
+ ],
+ [
+  "<ol><li>In <b>Settings</b>, select <b>Download JSON backup</b>.",
+  "<h3>Move once without linking</h3>",
+  "<ol><li>Open <b>More → Settings → Encrypted backup</b>. Enter a passphrase of at least 12 characters twice. It can differ from the one that opens Ember.</li>\n<li>Choose <b>Save backup file</b>, then pick a place such as Google Drive or iCloud Drive. Ember reads the file back to check it.</li>\n<li>To restore, choose the file under <b>Restore from a backup</b>, enter its passphrase and check the preview. A restore <b>replaces every saved month and budget</b>. Files made by Ember on Windows and the web work here too.</li></ol>\n<p>JSON and CSV files are readable by anyone who has them. Use them only when you need the numbers in another app.</p>\n<h3>Move to a new phone</h3>"
+ ],
+ [
+  "<p>With sync off, each device keeps",
+  "</p>",
+  "<p>Save a backup on the old phone and restore it on the new one. Check the totals, then keep working only on the new phone.</p>"
+ ],
+ [
+  "<h2>Recover, move or install Ember</h2>",
+  "<p>To move privately,",
+  "<h2>Recovery copies</h2>\n<p>In More → Settings, <b>Recovery copies on this device</b> lists up to ten automatic saves and ten named checkpoints. Select a time and choose Restore previous save. All budgets will be replaced. Uninstalling Ember removes these copies.</p>\n<p>To move privately,"
+ ],
+ [
+  "<p>To move privately,",
+  "</section>",
+  "</section>"
+ ],
+ [
+  "Check the budget, month, browser and address. ",
+  "Clear",
+  "Check the budget and month. Clear"
+ ],
+ [
+  "Check browser\nstorage permissions and available space.",
+  "Record",
+  "Check that your phone has free storage. Record"
+ ],
+ [
+  "<details><summary>How do I launch Ember again?</summary>",
+  "</details>",
+  ""
+ ],
+ [
+  "to compare spending, print or save Excel XML",
+  ".",
+  "to compare spending or save Excel XML."
+ ],
+ [
+  "<a href=\"./help/${name}.png\" target=\"_blank\"",
+  "aria-label=\"Open larger screenshot in a new tab — ${alt}\">\n",
+  ""
+ ],
+ [
+  "alt=\"${alt}\"></a>",
+  "\n",
+  "alt=\"${alt}\">\n"
+ ],
+ [
+  "Anyone using this browser profile can see",
+  "your budgets",
+  "Anyone holding your phone can see your budgets"
+ ],
+ [
+  " Select any screenshot to enlarge it in a new tab.",
+  "'",
+  "'"
+ ],
+ [
+  "reopen your last screen in this",
+  " tab.",
+  "reopen your last screen until Ember is closed."
+ ]
+]

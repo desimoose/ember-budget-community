@@ -1,0 +1,143 @@
+/* Loaded only by the phone app. Everything else comes from Ember's shared styles. */
+html.native {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+.native body {
+  overscroll-behavior: none;
+}
+/* The top bar paints behind the status bar; its controls start below it. */
+.native .carbon-strip {
+  display: none;
+}
+.native .app-shell,
+.native .main-area {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.native .app-bar {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.native :is(.content, .topbar, .tools14, .mobile-bottom-nav) {
+  padding-left: max(var(--phone-side, 16px), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--phone-side, 16px), env(safe-area-inset-right, 0px));
+}
+.native .mobile-bottom-nav {
+  --phone-side: 8px;
+}
+.native.typing .mobile-bottom-nav {
+  display: none;
+}
+.native.typing .main-area {
+  padding-bottom: 24px;
+}
+.native :is(button, .button, .file-label, .mobile-bottom-nav, .mobile-brand) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.native :is(button, a.button, .file-label):active:not(:disabled) {
+  opacity: 0.72;
+}
+/* iOS zooms the page into any field with smaller text and does not zoom back out. */
+.native :is(input:not([type='checkbox']):not([type='radio']), textarea, select) {
+  font-size: 16px;
+}
+/* Not available on a phone, or replaced by the phone's own version. */
+.native :is(#sheet-print-button, [data-summary], #folder10),
+.native .setting-card:has(#send),
+.native .setting-card:has(#install) {
+  display: none !important;
+}
+
+.phone-welcome {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100dvh;
+  max-width: 440px;
+  margin: auto;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
+}
+.phone-welcome .ember-mark {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 8px;
+}
+.phone-welcome h1 {
+  margin: 0;
+  font-size: 36px;
+  line-height: 1.08;
+  letter-spacing: -1.2px;
+  text-wrap: balance;
+}
+.phone-welcome p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--graphite);
+  text-wrap: pretty;
+}
+.phone-welcome .button {
+  min-height: 52px;
+  justify-content: center;
+  text-align: center;
+  font-size: 16px;
+}
+.phone-welcome #phone-protect {
+  margin-top: 16px;
+}
+.phone-welcome .phone-note {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.native .ledger-lock {
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px);
+}
+.phone-backup :is(h2, h3, p) {
+  margin: 0;
+}
+.phone-backup,
+.phone-backup form {
+  display: grid;
+  gap: 14px;
+}
+.phone-backup {
+  margin-bottom: 16px;
+}
+.phone-backup h3 {
+  font-size: 15px;
+}
+.phone-backup #phone-restore {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.phone-backup form > label:not(.file-label) {
+  display: grid;
+  gap: 6px;
+}
+.phone-backup form > [hidden] {
+  display: none !important;
+}
+.phone-backup input[type='password'] {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--mist);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.phone-backup .button {
+  min-height: 48px;
+  justify-content: center;
+}
+.phone-backup [role='status']:empty {
+  display: none;
+}
+.phone-archive {
+  margin-bottom: 16px;
+}
