@@ -2,7 +2,7 @@ import { makeVault, unwrap, decodeLedger, safetyPass, readLedger } from './lockb
 import { activate, encrypted, forget, parseVault, current, sameSession } from './secure-store.mjs';
 import { finishMigration, seal, lastHealthyCopy } from './vault.mjs';
 import { STORAGE_KEY } from './state.mjs';
-import { native, phone, saveFile, storeLedger } from './platform.mjs';
+import { copySettled, native, phone, saveFile, storeLedger } from './platform.mjs';
 import { NewerVersionError, UpgradeCheckError, readAnyVersion } from './schema.mjs';
 
 let busy = false,
@@ -68,7 +68,7 @@ function rescue(el, raw, time) {
   form(
     el,
     'Save a rescue copy',
-    `<p>${time ? 'The main ledger could not open. The newest readable checkpoint is from ' + new Date(time).toLocaleString() + '. More recent changes may be missing.' : 'Your ledger opened, but its recovery history could not be protected.'} ${native ? 'Keep Ember installed. Save your budgets to a separate encrypted file, then restore it from Settings.' : 'Leave site data intact. Save your budgets to a separate encrypted file, then use Load encrypted copy in a fresh browser profile.'} Checkpoints stay here.</p>
+    `<p>${time ? 'The main ledger could not open. The newest readable checkpoint is from ' + new Date(time).toLocaleString() + '. More recent changes may be missing.' : 'Your ledger opened, but its recovery history could not be protected.'} ${native ? 'Keep Ember installed. Save your budgets to a separate encrypted file first. Then choose Start over and restore that file.' : 'Leave site data intact. Save your budgets to a separate encrypted file, then use Load encrypted copy in a fresh browser profile.'} Checkpoints stay here.</p>
  ${field('backup', 'New backup passphrase (15+ characters)', 'new-password')}${field('verify', 'Repeat backup passphrase', 'new-password')}
  ${buttons('Save encrypted rescue file', 'Lock and retry')}`,
     async (data) => {
@@ -86,6 +86,7 @@ function rescue(el, raw, time) {
     },
     () => lock(),
   );
+  if (native) phone().then((app) => app.addWayOut(el));
 }
 export function lock(all = false) {
   if (closing) return;
@@ -338,10 +339,19 @@ function setup(el, previous = null, expected = current()) {
             'Unable to store the encrypted ledger. Your previous record is unchanged. Free space and try again.',
           );
         }
+        // Recovery history is re-encrypted next. If the phone stopped before the new keys were safe
+        // outside the web view, that history could never be opened again.
+        if (native && !(await copySettled())) {
+          storeLedger(STORAGE_KEY, expected);
+          throw Error('Not changed. Free some storage on this phone and try again.');
+        }
         try {
           await complete(next, { key, previous });
           // The old key can no longer open anything, so its fingerprint shortcut goes too.
-          if (native) await (await phone()).forgetBiometric();
+          if (native) {
+            await (await phone()).forgetBiometric();
+            await copySettled();
+          }
         } finally {
           lock(true);
         }
@@ -386,7 +396,7 @@ export async function unlock() {
  <p>${safety ? 'Use the safety pass you saved for this ledger. You’ll choose a new master passphrase and receive a new safety pass.' : 'This ledger is encrypted on this device.'}</p>
  ${field('secret', safety ? 'Safety pass' : 'Master passphrase', safety ? 'off' : 'current-password')}
  ${buttons(safety ? 'Verify safety pass' : 'Unlock', safety ? 'Back to unlock' : 'Use safety pass')}
- <p>${parseVault(current())?.pending ? 'Protection of backup history is incomplete. Unlock to finish. ' : ''}${native ? 'If you lose both, only a backup file can bring your budget back.' : 'If you lose both, restore a separate backup in a fresh browser profile. Never clear this one first.'}</p>`,
+ <p>${parseVault(current())?.pending ? 'Protection of backup history is incomplete. Unlock to finish. ' : ''}${native ? 'If you lose both, start over and restore a backup file.' : 'If you lose both, restore a separate backup in a fresh browser profile. Never clear this one first.'}</p>`,
         async (data) => {
           const expected = current();
           const opened = await authenticate(expected, data.secret, safety, el);
@@ -396,7 +406,7 @@ export async function unlock() {
       );
       if (native && !safety)
         phone().then((app) =>
-          app.offerBiometric(el, parseVault(current()), async (key) => {
+          app.dressUnlock(el, parseVault(current()), async (key) => {
             if (busy || closing) return;
             busy = true;
             try {

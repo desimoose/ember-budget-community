@@ -72,7 +72,8 @@ const hideKeyboard = async () => {
 adb('install', '-r', apk);
 await pause(6000); // Clearing data while Android finishes an install kills the next start.
 shell('pm clear ' + APP);
-shell('rm -f /sdcard/Download/Ember-*');
+const backups = () => (shell('ls /sdcard/Download').match(/^Ember-/gm) ?? []).length;
+const already = backups();
 await pause(1500);
 shell(`am start -W -n ${APP}/.MainActivity`);
 await tap(words(/^Choose a passphrase$/));
@@ -108,7 +109,7 @@ await hideKeyboard();
 await tapUntil(words(/^Save backup file$/), (n) => /^save$/i.test(n.text));
 await tap((n) => /^save$/i.test(n.text));
 await find(words(/Backup saved and checked/));
-assert.match(shell('ls /sdcard/Download'), /Ember-\d{4}-\d\d-\d\d\.ember/);
+assert.equal(backups(), already + 1);
 pass('release build: backup file saved and read back');
 
 shell('am force-stop ' + APP);

@@ -9,13 +9,21 @@ const shot = async (name) => writeFile(`${SHOTS}/${name}.png`, adb('exec-out', '
 const pass = (text) => console.log('PASS', text);
 const finger = async (id) => {
   // The sensor listens only once Android's box has finished sliding in.
-  for (let i = 0; !/"?state"?.*AUTHENTICATING|FingerprintAuthenticationClient/.test(shell('dumpsys fingerprint | head -60')) && i < 20; i++) await pause(200);
+  for (
+    let i = 0;
+    !/"?state"?.*AUTHENTICATING|FingerprintAuthenticationClient/.test(
+      shell('dumpsys fingerprint | head -60'),
+    ) && i < 20;
+    i++
+  )
+    await pause(200);
   await pause(1800);
   adb('emu', 'finger', 'touch', String(id));
   await pause(300);
   adb('emu', 'finger', 'remove');
 };
-const front = () => shell('dumpsys activity activities').match(/topResumedActivity=.*?u0 (\S+?)\//)?.[1];
+const front = () =>
+  shell('dumpsys activity activities').match(/topResumedActivity=.*?u0 (\S+?)\//)?.[1];
 const back = async () => {
   shell('input keyevent KEYCODE_BACK');
   await pause(700);
@@ -53,7 +61,9 @@ await shot('settings');
 assert.match(await label(page), /^Unlock with/);
 await page.click('#phone-bio-toggle');
 await finger(1);
-await page.waitForFunction(() => /^Turn off/.test(document.querySelector('#phone-bio-toggle')?.textContent ?? ''));
+await page.waitForFunction(() =>
+  /^Turn off/.test(document.querySelector('#phone-bio-toggle')?.textContent ?? ''),
+);
 pass('fingerprint unlock turned on from Settings');
 
 await stop();
@@ -103,7 +113,9 @@ await pause(800);
 assert.equal(await page.$('#phone-biometric'), null);
 await page.fill('.ledger-lock [name=secret]', secret);
 await page.click('.ledger-lock [type=submit]');
-await page.waitForFunction(() => /Could not unlock/.test(document.querySelector('.ledger-lock [role=alert]').textContent));
+await page.waitForFunction(() =>
+  /Could not unlock/.test(document.querySelector('.ledger-lock [role=alert]').textContent),
+);
 await unlock(page, next);
 await page.waitForSelector('.hero-summary');
 pass('changing the passphrase cancels the old fingerprint shortcut and the old passphrase');

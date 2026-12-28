@@ -18,7 +18,11 @@ export async function saveFile(name, contents, type = 'application/octet-stream'
   const blob = contents instanceof Blob ? contents : new Blob([contents], { type });
   if (native) {
     // `checked` means the phone read the file back and it matched.
-    const { saved, checked } = await callNative('saveFile', { name, type, data: await blob.text() });
+    const { saved, checked } = await callNative('saveFile', {
+      name,
+      type,
+      data: await blob.text(),
+    });
     lastSaveChecked = checked === true;
     return saved;
   }
@@ -32,27 +36,27 @@ export async function saveFile(name, contents, type = 'application/octet-stream'
 
 // Every write of the real ledger goes through here. On a phone the newest encrypted ledger is also
 // kept in a private file outside the web view. A readable ledger is never copied: the phone asks
-// for a passphrase before the first budget, and a half-converted record waits for its final write.
+// for a passphrase before the first budget.
 export let copyFailed = false;
+let lastWrite = Promise.resolve(true);
+export const copySettled = () => lastWrite;
 export function storeLedger(key, text) {
-  localStorage.setItem(key, text);
-  if (!native) return;
-  let record;
+  if (!native) return localStorage.setItem(key, text);
+  let record = null;
   try {
     record = JSON.parse(text);
   } catch {
-    return;
+    /* Stored as it is. */
   }
-  if (!record?.emberVault || record.pending) return;
+  if (!record?.emberVault) return localStorage.setItem(key, text);
+  // The number goes first. If the phone stops between the two, it can only be ahead of an unchanged
+  // ledger, which the start check corrects. It can never make an older save look newer.
   const seq = saveSeq() + 1;
-  try {
-    setSaveSeq(seq);
-  } catch {
-    /* The copy still carries the higher number. */
-  }
-  writeCopy(seq, text);
+  setSaveSeq(seq);
+  localStorage.setItem(key, text);
+  lastWrite = writeCopy(seq, text);
 }
-// The native side writes in the order it is asked, so a later save always wins.
+// The native side writes in the order it is asked and reads each copy back. True means it matched.
 export async function writeCopy(seq, raw) {
   try {
     await callNative('writeCopy', { seq, raw });
@@ -60,4 +64,6 @@ export async function writeCopy(seq, raw) {
   } catch {
     copyFailed = true;
   }
+  globalThis.dispatchEvent?.(new Event('ember-copy'));
+  return !copyFailed;
 }

@@ -15,6 +15,7 @@ import androidx.annotation.NonNull;
 import androidx.biometric.BiometricManager;
 import androidx.biometric.BiometricPrompt;
 import androidx.core.content.ContextCompat;
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -95,15 +96,26 @@ public class EmberPlugin extends Plugin {
             return;
         }
         disk.execute(() -> {
+            // The picker also lets a person replace a file, which may be their only good backup.
+            // Ember removes a file only if it was empty, and puts back what it could not replace.
+            byte[] before = null;
+            try {
+                before = read(uri);
+            } catch (Exception unknown) {
+                /* Contents unknown, so it is left alone. */
+            }
+            boolean ours = before != null && before.length == 0;
+            boolean touched = false;
             try {
                 if (bytes == null) throw new IOException("Ember was closed while you chose a place. Try again.");
+                touched = true;
                 write(uri, bytes);
                 if (!Arrays.equals(bytes, read(uri))) throw new IOException("The saved file did not match. Try another place.");
                 if (call != null) call.resolve(new JSObject().put("saved", true).put("checked", true));
             } catch (Exception error) {
-                // An empty or partial file must not pass for a backup.
                 try {
-                    DocumentsContract.deleteDocument(getContext().getContentResolver(), uri);
+                    if (ours) DocumentsContract.deleteDocument(getContext().getContentResolver(), uri);
+                    else if (touched && before != null) write(uri, before);
                 } catch (Exception ignored) {}
                 String message = error.getMessage();
                 if (call != null) call.reject(message == null ? "The file could not be saved there." : message);
@@ -194,19 +206,41 @@ public class EmberPlugin extends Plugin {
         });
     }
 
+    /** Refuses anything readable, whatever the web side believes. */
     private static String encryptedOnly(PluginCall call) throws Exception {
         String raw = call.getString("raw");
-        if (raw == null) throw new IOException("Missing ledger.");
+        if (raw == null || !new JSONObject(raw).has("emberVault")) throw new IOException("Not encrypted.");
         return raw;
+    }
+
+    private void setAside(String raw, String ending) throws Exception {
+        store(new AtomicFile(new File(archives(), System.currentTimeMillis() + "-" + System.nanoTime() + ending)), raw, 0);
+    }
+
+    /** Moves a copy that will not open out of the way without deleting it. */
+    private void keepUnreadable() throws IOException {
+        File file = copy().getBaseFile();
+        if (file.exists() && !file.renameTo(new File(archives(), System.currentTimeMillis() + ".unreadable")))
+            throw new IOException("Could not keep the old copy.");
     }
 
     @PluginMethod
     public void writeCopy(PluginCall call) {
         onDisk(call, () -> {
             String raw = encryptedOnly(call);
-            // Refuse anything readable, whatever the web side believes.
-            if (!new JSONObject(raw).has("emberVault")) throw new IOException("Not encrypted.");
-            store(copy(), raw, call.getData().getLong("seq"));
+            long seq = call.getData().getLong("seq");
+            JSONObject old = null;
+            try {
+                old = load(copy());
+                if (old == null) keepUnreadable();
+            } catch (Exception unreadable) {
+                keepUnreadable();
+            }
+            // Numbers only go up. If this one does not, the copy being replaced may be the better one.
+            if (old != null && old.getLong("seq") > seq && !old.getString("raw").equals(raw)) setAside(old.getString("raw"), ".json");
+            store(copy(), raw, seq);
+            JSONObject check = load(copy());
+            if (check == null || !check.getString("raw").equals(raw)) throw new IOException("The copy did not match.");
             return new JSObject();
         });
     }
@@ -214,9 +248,14 @@ public class EmberPlugin extends Plugin {
     @PluginMethod
     public void readCopy(PluginCall call) {
         onDisk(call, () -> {
-            JSONObject box = load(copy());
             JSObject out = new JSObject();
-            if (box == null) return out;
+            JSONObject box = null;
+            try {
+                box = load(copy());
+            } catch (Exception damaged) {
+                /* Reported below. */
+            }
+            if (box == null) return out.put("unreadable", copy().getBaseFile().exists());
             out.put("seq", box.getLong("seq"));
             out.put("savedAt", box.getLong("savedAt"));
             out.put("raw", box.getString("raw"));
@@ -226,42 +265,44 @@ public class EmberPlugin extends Plugin {
 
     @PluginMethod
     public void removeCopy(PluginCall call) {
+        boolean keep = Boolean.TRUE.equals(call.getBoolean("keep", false));
         onDisk(call, () -> {
-            copy().delete();
+            if (keep) keepUnreadable();
+            else copy().delete();
             return new JSObject();
         });
     }
 
     @PluginMethod
     public void archive(PluginCall call) {
+        boolean damaged = Boolean.TRUE.equals(call.getBoolean("damaged", false));
         onDisk(call, () -> {
-            File target = new File(archives(), System.currentTimeMillis() + "-" + System.nanoTime() + ".json");
-            store(new AtomicFile(target), encryptedOnly(call), 0);
+            String raw = call.getString("raw", "");
+            // Cut-off text cannot be parsed. It is kept only when it is recognisably ours and encrypted.
+            if (!damaged) setAside(encryptedOnly(call), ".json");
+            else if (raw.startsWith("{\"emberVault\"")) setAside(raw, ".damaged");
             return new JSObject();
         });
     }
 
     @PluginMethod
-    public void readArchive(PluginCall call) {
+    public void listArchives(PluginCall call) {
         onDisk(call, () -> {
             File[] files = archives().listFiles((dir, name) -> name.endsWith(".json"));
-            JSObject out = new JSObject();
-            if (files == null) return out;
-            Arrays.sort(files, (a, b) -> b.getName().compareTo(a.getName()));
-            for (File file : files) {
-                JSONObject box;
-                try {
-                    box = load(new AtomicFile(file));
-                } catch (Exception damaged) {
-                    continue;
+            JSArray items = new JSArray();
+            if (files != null) {
+                Arrays.sort(files, (a, b) -> b.getName().compareTo(a.getName()));
+                for (File file : files) {
+                    try {
+                        JSONObject box = load(new AtomicFile(file));
+                        if (box == null) continue;
+                        items.put(new JSObject().put("id", file.getName()).put("time", box.getLong("savedAt")).put("raw", box.getString("raw")));
+                    } catch (Exception damaged) {
+                        /* One bad file must not hide the others. */
+                    }
                 }
-                if (box == null || !box.getString("raw").contains("\"emberVault\"")) continue;
-                out.put("id", file.getName());
-                out.put("time", box.getLong("savedAt"));
-                out.put("raw", box.getString("raw"));
-                break;
             }
-            return out;
+            return new JSObject().put("items", items);
         });
     }
 

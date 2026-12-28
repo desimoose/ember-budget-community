@@ -143,7 +143,12 @@ html.native {
   display: none;
 }
 .phone-archive {
+  display: grid;
+  gap: 12px;
   margin-bottom: 16px;
+}
+.phone-archive :is(h2, p) {
+  margin: 0;
 }
 
 /* Header: month and tools in two short rows. The save message only appears when it matters. */
@@ -385,4 +390,34 @@ body .quick-overlay .quick-sheet .quick-actions {
 }
 .native .mobile-year-label select {
   width: 84px;
+}
+
+/* Large text: the month and year keep their full words and the Ember name gives way first. */
+.native .mobile-topline {
+  gap: 8px;
+}
+.native .mobile-brand {
+  flex: 0 1 auto;
+  min-width: 24px;
+  overflow: hidden;
+}
+.native .mobile-context {
+  flex: none;
+  margin-left: auto;
+}
+.native .mobile-context :is(.mobile-month-label, .mobile-year-label) select {
+  width: auto;
+  max-width: none;
+  field-sizing: content;
+}
+/* Landscape uses the side navigation, which has to clear the clock and the camera. */
+@media (min-width: 901px) {
+  .native .sidebar {
+    padding-top: calc(16px + env(safe-area-inset-top, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    overflow-y: auto;
+  }
+  .native .app-bar {
+    padding-top: calc(6px + env(safe-area-inset-top, 0px));
+  }
 }

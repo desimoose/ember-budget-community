@@ -8,21 +8,43 @@ import UIKit
 /// The few things a web view cannot do: real file saves, a private safety copy, and biometrics.
 /// Same names and answers as EmberPlugin.java, so the screens do not care which phone they are on.
 @objc(EmberPlugin)
-public class EmberPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate {
+public class EmberPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "EmberPlugin"
     public let jsName = "Ember"
     public let pluginMethods: [CAPPluginMethod] = [
-        "saveFile", "writeCopy", "readCopy", "removeCopy", "archive", "readArchive", "removeArchive",
+        "saveFile", "writeCopy", "readCopy", "removeCopy", "archive", "listArchives", "removeArchive",
         "biometricStatus", "biometricEnroll", "biometricUnlock", "biometricRemove"
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     // One queue, so ledger copies are written in the order they were made.
     private let disk = DispatchQueue(label: "ember.disk")
-    private var saving: (call: CAPPluginCall, file: URL, bytes: Data)?
+    private var saving: Saving?
+    private let exports = FileManager.default.temporaryDirectory.appendingPathComponent("ember-exports", isDirectory: true)
 
     private struct Failure: Error { let message: String }
 
+    override public func load() {
+        // A readable export can be left behind if iOS closes Ember while the picker is open.
+        try? FileManager.default.removeItem(at: exports)
+        // The web view's own storage is encrypted, but it has no reason to leave the phone either.
+        if let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first {
+            var web = library.appendingPathComponent("WebKit", isDirectory: true)
+            var values = URLResourceValues()
+            values.isExcludedFromBackup = true
+            try? FileManager.default.createDirectory(at: web, withIntermediateDirectories: true)
+            try? web.setResourceValues(values)
+        }
+    }
+
     // MARK: Files the person saves
+
+    /// Holds one save while Apple's file picker is open, and answers it exactly once.
+    private final class Saving: NSObject, UIDocumentPickerDelegate {
+        let done: (URL?) -> Void
+        init(done: @escaping (URL?) -> Void) { self.done = done }
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) { done(nil) }
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { done(urls.first) }
+    }
 
     @objc func saveFile(_ call: CAPPluginCall) {
         guard let text = call.getString("data") else { return call.reject("Nothing to save.") }
@@ -32,7 +54,7 @@ public class EmberPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate 
         DispatchQueue.main.async {
             guard self.saving == nil else { return call.reject("Another file is being saved.") }
             guard let screen = self.bridge?.viewController else { return call.reject("Ember is not ready.") }
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+            let folder = self.exports.appendingPathComponent(UUID().uuidString, isDirectory: true)
             let file = folder.appendingPathComponent(name)
             do {
                 try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -40,36 +62,29 @@ public class EmberPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate 
             } catch {
                 return call.reject("There is not enough free storage to make that file.")
             }
-            self.saving = (call, file, bytes)
+            let saving = Saving { [weak self] url in
+                self?.saving = nil
+                try? FileManager.default.removeItem(at: folder)
+                guard let url else { return call.resolve(["saved": false]) }
+                self?.check(url, bytes, call)
+            }
+            self.saving = saving
             let picker = UIDocumentPickerViewController(forExporting: [file], asCopy: true)
-            picker.delegate = self
+            picker.delegate = saving
             screen.present(picker, animated: true)
         }
     }
 
-    private func finishSaving() -> (call: CAPPluginCall, file: URL, bytes: Data)? {
-        let done = saving
-        saving = nil
-        if let folder = done?.file.deletingLastPathComponent() { try? FileManager.default.removeItem(at: folder) }
-        return done
-    }
-
-    public func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
-        finishSaving()?.call.resolve(["saved": false])
-    }
-
-    public func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-        guard let done = finishSaving() else { return }
-        guard let url = urls.first else { return done.call.resolve(["saved": false]) }
+    private func check(_ url: URL, _ bytes: Data, _ call: CAPPluginCall) {
         disk.async {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
             // iOS made the copy itself. Some providers do not let Ember read it back.
-            guard let written = try? Data(contentsOf: url) else { return done.call.resolve(["saved": true, "checked": false]) }
-            if written == done.bytes {
-                done.call.resolve(["saved": true, "checked": true])
+            guard let written = try? Data(contentsOf: url) else { return call.resolve(["saved": true, "checked": false]) }
+            if written == bytes {
+                call.resolve(["saved": true, "checked": true])
             } else {
-                done.call.reject("The saved file did not match. Try another place.")
+                call.reject("The saved file did not match. Try another place.")
             }
         }
     }
@@ -126,51 +141,90 @@ public class EmberPlugin: CAPPlugin, CAPBridgedPlugin, UIDocumentPickerDelegate 
         }
     }
 
+    /// Refuses anything readable, whatever the web side believes.
+    private static func encryptedOnly(_ call: CAPPluginCall) throws -> String {
+        guard let raw = call.getString("raw"),
+              let record = try JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any],
+              record["emberVault"] != nil else { throw Failure(message: "Not encrypted.") }
+        return raw
+    }
+
+    private func setAside(_ raw: String, _ ending: String) throws {
+        let name = "\(Int(Date().timeIntervalSince1970 * 1000))-\(UUID().uuidString)\(ending)"
+        try store(raw, seq: 0, at: folder("archive").appendingPathComponent(name))
+    }
+
+    /// Moves a copy that will not open out of the way without deleting it.
+    private func keepUnreadable() throws {
+        let url = try copyFile()
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        try FileManager.default.moveItem(at: url, to: folder("archive").appendingPathComponent("\(UUID().uuidString).unreadable"))
+    }
+
     @objc func writeCopy(_ call: CAPPluginCall) {
         onDisk(call) {
-            guard let raw = call.getString("raw"), let seq = call.getInt("seq") else { throw Failure(message: "Missing ledger.") }
-            // Refuse anything readable, whatever the web side believes.
-            let record = try JSONSerialization.jsonObject(with: Data(raw.utf8)) as? [String: Any]
-            guard record?["emberVault"] != nil else { throw Failure(message: "Not encrypted.") }
-            try self.store(raw, seq: seq, at: self.copyFile())
+            let raw = try Self.encryptedOnly(call)
+            guard let seq = call.getInt("seq") else { throw Failure(message: "Missing number.") }
+            let url = try self.copyFile()
+            if let old = try? self.load(url) {
+                // Numbers only go up. If this one does not, the copy being replaced may be the better one.
+                if old.seq > seq, old.raw != raw { try self.setAside(old.raw, ".json") }
+            } else {
+                try self.keepUnreadable()
+            }
+            try self.store(raw, seq: seq, at: url)
+            guard try self.load(url)?.raw == raw else { throw Failure(message: "The copy did not match.") }
             return [:]
         }
     }
 
     @objc func readCopy(_ call: CAPPluginCall) {
         onDisk(call) {
-            guard let box = try self.load(self.copyFile()) else { return [:] }
+            let url = try self.copyFile()
+            guard let box = try? self.load(url) else {
+                return ["unreadable": FileManager.default.fileExists(atPath: url.path)]
+            }
             return ["seq": box.seq, "savedAt": box.savedAt, "raw": box.raw]
         }
     }
 
     @objc func removeCopy(_ call: CAPPluginCall) {
+        let keep = call.getBool("keep") ?? false
         onDisk(call) {
-            let url = try self.copyFile()
-            if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+            if keep {
+                try self.keepUnreadable()
+            } else {
+                let url = try self.copyFile()
+                if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+            }
             return [:]
         }
     }
 
     @objc func archive(_ call: CAPPluginCall) {
+        let damaged = call.getBool("damaged") ?? false
         onDisk(call) {
-            guard let raw = call.getString("raw") else { throw Failure(message: "Missing ledger.") }
-            let name = "\(Int(Date().timeIntervalSince1970 * 1000))-\(UUID().uuidString).json"
-            try self.store(raw, seq: 0, at: self.folder("archive").appendingPathComponent(name))
+            if !damaged {
+                try self.setAside(Self.encryptedOnly(call), ".json")
+            } else if let raw = call.getString("raw"), raw.hasPrefix("{\"emberVault\"") {
+                // Cut-off text cannot be parsed. It is kept only when it is recognisably ours and encrypted.
+                try self.setAside(raw, ".damaged")
+            }
             return [:]
         }
     }
 
-    @objc func readArchive(_ call: CAPPluginCall) {
+    @objc func listArchives(_ call: CAPPluginCall) {
         onDisk(call) {
             let files = try FileManager.default.contentsOfDirectory(at: self.folder("archive"), includingPropertiesForKeys: nil)
                 .filter { $0.pathExtension == "json" }
                 .sorted { $0.lastPathComponent > $1.lastPathComponent }
-            for file in files {
-                guard let box = try? self.load(file), box.raw.contains("\"emberVault\"") else { continue }
+            // One bad file must not hide the others.
+            let items: [[String: Any]] = files.compactMap { file in
+                guard let box = try? self.load(file) else { return nil }
                 return ["id": file.lastPathComponent, "time": box.savedAt, "raw": box.raw]
             }
-            return [:]
+            return ["items": items]
         }
     }
 

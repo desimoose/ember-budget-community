@@ -18,7 +18,9 @@ export function parseVault(value) {
 // higher save number is simply the later save. A person is asked only when that is not clear.
 export function decideCopy(raw, seq, copy) {
   const record = parseVault(raw);
-  if (!copy?.raw) return record && !record.pending ? 'refresh' : 'none';
+  // A copy that exists but will not open is never treated as absent, or it would be written over.
+  if (copy?.unreadable) return record ? 'refresh' : 'unreadable';
+  if (!copy?.raw) return record ? 'refresh' : 'none';
   if (raw === copy.raw) return seq === copy.seq ? 'none' : 'renumber';
   if (raw === null) return 'missing';
   let readable = true;

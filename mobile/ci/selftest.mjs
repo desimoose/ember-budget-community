@@ -48,4 +48,4 @@ await check('screen', async () => {
   must(document.querySelector('#phone-protect'));
   must(document.documentElement.scrollWidth <= innerWidth);
 });
-await callNative('archive', { raw: JSON.stringify(result) });
+await callNative('writeCopy', { seq: 1, raw: JSON.stringify({ emberVault: 2, selftest: result }) });

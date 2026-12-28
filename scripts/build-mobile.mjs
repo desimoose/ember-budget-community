@@ -22,8 +22,18 @@ export async function buildMobile(target = join(root, 'mobile/www')) {
     for (const file of ['phone.mjs', 'phone.css'])
       await copyFile(join(root, 'mobile/web', file), join(built, file));
     let page = await readFile(join(built, 'index.html'), 'utf8');
-    page = swap(page, 'content="width=device-width, initial-scale=1"', 'content="width=device-width, initial-scale=1, viewport-fit=cover"', 'viewport');
-    page = swap(page, '<meta charset="utf-8">', `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${POLICY}">`, 'charset');
+    page = swap(
+      page,
+      'content="width=device-width, initial-scale=1"',
+      'content="width=device-width, initial-scale=1, viewport-fit=cover"',
+      'viewport',
+    );
+    page = swap(
+      page,
+      '<meta charset="utf-8">',
+      `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${POLICY}">`,
+      'charset',
+    );
     page = swap(page, '</head>', '<link rel="stylesheet" href="./phone.css">\n</head>', 'head');
     page = swap(page, '  <link rel="manifest" href="./manifest.webmanifest">\n', '', 'manifest');
     await writeFile(join(built, 'index.html'), page);
@@ -47,4 +57,5 @@ export async function buildMobile(target = join(root, 'mobile/www')) {
   }
   return target;
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) console.log('Phone app files:', await buildMobile());
+if (process.argv[1] === fileURLToPath(import.meta.url))
+  console.log('Phone app files:', await buildMobile());

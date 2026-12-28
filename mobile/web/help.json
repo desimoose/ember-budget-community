@@ -42,7 +42,7 @@
  [
   "<ol><li>In <b>Settings</b>, select <b>Download JSON backup</b>.",
   "<h3>Move once without linking</h3>",
-  "<ol><li>Open <b>More → Settings → Encrypted backup</b>. Enter a passphrase of at least 12 characters twice. It can differ from the one that opens Ember.</li>\n<li>Choose <b>Save backup file</b>, then pick a place such as Google Drive or iCloud Drive. Ember reads the file back to check it.</li>\n<li>To restore, choose the file under <b>Restore from a backup</b>, enter its passphrase and check the preview. A restore <b>replaces every saved month and budget</b>. Files made by Ember on Windows and the web work here too.</li></ol>\n<p>JSON and CSV files are readable by anyone who has them. Use them only when you need the numbers in another app.</p>\n<h3>Move to a new phone</h3>"
+  "<ol><li>Open <b>More → Settings → Encrypted backup</b>. Enter a passphrase of at least 12 characters twice. It can differ from the one that opens Ember.</li>\n<li>Choose <b>Save backup file</b>, then pick a place such as Google Drive or iCloud Drive. When the place you pick allows it, Ember reads the file back to check it.</li>\n<li>To restore, choose the file under <b>Restore from a backup</b>, enter its passphrase and check the preview. A restore <b>replaces every saved month and budget</b>. Files made by Ember on Windows and the web work here too.</li></ol>\n<p>JSON and CSV files are readable by anyone who has them. Use them only when you need the numbers in another app.</p>\n<h3>Move to a new phone</h3>"
  ],
  [
   "<p>With sync off, each device keeps",

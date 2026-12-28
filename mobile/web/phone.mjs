@@ -1,6 +1,14 @@
 // Screens and behaviour that exist only inside the phone app. scripts/build-mobile.mjs adds this
 // file to the phone build. The website and the Windows app never load it.
-import { callNative, copyFailed, lastSaveChecked, saveFile, saveSeq, setSaveSeq, writeCopy } from './platform.mjs';
+import {
+  callNative,
+  copyFailed,
+  lastSaveChecked,
+  saveFile,
+  saveSeq,
+  setSaveSeq,
+  writeCopy,
+} from './platform.mjs';
 import { decideCopy, parseVault, current, sessionKey } from './secure-store.mjs';
 import { identity } from './lockbox.mjs';
 import { lock } from './lock-ui.mjs';
@@ -45,75 +53,140 @@ const clearHistory = () =>
   });
 
 export async function checkCopy() {
-  let copy;
-  try {
-    copy = await callNative('readCopy');
-  } catch {
-    return; // No readable copy. The stored ledger stays in charge.
-  }
-  const raw = current();
-  const action = decideCopy(raw, saveSeq(), copy);
-  if (action === 'none') return;
-  if (action === 'refresh') return void (await writeCopy(saveSeq(), raw));
-  if (action === 'renumber') return void setSaveSeq(copy.seq);
-  if (action === 'catchup') {
-    localStorage.setItem(STORAGE_KEY, copy.raw);
-    setSaveSeq(copy.seq);
-    return;
-  }
-  const when = day(copy.savedAt);
-  const useCopy =
-    action === 'differs'
+  for (;;) {
+    let copy;
+    try {
+      copy = await callNative('readCopy');
+    } catch {
+      copy = { unreadable: true };
+    }
+    const raw = current();
+    const action = decideCopy(raw, saveSeq(), copy);
+    if (action === 'none') return;
+    if (action === 'refresh') return void (await writeCopy(saveSeq(), raw));
+    if (action === 'renumber') return setSaveSeq(copy.seq);
+    if (action === 'catchup') return adopt(copy);
+    if (action === 'unreadable') {
+      const again = await choose(
+        'Ember can’t open your saved budget',
+        'It may be busy or damaged. Nothing has been changed. Restarting the phone can help.',
+        'Try again',
+        'Start fresh',
+      );
+      if (again) continue;
+      // The unopened file is kept, never written over.
+      await callNative('removeCopy', { keep: true });
+      await clearHistory();
+      localStorage.removeItem(STORAGE_KEY);
+      return;
+    }
+    const when = day(copy.savedAt);
+    const differs = action === 'differs';
+    const useCopy = differs
       ? await choose(
           'Two versions of your budget',
-          `This phone’s main save and its safety copy from ${when} don’t match. Nothing is deleted either way.`,
+          `This phone’s main save and its safety copy from ${when} don’t match. The one you don’t choose is set aside in Settings.`,
           'Use the safety copy',
           'Keep the main save',
         )
       : await choose(
           'Ember found your saved budget',
-          `This phone’s main save is ${action === 'missing' ? 'missing' : 'damaged'}. Ember kept an encrypted copy from ${when}. You’ll need its passphrase.`,
+          `This phone’s main save is ${action}. Ember kept an encrypted copy from ${when}. You’ll need its passphrase.`,
           'Restore my budget',
           'Start fresh',
         );
-  if (useCopy) {
-    if (raw) await callNative('archive', { raw });
-    const before = parseVault(raw);
-    if (before && identity(before) !== identity(parseVault(copy.raw))) await clearHistory();
-    localStorage.setItem(STORAGE_KEY, copy.raw);
-    setSaveSeq(copy.seq);
+    if (useCopy) {
+      if (differs) await callNative('archive', { raw });
+      else if (raw) await callNative('archive', { raw, damaged: true });
+      const before = parseVault(raw);
+      if (before && identity(before) !== identity(parseVault(copy.raw))) await clearHistory();
+      return adopt(copy);
+    }
+    await callNative('archive', { raw: copy.raw });
+    if (differs) {
+      setSaveSeq(copy.seq + 1);
+      return void (await writeCopy(copy.seq + 1, raw));
+    }
+    if (raw) await callNative('archive', { raw, damaged: true });
+    await forgetLedger(copy.seq);
     return;
   }
-  await callNative('archive', { raw: copy.raw });
-  if (action === 'differs') return void (await writeCopy(copy.seq + 1, raw), setSaveSeq(copy.seq + 1));
-  if (raw) await callNative('archive', { raw });
-  // History sealed with the lost key would stop a new passphrase from being set up.
+}
+function adopt(copy) {
+  localStorage.setItem(STORAGE_KEY, copy.raw);
+  setSaveSeq(copy.seq);
+}
+// Call only after the ledger has been archived. History sealed with its key would stop a new
+// passphrase from being set up, so it goes too.
+async function forgetLedger(seq = saveSeq()) {
   await clearHistory();
   localStorage.removeItem(STORAGE_KEY);
-  setSaveSeq(copy.seq);
+  setSaveSeq(seq);
   await callNative('removeCopy');
+  await forgetBiometric();
 }
-// Swaps the budget in use with the one that was set aside. Neither is ever deleted.
+// Budgets set aside on this phone, newest first, without repeats or the one in use.
+async function archived() {
+  const { items = [] } = await callNative('listArchives').catch(() => ({}));
+  const seen = new Set([current()]);
+  return items.filter(({ raw }) => parseVault(raw)?.data && !seen.has(raw) && seen.add(raw));
+}
 async function swapArchive(entry) {
   if (
     !(await choose(
-      'Open the other saved budget?',
-      `It was set aside on ${day(entry.time)} and needs the passphrase it had then. The budget you have now is set aside in its place. Earlier recovery copies on this phone are cleared.`,
+      'Open the budget you set aside?',
+      `It was set aside on ${day(entry.time)} and needs the passphrase it had then. The budget you have now takes its place. Earlier recovery copies on this phone are cleared.`,
       'Open it',
       'Cancel',
     ))
   )
     return;
   const raw = current();
+  const seq = saveSeq() + 1;
   if (raw) await callNative('archive', { raw });
-  await clearHistory();
+  // The set-aside copy is removed only after its new safety copy has been read back.
+  if (!(await writeCopy(seq, entry.raw))) {
+    if (raw) await writeCopy(seq + 1, raw);
+    alert('Not opened. Free some storage on this phone and try again. Both budgets are safe.');
+    return;
+  }
+  setSaveSeq(seq);
   localStorage.setItem(STORAGE_KEY, entry.raw);
-  setSaveSeq(saveSeq() + 1);
-  await writeCopy(saveSeq(), entry.raw);
+  await clearHistory();
+  await forgetBiometric();
   await callNative('removeArchive', { id: entry.id });
   location.reload();
 }
-const archived = () => callNative('readArchive').then((r) => (parseVault(r.raw) ? r : null)).catch(() => null);
+
+/* A way out of a budget that cannot be opened. It is set aside, never deleted. */
+export function addWayOut(el) {
+  if (!el.isConnected || $('#phone-over', el)) return;
+  const button = document.createElement('button');
+  button.id = 'phone-over';
+  button.type = 'button';
+  button.className = 'text-button';
+  button.textContent = 'Start over or restore a backup';
+  button.onclick = async () => {
+    if (
+      !(await choose(
+        'Set this budget aside?',
+        'Ember will start empty so you can restore a backup file. This budget stays encrypted on the phone, and Settings can open it again with its passphrase or safety pass.',
+        'Set it aside',
+        'Cancel',
+      ))
+    )
+      return;
+    try {
+      await callNative('archive', { raw: current() });
+    } catch {
+      alert('Nothing was changed. Free some storage on this phone and try again.');
+      return;
+    }
+    await forgetLedger();
+    location.reload();
+  };
+  $('form', el)?.append(button);
+}
 
 /* First screen ------------------------------------------------------------------------------ */
 
@@ -133,14 +206,15 @@ export function welcome(protect) {
 const biometric = () => callNative('biometricStatus').catch(() => ({ available: false }));
 export const forgetBiometric = () => callNative('biometricRemove').catch(() => {});
 
-export async function offerBiometric(el, record, enter) {
-  const older = await archived();
+export async function dressUnlock(el, record, enter) {
+  addWayOut(el);
+  const [older] = await archived();
   if (older && el.isConnected && !$('#phone-other', el)) {
     const other = document.createElement('button');
     other.id = 'phone-other';
     other.type = 'button';
     other.className = 'text-button';
-    other.textContent = 'Open the other saved budget';
+    other.textContent = 'Open the budget you set aside';
     other.onclick = () => swapArchive(older);
     $('form', el)?.append(other);
   }
@@ -167,8 +241,10 @@ export async function offerBiometric(el, record, enter) {
     } catch (error) {
       if (error?.code === 'changed') {
         button.remove();
-        message.textContent = 'The fingerprints or face on this phone changed. Use your passphrase, then turn this on again in Settings.';
-      } else if (error?.code !== 'cancelled') message.textContent = error?.message || 'Use your passphrase.';
+        message.textContent =
+          'The fingerprints or face on this phone changed. Use your passphrase, then turn this on again in Settings.';
+      } else if (error?.code !== 'cancelled')
+        message.textContent = error?.message || 'Use your passphrase.';
     } finally {
       button.disabled = false;
     }
@@ -194,7 +270,11 @@ async function biometricRow(bar) {
       else {
         const { id, key } = sessionKey();
         try {
-          await callNative('biometricEnroll', { secret: encode(key), identity: id, title: 'Turn on ' + state.name + ' unlock' });
+          await callNative('biometricEnroll', {
+            secret: encode(key),
+            identity: id,
+            title: 'Turn on ' + state.name + ' unlock',
+          });
         } finally {
           key.fill(0);
         }
@@ -202,7 +282,9 @@ async function biometricRow(bar) {
       button.remove();
       await biometricRow(bar);
     } catch (error) {
-      if (error?.code !== 'cancelled') bar.querySelector('span').textContent = error?.message || 'Could not change this. Your passphrase still works.';
+      if (error?.code !== 'cancelled')
+        bar.querySelector('span').textContent =
+          error?.message || 'Could not change this. Your passphrase still works.';
     } finally {
       button.disabled = false;
     }
@@ -225,7 +307,8 @@ function backupPanel(ctx, root) {
  <label class="file-label"><span>Choose a backup file</span><input type="file" id="phone-file"></label>
  <label id="phone-open" hidden>Passphrase for this file<input type="password" name="secret" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
  <button class="button secondary" type="submit" hidden>Open backup</button><p role="status"></p></form>`;
-  root.querySelector('.security-bar')?.after(panel) ?? root.querySelector('.page-heading').after(panel);
+  root.querySelector('.security-bar')?.after(panel) ??
+    root.querySelector('.page-heading').after(panel);
   const pending = (button, label) => {
     const before = button.textContent;
     button.disabled = true;
@@ -250,13 +333,22 @@ function backupPanel(ctx, root) {
     try {
       const raw = budgetStore().getItem(STORAGE_KEY);
       const text = await seal(raw, secret.value);
-      if ((await unseal(text, secret.value)) !== raw) throw Error('The backup did not pass its check. Try again.');
+      if ((await unseal(text, secret.value)) !== raw)
+        throw Error('The backup did not pass its check. Try again.');
       const now = new Date();
-      const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+      const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
+        .map((n) => String(n).padStart(2, '0'))
+        .join('-');
       if (await saveFile(`Ember-${date}.ember`, text)) {
         save.reset();
         backupSent('Backup file saved');
-        tell(save, (lastSaveChecked ? 'Backup saved and checked.' : 'Backup saved. Open that folder once to see it’s there.') + ' Keep its passphrase: Ember can’t reset it.');
+        tell(
+          save,
+          (lastSaveChecked
+            ? 'Backup saved and checked.'
+            : 'Backup saved. Open that folder once to see it’s there.') +
+            ' Keep its passphrase: Ember can’t reset it.',
+        );
       } else tell(save, 'Backup not saved.', true);
     } catch (error) {
       tell(save, 'Backup not saved. ' + (error?.message || ''), true);
@@ -280,28 +372,49 @@ function backupPanel(ctx, root) {
     if (!file) return;
     const field = restore.elements.secret;
     if (!field.value) return tell(restore, 'Enter the passphrase for this file.', true);
-    if (file.size > LIMIT) return tell(restore, 'That file is too large to be an Ember backup.', true);
+    if (file.size > LIMIT)
+      return tell(restore, 'That file is too large to be an Ember backup.', true);
     const done = pending(button, 'Opening…');
     try {
       const raw = await unseal(await file.text(), field.value);
       field.value = '';
       await ctx.restore(raw);
     } catch (error) {
-      tell(restore, (error?.message || 'Could not open that file.') + ' Your current budget is unchanged.', true);
+      tell(
+        restore,
+        (error?.message || 'Could not open that file.') + ' Your current budget is unchanged.',
+        true,
+      );
     } finally {
       done();
     }
   };
 }
 async function archiveRow(root) {
-  const entry = await archived();
-  if (!entry || !root.isConnected) return;
+  const entries = await archived();
+  if (!entries.length || !root.isConnected) return;
   const panel = document.createElement('section');
   panel.className = 'panel phone-archive';
-  panel.innerHTML = `<h2>Other saved budget</h2><p>Set aside on ${esc(day(entry.time))}.</p><button class="button secondary">Open it instead</button>`;
-  $('button', panel).onclick = () => swapArchive(entry);
+  panel.innerHTML =
+    '<h2>Set aside on this phone</h2><p>Encrypted budgets you replaced. Each needs the passphrase it had then.</p>';
+  for (const entry of entries) {
+    const button = document.createElement('button');
+    button.className = 'button secondary';
+    button.textContent = 'Open the one from ' + day(entry.time);
+    button.onclick = () => swapArchive(entry);
+    panel.append(button);
+  }
   $('.phone-backup', root)?.after(panel);
 }
+// A missing safety copy is said where every screen shows it, not only in Settings.
+function copyWarning() {
+  const status = $('#save-status');
+  if (!copyFailed || !status) return;
+  status.textContent =
+    'Saved, but the extra safety copy was not. Free some storage and save a backup.';
+  status.classList.add('error-text');
+}
+window.addEventListener('ember-copy', copyWarning);
 
 // Same 24 unit outline set as the bottom navigation, in place of text symbols.
 const ICONS = {
@@ -323,7 +436,8 @@ window.addEventListener('ember-ready', ({ detail: ctx }) => {
   }
   for (const [view, path] of Object.entries(ICONS)) {
     const spot = $(`.more-destinations [data-view=${view}] span`);
-    if (spot) spot.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+    if (spot)
+      spot.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
   }
   const again = $('#resume14')?.nextSibling;
   if (again) again.textContent = ' Return to my last screen after unlocking';
@@ -339,9 +453,11 @@ window.addEventListener('ember-ready', ({ detail: ctx }) => {
   // The lock controls are added right after this event.
   queueMicrotask(() => {
     const bar = $('.security-bar', root);
-    if (bar) bar.querySelector('span').textContent = 'Encrypted on this phone. Locks after 5 minutes unused and whenever Ember closes.';
+    if (bar)
+      bar.querySelector('span').textContent =
+        'Encrypted on this phone. Locks after 5 minutes unused and whenever Ember closes.';
     if (bar && ctx.view === 'settings') biometricRow(bar);
-    if (copyFailed && bar) bar.querySelector('span').textContent = 'Saved. The extra safety copy could not be written, so free some storage and save a backup.';
+    copyWarning();
   });
 });
 
@@ -353,7 +469,9 @@ const dark = matchMedia('(prefers-color-scheme: dark)');
 function bars() {
   const theme = document.documentElement.dataset.theme;
   const isDark = theme === 'dark' || (theme !== 'light' && dark.matches);
-  bridge.nativePromise('SystemBars', 'setStyle', { style: isDark ? 'DARK' : 'LIGHT' }).catch(() => {});
+  bridge
+    .nativePromise('SystemBars', 'setStyle', { style: isDark ? 'DARK' : 'LIGHT' })
+    .catch(() => {});
 }
 new MutationObserver(bars).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 dark.addEventListener('change', bars);
@@ -364,7 +482,9 @@ let tallest = innerHeight;
 function keyboard() {
   const height = window.visualViewport?.height ?? innerHeight;
   tallest = Math.max(tallest, height, innerHeight);
-  const typing = document.activeElement?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea');
+  const typing = document.activeElement?.matches?.(
+    'input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea',
+  );
   document.documentElement.classList.toggle('typing', !!typing && height < tallest - 120);
 }
 window.visualViewport?.addEventListener('resize', keyboard);
@@ -403,7 +523,8 @@ if (bridge.getPlatform() === 'android')
 document.addEventListener(
   'click',
   (event) => {
-    const input = event.target.closest?.('label')?.querySelector('input[type=file]') ?? event.target;
+    const input =
+      event.target.closest?.('label')?.querySelector('input[type=file]') ?? event.target;
     if (input.matches?.('input[type=file]')) input.removeAttribute('accept');
   },
   true,
