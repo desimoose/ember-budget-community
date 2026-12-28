@@ -64,7 +64,8 @@ html.native {
 .phone-welcome .ember-mark {
   width: 56px;
   height: 56px;
-  margin-bottom: 8px;
+  /* The slant pushes the lowest bar left, so this lines it up with the text by eye. */
+  margin: 0 0 8px 11px;
 }
 .phone-welcome h1 {
   margin: 0;
@@ -82,8 +83,11 @@ html.native {
 }
 .phone-welcome .button {
   min-height: 52px;
+  display: flex;
   justify-content: center;
+  align-items: center;
   text-align: center;
+  text-decoration: none;
   font-size: 16px;
 }
 .phone-welcome #phone-protect {
@@ -140,4 +144,207 @@ html.native {
 }
 .phone-archive {
   margin-bottom: 16px;
+}
+
+/* Header: month and tools in two short rows. The save message only appears when it matters. */
+@media (max-width: 900px) {
+  .native .app-bar {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .native .app-bar .topbar {
+    position: static;
+    padding-top: 0;
+    padding-bottom: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .native .mobile-topline {
+    min-height: 52px;
+  }
+  .native .app-bar .save-status:not(.error-text) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .native .app-bar .save-status.error-text {
+    padding-bottom: 8px;
+    text-align: left;
+    font-size: 13px;
+  }
+  .native .tools14 {
+    --phone-side: 8px;
+    padding-top: 0;
+    padding-bottom: 2px;
+    border: 0;
+  }
+  .native .tools14 #find14 {
+    margin-right: auto;
+  }
+  /* Adding is the most common action, so it sits under the thumb. */
+  .native .tools14 .mobile-add {
+    position: fixed;
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    z-index: 21;
+    width: 56px;
+    height: 56px;
+    min-height: 56px;
+    margin: 0;
+    padding: 0;
+    border-radius: 16px;
+    font-size: 26px;
+    line-height: 1;
+    box-shadow: 0 4px 14px rgba(21, 25, 30, 0.24);
+  }
+  .native .main-area {
+    padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+  }
+}
+.native.typing .mobile-add,
+.native .main-area:has(.content:is([data-screen='settings'], [data-screen='help'], [data-screen='import'], [data-screen='close'])) .mobile-add {
+  display: none;
+}
+
+/* The lock is always on here, so Home does not need to say so. Lock sits with the other tools. */
+.native .content:not(:has(.phone-backup)) > .security-bar {
+  display: none;
+}
+.native .content .security-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  margin-bottom: 16px;
+}
+.native .content .security-bar span {
+  flex: 1 1 100%;
+  font-size: 14px;
+}
+.native .content .security-bar .button {
+  flex: 1 1 auto;
+  min-height: 48px;
+  font-size: 14px;
+}
+
+.phone-backup,
+.phone-archive {
+  padding: 20px;
+}
+.phone-backup p,
+.phone-archive p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--graphite);
+}
+.phone-backup .error-text {
+  color: var(--error);
+}
+.phone-backup .file-label {
+  position: relative;
+  justify-content: center;
+  min-height: 48px;
+  margin: 0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.phone-backup .file-label input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  opacity: 0;
+}
+.phone-backup .file-label:focus-within {
+  outline: 3px solid var(--focus-line);
+}
+
+/* Browser widgets, redrawn as Ember's own. */
+.native input[type='file']::file-selector-button {
+  min-height: 40px;
+  margin-right: 12px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--ink);
+  font: 600 14px Inter, sans-serif;
+}
+.native .setting-card .file-label {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.native .setting-card .file-label input {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+.native summary::marker {
+  content: '+\2002';
+  font-weight: 500;
+}
+.native details[open] > summary::marker {
+  content: '\2212\2002';
+}
+
+/* Unlocking is a screen of its own, not a box floating over nothing. */
+.native .ledger-lock {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 24px calc(20px + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  border-radius: 0;
+}
+.native .ledger-lock::backdrop {
+  background: var(--paper);
+}
+.native .ledger-lock form {
+  max-width: 440px;
+  min-height: 100%;
+  margin: auto;
+  gap: 14px;
+  align-content: center;
+}
+.native .ledger-lock h2 {
+  font-size: 30px;
+  letter-spacing: -0.9px;
+  text-wrap: balance;
+}
+.native .ledger-lock h2::before {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 40px;
+  margin: 0 0 20px 8px;
+  border-radius: 2px;
+  background: linear-gradient(var(--ember) 26%, transparent 26% 37%, var(--ember) 37% 63%, transparent 63% 74%, var(--ember) 74%);
+  transform: skew(-22deg);
+}
+.native .ledger-lock p {
+  line-height: 1.5;
+  color: var(--graphite);
+}
+.native .ledger-lock [role='alert'] {
+  color: var(--ink);
+}
+.native .ledger-lock :is(input, .button) {
+  min-height: 50px;
+}
+.native .ledger-lock .text-button {
+  min-height: 44px;
 }

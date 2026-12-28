@@ -9,6 +9,7 @@ export const adb = (...args) =>
   execFileSync(join(sdk, 'platform-tools', 'adb'), ['-s', serial, ...args], {
     encoding: args[0] === 'exec-out' ? 'buffer' : 'utf8',
     maxBuffer: 1 << 27,
+    timeout: 20000,
   });
 export const shell = (command) => adb('shell', command).trim();
 export const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -18,7 +19,14 @@ export async function open({ fresh = false } = {}) {
   if (!/^emulator-/.test(serial) && fresh) throw Error('Clearing app data is only allowed on an emulator.');
   await close();
   if (fresh) shell('pm clear ' + APP);
-  shell(`am start -W -n ${APP}/.MainActivity`);
+  // The emulator sometimes stalls on the first start after an install.
+  const start = `am start -W -n ${APP}/.MainActivity`;
+  try {
+    shell(start);
+  } catch {
+    shell('am force-stop ' + APP);
+    shell(start);
+  }
   for (let i = 0; !shell(`pidof ${APP} || true`) && i < 50; i++) await pause(100);
   const pid = shell('pidof ' + APP);
   for (let i = 0; !shell('cat /proc/net/unix').includes('webview_devtools_remote_' + pid); i++) {

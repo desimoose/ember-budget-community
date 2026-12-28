@@ -1,8 +1,9 @@
 // Screens and behaviour that exist only inside the phone app. scripts/build-mobile.mjs adds this
 // file to the phone build. The website and the Windows app never load it.
 import { callNative, copyFailed, saveFile, saveSeq, setSaveSeq, writeCopy } from './platform.mjs';
-import { parseVault, current, sessionKey } from './secure-store.mjs';
+import { decideCopy, parseVault, current, sessionKey } from './secure-store.mjs';
 import { identity } from './lockbox.mjs';
+import { lock } from './lock-ui.mjs';
 import { STORAGE_KEY } from './state.mjs';
 import { seal, unseal } from './vault.mjs';
 import { budgetStore, backupSent, demo } from './workspace.mjs';
@@ -43,17 +44,6 @@ const clearHistory = () =>
     request.onsuccess = request.onerror = request.onblocked = () => resolve();
   });
 
-// Compares the stored ledger with the private copy before Ember reads or writes anything.
-// `decideCopy` is pure so every row of the table in docs/mobile/5-DATA-SCHEMA.md is testable.
-export function decideCopy(raw, seq, copy) {
-  if (!copy?.raw) return parseVault(raw) && !parseVault(raw).pending ? 'refresh' : 'none';
-  const record = parseVault(raw);
-  if (!record) return raw === null ? 'missing' : 'damaged';
-  // Protection was interrupted. Unlocking finishes it, and that final write replaces the copy.
-  if (record.pending) return 'none';
-  if (raw === copy.raw) return seq === copy.seq ? 'none' : 'renumber';
-  return seq > copy.seq ? 'refresh' : 'newer';
-}
 export async function checkCopy() {
   let copy;
   try {
@@ -66,14 +56,19 @@ export async function checkCopy() {
   if (action === 'none') return;
   if (action === 'refresh') return void (await writeCopy(saveSeq(), raw));
   if (action === 'renumber') return void setSaveSeq(copy.seq);
+  if (action === 'catchup') {
+    localStorage.setItem(STORAGE_KEY, copy.raw);
+    setSaveSeq(copy.seq);
+    return;
+  }
   const when = day(copy.savedAt);
   const useCopy =
-    action === 'newer'
+    action === 'differs'
       ? await choose(
-          'Your last changes may be missing',
-          `Ember has a newer copy of your budget from ${when}. Nothing is deleted either way.`,
-          'Use the newer copy',
-          'Keep this one',
+          'Two versions of your budget',
+          `This phone’s main save and its safety copy from ${when} don’t match. Nothing is deleted either way.`,
+          'Use the safety copy',
+          'Keep the main save',
         )
       : await choose(
           'Ember found your saved budget',
@@ -90,7 +85,7 @@ export async function checkCopy() {
     return;
   }
   await callNative('archive', { raw: copy.raw });
-  if (action === 'newer') return void (await writeCopy(copy.seq + 1, raw), setSaveSeq(copy.seq + 1));
+  if (action === 'differs') return void (await writeCopy(copy.seq + 1, raw), setSaveSeq(copy.seq + 1));
   if (raw) await callNative('archive', { raw });
   // History sealed with the lost key would stop a new passphrase from being set up.
   await clearHistory();
@@ -316,7 +311,17 @@ window.addEventListener('ember-ready', ({ detail: ctx }) => {
     archiveRow(root);
     $('.prefs10 details', root)?.remove();
   }
+  const more = $('.tools14 .mobile-more-trigger');
+  if (more && !demo) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'phone-lock';
+    button.textContent = 'Lock';
+    button.onclick = () => lock(true);
+    more.before(button);
+  }
   const bar = $('.security-bar', root);
+  if (bar) bar.querySelector('span').textContent = 'Encrypted on this phone. Locks after 5 minutes unused and whenever Ember closes.';
   if (bar && ctx.view === 'settings') biometricRow(bar);
   if (copyFailed && bar) bar.querySelector('span').textContent = 'Saved. The extra safety copy could not be written, so free some storage and save a backup.';
 });

@@ -13,6 +13,26 @@ export function parseVault(value) {
   }
   return result?.emberVault ? result : null;
 }
+// Compares the stored ledger with the phone's private copy before Ember reads or writes anything.
+// Android can drop the last few seconds of web storage when the app is closed, so a copy with a
+// higher save number is simply the later save. A person is asked only when that is not clear.
+export function decideCopy(raw, seq, copy) {
+  const record = parseVault(raw);
+  if (!copy?.raw) return record && !record.pending ? 'refresh' : 'none';
+  if (raw === copy.raw) return seq === copy.seq ? 'none' : 'renumber';
+  if (raw === null) return 'missing';
+  let readable = true;
+  try {
+    readable = JSON.parse(raw) !== null;
+  } catch {
+    readable = false;
+  }
+  if (!readable) return 'damaged';
+  if (copy.seq > seq) return 'catchup';
+  // Protection was interrupted. Unlocking finishes it, and that final write replaces the copy.
+  if (!record || record.pending) return record ? 'none' : 'damaged';
+  return seq > copy.seq ? 'refresh' : 'differs';
+}
 export const current = () => localStorage.getItem(STORAGE_KEY);
 export function activate(record, key) {
   forget();
