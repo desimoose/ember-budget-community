@@ -690,3 +690,7 @@ body .quick-overlay .quick-sheet .quick-actions {
 .native .ledger-lock .phone-invalid {
   color: var(--error);
 }
+/* The backup card already says when the last backup was. */
+.native #export-date {
+  display: none;
+}
