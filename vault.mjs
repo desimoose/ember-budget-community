@@ -3,6 +3,7 @@ import { packCopy, unpackCopy, migrateCopy, current } from './secure-store.mjs';
 import { STORAGE_KEY } from './state.mjs';
 import { readAnyVersion, UPGRADE_LABEL } from './schema.mjs';
 import { demo } from './workspace.mjs';
+import { storeLedger } from './platform.mjs';
 const encoder = new globalThis.TextEncoder();
 function encode(bytes) {
   let s = '';
@@ -232,7 +233,7 @@ export async function finishMigration(expected, key, previous) {
   delete record.pending;
   record.emberVault = 2;
   record.data = sealLedger(key, raw, record);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(record));
+  storeLedger(STORAGE_KEY, JSON.stringify(record));
   return record;
 }
 

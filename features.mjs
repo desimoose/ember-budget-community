@@ -26,6 +26,8 @@ import { bindRules } from './rules.mjs';
 import { bindAppImport } from './import-apps.mjs';
 import { bindPhase9 } from './phase9-ui.mjs';
 import { bindClose } from './close.mjs';
+import { exportFile } from './io.mjs';
+import { native, saveFile } from './platform.mjs';
 
 const short = (m) => new Date(m + '-01T12:00').toLocaleString('en', { month: 'short' });
 const options = (p, groups) =>
@@ -222,7 +224,7 @@ export function year(s) {
     `<section class="panel records year"><table><thead><tr><th>Month</th><th>Income</th><th>Spending</th><th>Savings</th><th>Left</th></tr></thead><tbody>${[...data, totals].map((r) => `<tr><th>${r.month ? short(r.month) : 'Total'}</th>${[...fields.map((k) => r[k]), r.income == null ? null : r.income - (r.spending ?? 0) - (r.savings ?? 0)].map((v) => `<td>${format(v, s.currency)}</td>`).join('')}</tr>`).join('')}</tbody></table></section>`
   );
 }
-export const recovery = `<article class="panel setting-card"><h2>Recovery copies on this device</h2><p>This browser keeps up to 10 automatic saves and 10 named checkpoints, including copies made before restoring. The oldest in each group drops off first. Clearing site data removes both groups.</p><div id="copies" aria-live="polite">Checking backups…</div><div class="checkpoint-row"><label>Checkpoint label<input id="checkpoint-label" maxlength="80" placeholder="Optional"></label><button class="button secondary" id="checkpoint">Save named checkpoint</button></div></article>
+export const recovery = `<article class="panel setting-card"><h2>Recovery copies on this device</h2><p>${native ? 'This phone' : 'This browser'} keeps up to 10 automatic saves and 10 named checkpoints, including copies made before restoring. The oldest in each group drops off first. ${native ? 'Uninstalling Ember' : 'Clearing site data'} removes both groups.</p><div id="copies" aria-live="polite">Checking backups…</div><div class="checkpoint-row"><label>Checkpoint label<input id="checkpoint-label" maxlength="80" placeholder="Optional"></label><button class="button secondary" id="checkpoint">Save named checkpoint</button></div></article>
 <article class="panel setting-card"><h2>Move an encrypted copy</h2><p>Save a .ember file to a private folder or USB drive. Check that it exists before switching devices. The file has its own passphrase. Changing your ledger’s master passphrase does not change this file. Loading replaces all budgets. Keep your passphrase separately. Ember cannot reset it.</p><label>Passphrase (12+ characters)<input id="secret" type="password" autocomplete="off"></label><div class="setting-actions"><button class="button secondary" id="send">Save encrypted copy</button><button class="button secondary" id="receive">Load encrypted copy</button><input hidden type="file" id="encrypted" accept=".ember"><button class="button secondary" id="update-file" hidden>Update shared file</button></div><p id="transfer" role="status"></p></article>
 <article class="panel setting-card"><h2>Install Ember</h2><p id="offline">Checking offline support…</p><button class="button secondary" hidden id="install">Install app</button><p>In Edge or Chrome, use the browser’s Install app menu. On iPhone, use Safari’s Share menu and Add to Home Screen. On Android, open Chrome’s menu and choose Add to Home screen, then Install. Use Settings to download a full backup before switching devices.</p></article>`;
 
@@ -523,11 +525,7 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
     area.querySelector('#download-copy')?.addEventListener('click', () => {
       if (!confirm('Save this recovery copy as unencrypted JSON? Anyone with the file can read every budget.')) return;
       const copy = selectedCopy();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([copy.raw], { type: 'application/json' }));
-      a.download = 'ember-budget-before-upgrade.json';
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      exportFile('ember-budget-before-upgrade.json', copy.raw, 'application/json');
     });
     area.querySelector('#delete-copy')?.addEventListener(
       'click',
@@ -590,11 +588,7 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
         previous = encrypted;
         $('#update-file').hidden = false;
       } else {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([encrypted]));
-        a.download = `Budget-${s.selectedMonth.slice(0, 4)}.ember`;
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        saveFile(`Budget-${s.selectedMonth.slice(0, 4)}.ember`, encrypted);
       }
       backupSent(dest ? 'Encrypted file written' : 'Encrypted download requested');
       notice.textContent = dest

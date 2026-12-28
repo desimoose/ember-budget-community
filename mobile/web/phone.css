@@ -1,0 +1,801 @@
+/* Loaded only by the phone app. Everything else comes from Ember's shared styles. */
+html.native {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+}
+.native body {
+  overscroll-behavior: none;
+}
+/* The top bar paints behind the status bar; its controls start below it. */
+.native .carbon-strip {
+  display: none;
+}
+.native .app-shell,
+.native .main-area {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.native .app-bar {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.native :is(.content, .topbar, .tools14, .mobile-bottom-nav) {
+  padding-left: max(var(--phone-side, 16px), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--phone-side, 16px), env(safe-area-inset-right, 0px));
+}
+.native .mobile-bottom-nav {
+  --phone-side: 8px;
+}
+.native.typing .mobile-bottom-nav {
+  display: none;
+}
+.native.typing .main-area {
+  padding-bottom: 24px;
+}
+.native :is(button, .button, .file-label, .mobile-bottom-nav, .mobile-brand) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.native :is(button, a.button, .file-label):active:not(:disabled) {
+  opacity: 0.72;
+}
+/* iOS zooms the page into any field with smaller text and does not zoom back out. */
+.native :is(input:not([type='checkbox']):not([type='radio']):not(#quick-amount), textarea, select) {
+  font-size: 16px;
+}
+/* Not available on a phone, or replaced by the phone's own version. */
+.native :is(#sheet-print-button, [data-summary], #folder10),
+.native .setting-card:has(#send),
+.native .setting-card:has(#install) {
+  display: none !important;
+}
+
+.phone-welcome {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-height: 100dvh;
+  max-width: 440px;
+  margin: auto;
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 24px
+    calc(24px + env(safe-area-inset-bottom, 0px));
+}
+.phone-welcome .ember-mark {
+  width: 56px;
+  height: 56px;
+  /* The slant pushes the lowest bar left, so this lines it up with the text by eye. */
+  margin: 0 0 8px 11px;
+}
+.phone-welcome h1 {
+  margin: 0;
+  font-size: 36px;
+  line-height: 1.08;
+  letter-spacing: -1.2px;
+  text-wrap: balance;
+}
+.phone-welcome p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--graphite);
+  text-wrap: pretty;
+}
+.phone-welcome .button {
+  min-height: 52px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  text-decoration: none;
+  font-size: 16px;
+}
+.phone-welcome #phone-protect {
+  margin-top: 16px;
+}
+.phone-welcome .phone-note {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.phone-backup :is(h2, h3, p) {
+  margin: 0;
+}
+.phone-backup,
+.phone-backup form {
+  display: grid;
+  gap: 14px;
+}
+.phone-backup {
+  margin-bottom: 16px;
+}
+.phone-backup h3 {
+  font-size: 15px;
+}
+.phone-backup #phone-restore {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.phone-backup form > label:not(.file-label) {
+  display: grid;
+  gap: 6px;
+}
+.phone-backup form > [hidden] {
+  display: none !important;
+}
+.phone-backup input[type='password'] {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--mist);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.phone-backup .button {
+  min-height: 48px;
+  justify-content: center;
+}
+.phone-backup [role='status']:empty {
+  display: none;
+}
+.phone-archive {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.phone-archive :is(h2, p) {
+  margin: 0;
+}
+
+/* Header: month and tools in two short rows. The save message only appears when it matters. */
+@media (max-width: 900px) {
+  .native .app-bar {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: var(--paper);
+    border-bottom: 1px solid var(--line);
+  }
+  .native .app-bar .topbar {
+    position: static;
+    padding-top: 0;
+    padding-bottom: 0;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .native .mobile-topline {
+    min-height: 52px;
+  }
+  .native .app-bar .save-status:not(.error-text) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .native .app-bar .save-status.error-text {
+    padding-bottom: 8px;
+    text-align: left;
+    font-size: 13px;
+  }
+  .native .tools14 {
+    --phone-side: 8px;
+    padding-top: 0;
+    padding-bottom: 2px;
+    border: 0;
+  }
+  .native .tools14 #find14 {
+    margin-right: auto;
+  }
+  /* Adding is the most common action, so it sits under the thumb. */
+  .native .tools14 .mobile-add {
+    position: fixed;
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    z-index: 21;
+    width: 56px;
+    height: 56px;
+    min-height: 56px;
+    margin: 0;
+    padding: 0;
+    border-radius: 16px;
+    font-size: 26px;
+    line-height: 1;
+    box-shadow: 0 4px 14px rgba(21, 25, 30, 0.24);
+  }
+  .native .main-area {
+    padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+  }
+}
+.native.typing .mobile-add,
+.native
+  .main-area:has(
+    .content:is(
+      [data-screen='settings'],
+      [data-screen='help'],
+      [data-screen='import'],
+      [data-screen='close'],
+      [data-screen='goals'],
+      [data-screen='accounts']
+    )
+  )
+  .mobile-add {
+  display: none;
+}
+
+/* The lock is always on here, so Home does not need to say so. Lock sits with the other tools. */
+.native .content:not(:has(.phone-backup)) > .security-bar {
+  display: none;
+}
+.native .content .security-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  margin-bottom: 16px;
+}
+.native .content .security-bar span {
+  flex: 1 1 100%;
+  font-size: 14px;
+}
+.native .content .security-bar .button {
+  flex: 1 1 auto;
+  min-height: 48px;
+  font-size: 14px;
+}
+
+.phone-backup,
+.phone-archive {
+  padding: 20px;
+}
+.phone-backup p,
+.phone-archive p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--graphite);
+}
+.phone-backup .error-text {
+  color: var(--error);
+}
+.phone-backup .file-label {
+  position: relative;
+  justify-content: center;
+  min-height: 48px;
+  margin: 0;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.phone-backup .file-label input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  opacity: 0;
+}
+.phone-backup .file-label:focus-within {
+  outline: 3px solid var(--focus-line);
+}
+
+/* Browser widgets, redrawn as Ember's own. */
+.native input[type='file']::file-selector-button {
+  min-height: 40px;
+  margin-right: 12px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--ink);
+  font:
+    600 14px Inter,
+    sans-serif;
+}
+.native .setting-card .file-label {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.native .setting-card .file-label input {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+/* :where keeps this weaker than every heading that already hides or draws its own marker. */
+:where(.native) summary {
+  list-style-type: '+\2002';
+}
+:where(.native details[open]) > summary {
+  list-style-type: '\2212\2002';
+}
+.native .more-destinations svg {
+  display: block;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Unlocking is a screen of its own, not a box floating over nothing. */
+.native .ledger-lock {
+  /* Starts below the status bar, so nothing scrolls under the clock. */
+  inset: env(safe-area-inset-top, 0px) 0 0;
+  width: 100%;
+  max-width: none;
+  height: calc(100dvh - env(safe-area-inset-top, 0px));
+  max-height: none;
+  margin: 0;
+  padding: 20px max(24px, env(safe-area-inset-right, 0px))
+    calc(20px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+  border: 0;
+  border-radius: 0;
+}
+/* Opening and locking show the mark where the launch screen left it. */
+.native .load-fallback {
+  position: fixed;
+  inset: 0;
+  flex-direction: column;
+  gap: 28px;
+  font-size: 14px;
+}
+.native .load-fallback::before {
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 2px;
+  background: linear-gradient(
+    var(--ember) 26%,
+    transparent 26% 37%,
+    var(--ember) 37% 63%,
+    transparent 63% 74%,
+    var(--ember) 74%
+  );
+  transform: skew(-22deg);
+  animation: none;
+}
+.native .ledger-lock::backdrop {
+  background: var(--paper);
+}
+.native .ledger-lock form {
+  max-width: 440px;
+  min-height: 100%;
+  margin: auto;
+  gap: 14px;
+  align-content: center;
+}
+.native .ledger-lock h2 {
+  font-size: 30px;
+  letter-spacing: -0.9px;
+  text-wrap: balance;
+}
+.native .ledger-lock h2::before {
+  content: '';
+  display: block;
+  width: 40px;
+  height: 40px;
+  margin: 0 0 20px 8px;
+  border-radius: 2px;
+  background: linear-gradient(
+    var(--ember) 26%,
+    transparent 26% 37%,
+    var(--ember) 37% 63%,
+    transparent 63% 74%,
+    var(--ember) 74%
+  );
+  transform: skew(-22deg);
+}
+.native .ledger-lock p {
+  line-height: 1.5;
+  color: var(--graphite);
+}
+.native .ledger-lock [role='alert'] {
+  color: var(--ink);
+}
+.native .ledger-lock :is(input, .button) {
+  min-height: 50px;
+}
+.native .ledger-lock .text-button {
+  min-height: 44px;
+}
+.native .content :is(input[type='month'], input[type='date']) {
+  min-width: 11em;
+}
+/* The save bar reaches the bottom edge, so nothing shows beneath it above the keyboard. */
+.native body .quick-overlay .quick-sheet,
+body .quick-overlay .quick-sheet {
+  padding-bottom: 0;
+}
+body .quick-overlay .quick-sheet .quick-actions {
+  bottom: 0;
+  padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+}
+.native.typing .quick-overlay .quick-actions {
+  padding-bottom: 10px;
+}
+/* A finger leaves :hover behind until the next tap, so pressed colours belong to :active. */
+@media (hover: none) {
+  .native body :is(.button.primary, .quick-save):hover:not(:active) {
+    background: #ac3900;
+  }
+}
+.native .mobile-year-label select {
+  width: 84px;
+}
+
+/* Large text: the month and year keep their full words and the Ember name gives way first. */
+.native .mobile-topline {
+  gap: 8px;
+}
+.native .mobile-brand {
+  flex: 0 1 auto;
+  min-width: 24px;
+  overflow: hidden;
+}
+.native .mobile-context {
+  flex: none;
+  margin-left: auto;
+}
+.native .mobile-context :is(.mobile-month-label, .mobile-year-label) select {
+  width: auto;
+  max-width: none;
+  field-sizing: content;
+}
+/* Landscape uses the side navigation, which has to clear the clock and the camera. */
+@media (min-width: 901px) {
+  .native .sidebar {
+    padding-top: calc(16px + env(safe-area-inset-top, 0px));
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    overflow-y: auto;
+  }
+  .native .app-bar {
+    padding-top: calc(6px + env(safe-area-inset-top, 0px));
+  }
+}
+
+.phone-privacy {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  margin-top: 16px;
+}
+.phone-privacy :is(h2, p) {
+  margin: 0;
+}
+.phone-privacy p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--graphite);
+}
+
+/* --- From the design review --- */
+.native .main-area:has(#start-plan) .mobile-add {
+  display: none;
+}
+.native .tools14 .mobile-add {
+  border: 2px solid var(--paper);
+  transition:
+    transform 0.2s ease-out,
+    opacity 0.2s ease-out;
+}
+.native.reading .tools14 .mobile-add {
+  transform: translateY(24px);
+  opacity: 0;
+  pointer-events: none;
+}
+/* Locking the body's scroll would unpin the header and let the page slide under the clock. */
+.native body:is(.more-open, .quick-open) {
+  overflow: visible;
+}
+.native :is(.mobile-more-backdrop, .quick-backdrop) {
+  touch-action: none;
+}
+.native .mobile-more-sheet {
+  overscroll-behavior: contain;
+}
+.native .load-fallback {
+  font-size: 0;
+}
+.native .phone-invalid {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--error);
+}
+.native [aria-invalid='true'],
+.native .quick-amount:has([aria-invalid='true']) {
+  border-color: var(--error);
+}
+/* The main card is almost the page colour in dark mode, so its edge has to show. */
+.native[data-theme='dark'] .daily10 .money10 {
+  background: var(--soft);
+  border-color: var(--mist);
+}
+@media (prefers-color-scheme: dark) {
+  .native[data-theme='system'] .daily10 .money10 {
+    background: var(--soft);
+    border-color: var(--mist);
+  }
+}
+/* The boxes people type in most have to look like boxes. */
+.native body .budget-section .amount-input {
+  border: 1px solid #8f939c;
+  border-radius: 8px;
+  background: var(--paper);
+}
+@media (max-width: 900px) {
+  .native body .budget-section .table-wrap tbody tr[data-row] .amount-input {
+    height: 46px;
+  }
+}
+.native body .money10 {
+  color: #fff0d6;
+}
+/* Header carets match the other menus. */
+.native .mobile-context label > span[aria-hidden]:not(.profile-avatar) {
+  right: 12px;
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border: solid currentColor;
+  border-width: 0 1.7px 1.7px 0;
+  font-size: 0;
+  transform: rotate(45deg);
+}
+.native .mobile-context :is(.mobile-month-label, .mobile-year-label) select {
+  padding-right: 28px;
+}
+.native .quick-type svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.native .activity details summary::after {
+  content: '+';
+  font-size: 16px;
+}
+.native .activity details[open] summary::after {
+  content: '\2212';
+  transform: none;
+}
+.native textarea {
+  resize: none;
+}
+.native input[type='file']:not(#phone-file) {
+  color: var(--graphite);
+}
+/* Accounts: one row each, name left and balance right. */
+@media (max-width: 900px) {
+  .native .accounts-screen .account18:not(.expanded18) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 56px;
+    margin: 0;
+    padding: 0 48px 0 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+  }
+  .native .accounts-screen .account18:not(.expanded18):last-child {
+    border-bottom: 0;
+  }
+  .native .accounts-screen .account18:not(.expanded18) td {
+    position: static;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .native .accounts-screen .account18:not(.expanded18) td[data-label='Current balance'] {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .native .accounts-screen .account18:not(.expanded18) td[data-label='Current balance']::before {
+    display: none;
+  }
+  .native .accounts-screen .account18:not(.expanded18) .toggle18 {
+    position: absolute;
+    top: 6px;
+    right: -8px;
+    margin: 0;
+  }
+  .native .accounts-screen .table-wrap {
+    border: 0;
+    padding: 0;
+  }
+}
+/* Settings: full-width rows in the lock card, and the backup form opens on request. */
+.native .content .security-bar .button {
+  flex: 1 1 100%;
+  min-height: 52px;
+}
+.phone-backup details {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.phone-backup summary {
+  display: grid;
+  gap: 2px;
+  min-height: 56px;
+  align-content: center;
+  padding: 10px 14px;
+  list-style: none;
+}
+.phone-backup summary::-webkit-details-marker {
+  display: none;
+}
+.phone-backup summary small {
+  font-size: 13px;
+  color: var(--graphite);
+}
+.phone-backup details form {
+  padding: 4px 14px 14px;
+}
+.phone-backup #phone-restore {
+  padding-top: 4px;
+  border-top: 0;
+}
+.phone-welcome .text-button {
+  min-height: 48px;
+  font-size: 16px;
+}
+.phone-welcome .phone-note {
+  margin-top: -14px;
+  text-align: center;
+}
+@media (max-width: 900px) {
+  .native .accounts-screen .account18.account18:not(.expanded18) {
+    flex-flow: row nowrap;
+    align-items: center;
+  }
+  .native .accounts-screen .account18.account18:not(.expanded18) td {
+    align-self: center;
+    min-height: 0;
+    line-height: 1.3;
+  }
+}
+
+/* Anchored near the top, so nothing moves when the keyboard opens or a button arrives. */
+.native .ledger-lock form {
+  align-content: start;
+  min-height: 0;
+  padding-top: 28px;
+}
+.native .phone-choice form {
+  padding-top: 120px;
+}
+.native .ledger-lock:focus,
+.native .ledger-lock:focus-visible {
+  outline: none;
+}
+.native .ledger-lock .phone-invalid {
+  color: var(--error);
+}
+/* The backup card already says when the last backup was. */
+.native #export-date {
+  display: none;
+}
+
+/* The whole slanted mark, and the name either fits or drops out of sight in one piece. */
+.native .mobile-brand {
+  flex-wrap: wrap;
+  align-content: flex-start;
+  column-gap: 8px;
+  row-gap: 0;
+  height: 38px;
+  min-width: 36px;
+  margin-left: -5px;
+  padding: 0 5px;
+}
+.native .mobile-brand .ember-mark {
+  margin-block: 8px;
+}
+.native .mobile-brand b {
+  line-height: 38px;
+}
+.phone-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--mist);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.phone-pick:focus-within {
+  outline: 3px solid var(--focus-line);
+}
+.native .phone-pick input[type='file'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+.native .setting-card .file-label:has(.phone-pick) {
+  gap: 8px;
+  height: auto;
+  padding: 0;
+  border: 0;
+  align-items: stretch;
+}
+.native .content[data-screen='year'] .toggle18 {
+  margin-bottom: 16px;
+}
+.native
+  .content[data-screen='close']
+  :is(.account-statements, .saving-close)
+  button[type='submit'] {
+  margin-bottom: 20px;
+}
+@media (max-height: 680px) {
+  .phone-welcome {
+    gap: 10px;
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+  .phone-welcome h1 {
+    font-size: 30px;
+  }
+  .phone-welcome .ember-mark {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 0;
+  }
+  .phone-welcome #phone-protect {
+    margin-top: 6px;
+  }
+}
+.native form[data-reconcile] button[type='submit'] {
+  margin-bottom: 20px;
+}
+
+/* Show and Hide sit inside the right edge of a passphrase field. */
+.native .phone-secret {
+  position: relative;
+}
+.native .phone-secret input {
+  padding-right: 68px;
+}
+.native .phone-show {
+  position: absolute;
+  right: 4px;
+  bottom: 3px;
+  min-width: 56px;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ember-text);
+  font: 600 14px Inter, sans-serif;
+}
+.native .phone-secret:has(.phone-invalid) .phone-show {
+  bottom: 31px;
+}

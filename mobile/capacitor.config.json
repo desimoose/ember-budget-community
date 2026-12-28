@@ -1,0 +1,6 @@
+{
+  "appId": "io.github.desimoose.ember",
+  "appName": "Ember Budget",
+  "webDir": "www",
+  "loggingBehavior": "none"
+}

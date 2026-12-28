@@ -1,0 +1,67 @@
+# Builds both phone apps. It signs nothing and publishes nothing.
+name: Phone apps
+on:
+  workflow_dispatch:
+  push:
+    branches: [mobile-app]
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npm test
+      - run: npm ci --prefix mobile
+      - run: node scripts/build-mobile.mjs
+      - run: npx cap sync android
+        working-directory: mobile
+      - run: ./gradlew lintDebug assembleDebug bundleRelease --console=plain
+        working-directory: mobile/android
+  ios:
+    # Capacitor 9 needs Xcode 27, which macos-latest does not have.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Check for Xcode 27 or newer
+        run: |
+          xcodebuild -version
+          [ "$(xcodebuild -version | sed -n 's/^Xcode \([0-9]*\).*/\1/p')" -ge 27 ]
+      - run: npm ci && npm ci --prefix mobile
+      - run: node scripts/build-mobile.mjs
+      - run: npx cap sync ios
+        working-directory: mobile
+      - name: Build for a real iPhone, unsigned
+        working-directory: mobile/ios/App
+        run: xcodebuild -project App.xcodeproj -scheme App -configuration Release -sdk iphoneos -derivedDataPath "$RUNNER_TEMP/device" CODE_SIGNING_ALLOWED=NO build
+      - name: Build the self-test for the simulator
+        run: |
+          cp mobile/ci/selftest.mjs mobile/www/selftest.mjs
+          sed -i '' 's#</body>#<script type="module" src="./selftest.mjs"></script></body>#' mobile/www/index.html
+          (cd mobile && npx cap copy ios)
+          cd mobile/ios/App
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -derivedDataPath "$RUNNER_TEMP/sim" CODE_SIGNING_ALLOWED=NO build
+      - name: Self-test in the simulator
+        timeout-minutes: 30
+        run: |
+          id=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0));console.log(Object.values(d.devices).flat().find(x=>x.name==="iPhone 17").udid)')
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id"
+          xcrun simctl install "$id" "$RUNNER_TEMP/sim/Build/Products/Debug-iphonesimulator/App.app"
+          xcrun simctl launch "$id" io.github.desimoose.ember
+          data=$(xcrun simctl get_app_container "$id" io.github.desimoose.ember data)
+          out="$data/Library/Application Support/Ember/ledger-copy.json"
+          for i in $(seq 300); do grep -q selftest "$out" 2>/dev/null && break; sleep 2; done
+          xcrun simctl io "$id" screenshot "$RUNNER_TEMP/iphone.png"
+          node -e 'const f=require("fs"),r=JSON.parse(JSON.parse(f.readFileSync(process.argv[1])).raw).selftest;console.table(r);if(Object.values(r).some(v=>!String(v).startsWith("ok")))process.exit(1)' "$out"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-screen
+          path: ${{ runner.temp }}/iphone.png

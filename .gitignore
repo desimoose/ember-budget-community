@@ -28,3 +28,11 @@ transactions*.csv
 *.sqlite-*
 *.db
 *.db-*
+
+# Phone app builds and private signing files
+mobile/www/
+mobile/release/
+*.jks
+*.keystore
+keystore.properties
+studio-pass/

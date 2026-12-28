@@ -1,4 +1,5 @@
 import { STORAGE_KEY } from './state.mjs';
+import { storeLedger } from './platform.mjs';
 import { identity, sealLedger, readLedger, protect, reveal } from './lockbox.mjs';
 let session;
 export const encrypted = () => !!session;
@@ -11,6 +12,28 @@ export function parseVault(value) {
     return null;
   }
   return result?.emberVault ? result : null;
+}
+// Compares the stored ledger with the phone's private copy before Ember reads or writes anything.
+// Android can drop the last few seconds of web storage when the app is closed, so a copy with a
+// higher save number is simply the later save. A person is asked only when that is not clear.
+export function decideCopy(raw, seq, copy) {
+  const record = parseVault(raw);
+  // A copy that exists but will not open is never treated as absent, or it would be written over.
+  if (copy?.unreadable) return record ? 'refresh' : 'unreadable';
+  if (!copy?.raw) return record ? 'refresh' : 'none';
+  if (raw === copy.raw) return seq === copy.seq ? 'none' : 'renumber';
+  if (raw === null) return 'missing';
+  let readable = true;
+  try {
+    readable = JSON.parse(raw) !== null;
+  } catch {
+    readable = false;
+  }
+  if (!readable) return 'damaged';
+  if (copy.seq > seq) return 'catchup';
+  // Protection was interrupted. Unlocking finishes it, and that final write replaces the copy.
+  if (!record || record.pending) return record ? 'none' : 'damaged';
+  return seq > copy.seq ? 'refresh' : 'differs';
 }
 export const current = () => localStorage.getItem(STORAGE_KEY);
 export function activate(record, key) {
@@ -43,12 +66,14 @@ export const ledgerStore = {
       (session ? readLedger(session.key, parseVault(raw)) : raw) !== expected
     )
       throw Error('Budget changed in another tab. Reload before saving.');
-    if (!session) return localStorage.setItem(name, text);
+    if (!session) return storeLedger(name, text);
     const record = parseVault(raw);
     record.data = sealLedger(session.key, text, record);
-    localStorage.setItem(name, JSON.stringify(record));
+    storeLedger(name, JSON.stringify(record));
   },
 };
+// For fingerprint or face unlock only: hands the key to the phone's own key store.
+export const sessionKey = () => session && { id: session.id, key: session.key.slice() };
 // Device credentials must never share the backup/checkpoint encryption context.
 export function syncCredentials(value) {
   check(current());

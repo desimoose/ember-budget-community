@@ -2,6 +2,7 @@ import { makeVault, unwrap, decodeLedger, safetyPass, readLedger } from './lockb
 import { activate, encrypted, forget, parseVault, current, sameSession } from './secure-store.mjs';
 import { finishMigration, seal, lastHealthyCopy } from './vault.mjs';
 import { STORAGE_KEY } from './state.mjs';
+import { copySettled, native, phone, saveFile, storeLedger } from './platform.mjs';
 import { NewerVersionError, UpgradeCheckError, readAnyVersion } from './schema.mjs';
 
 let busy = false,
@@ -15,6 +16,8 @@ let requestDone,
   release,
   channel,
   shared = false;
+// Holds the screen while the phone app opens or locks, so it is never blank.
+const opening = '<div class="load-fallback" role="status">Opening your budget…</div>';
 function clearSecret() {
   const input = document.querySelector('.ledger-lock [name=secret]');
   if (input) input.value = '';
@@ -67,7 +70,7 @@ function rescue(el, raw, time) {
   form(
     el,
     'Save a rescue copy',
-    `<p>${time ? 'The main ledger could not open. The newest readable checkpoint is from ' + new Date(time).toLocaleString() + '. More recent changes may be missing.' : 'Your ledger opened, but its recovery history could not be protected.'} Leave site data intact. Save your budgets to a separate encrypted file, then use Load encrypted copy in a fresh browser profile. Checkpoints stay here.</p>
+    `<p>${time ? 'The main ledger could not open. The newest readable checkpoint is from ' + new Date(time).toLocaleString() + '. More recent changes may be missing.' : 'Your ledger opened, but its recovery history could not be protected.'} ${native ? 'Keep Ember installed. Save your budgets to a separate encrypted file first. Then choose Start over and restore that file.' : 'Leave site data intact. Save your budgets to a separate encrypted file, then use Load encrypted copy in a fresh browser profile.'} Checkpoints stay here.</p>
  ${field('backup', 'New backup passphrase (15+ characters)', 'new-password')}${field('verify', 'Repeat backup passphrase', 'new-password')}
  ${buttons('Save encrypted rescue file', 'Lock and retry')}`,
     async (data) => {
@@ -77,20 +80,15 @@ function rescue(el, raw, time) {
       if (closing) return;
       if (blob.size > 16000000)
         throw Error('Rescue file exceeds the restore limit. Keep this browser profile intact.');
-      const link = document.createElement('a');
-      link.download = 'Ember-rescue.ember';
-      link.href = URL.createObjectURL(blob);
-      try {
-        link.click();
-      } finally {
-        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-      }
+      if (!(await saveFile('Ember-rescue.ember', blob))) throw Error('File not saved.');
       el.querySelector('form').reset();
-      el.querySelector('[role=alert]').textContent =
-        'Download requested. Check the file before closing this window.';
+      el.querySelector('[role=alert]').textContent = native
+        ? 'File saved. Check that you can find it before closing this window.'
+        : 'Download requested. Check the file before closing this window.';
     },
     () => lock(),
   );
+  if (native) phone().then((app) => app.addWayOut(el));
 }
 export function lock(all = false) {
   if (closing) return;
@@ -98,7 +96,8 @@ export function lock(all = false) {
   forget();
   relinquish();
   document.body.replaceChildren();
-  document.body.textContent = 'Ledger locked.';
+  if (native) document.body.innerHTML = opening;
+  else document.body.textContent = 'Ledger locked.';
   if (all) {
     channel?.postMessage(signal);
     try {
@@ -199,8 +198,12 @@ function form(el, title, html, submit, other) {
     panel.setAttribute('aria-busy', 'true');
     message.textContent =
       panel.querySelector('[type=submit]').textContent === 'Unlock'
-        ? 'Unlocking on this device…'
-        : 'Protecting your ledger…';
+        ? native
+          ? 'Unlocking…'
+          : 'Unlocking on this device…'
+        : native
+          ? 'Encrypting…'
+          : 'Protecting your ledger…';
     const fields = panel.querySelectorAll('input');
     for (const input of fields) input.readOnly = true;
     for (const b of panel.querySelectorAll('button')) b.disabled = true;
@@ -272,7 +275,7 @@ async function complete(expected, opened) {
     } catch {
       opened.key.fill(0);
       throw Error(
-        'Encryption is incomplete. Keep site data intact. Free storage, close other tabs and unlock again to finish protecting local history.',
+        'Encryption is incomplete. ' + (native ? 'Free some storage on this phone' : 'Keep site data intact. Free storage, close other tabs') + ' and unlock again to finish protecting local history.',
       );
     } finally {
       opened.previous?.fill(0);
@@ -297,19 +300,24 @@ function setup(el, previous = null, expected = current()) {
   };
   form(
     el,
-    previous ? 'Reset master passphrase' : 'Encrypt this ledger',
+    previous ? 'Reset master passphrase' : native ? 'Choose a passphrase' : 'Encrypt this ledger',
     `
- <p>Use a unique phrase of 15 or more characters. This protects every budget and local checkpoint at this address.</p>
- ${field('master', 'New master passphrase', 'new-password')}${field('repeat', 'Repeat master passphrase', 'new-password')}
- <p><b>Save this safety pass separately.</b> Anyone with it and your ledger can reset access. Losing both keys means losing access. It cannot replace a backup.</p>
+ <p>Use a unique phrase of 15 or more characters. ${native ? 'It protects every budget and recovery copy on this phone. Ember cannot reset it for you.' : 'This protects every budget and local checkpoint at this address.'}</p>
+ ${field('master', native ? 'New passphrase' : 'New master passphrase', 'new-password')}${field('repeat', native ? 'Type it again' : 'Repeat master passphrase', 'new-password')}
+ <p>${native ? '<b>Save this safety pass too.</b> It replaces a forgotten passphrase on this phone, so keep it private and away from the phone. If you lose both, nobody can open your budget.' : '<b>Save this safety pass separately.</b> Anyone with it and your ledger can reset access. Losing both keys means losing access. It cannot replace a backup.'}</p>
  <output id="safety-code">${pass}</output>
- ${field('confirm', 'Re-enter the saved safety pass')}
- <p>${previous ? 'Your old passphrase and safety pass will stop working here.' : 'Back up first and close other Ember tabs.'} Exported files stay unchanged. Ember will lock after setup.</p>
+ ${native ? '<button class="button secondary" type="button" id="save-pass">Save safety pass</button>' : ''}${field('confirm', native ? 'Last 8 characters of the safety pass' : 'Re-enter the saved safety pass')}
+ <p>${previous ? 'Your old passphrase and safety pass will stop working here.' : native ? '' : 'Back up first and close other Ember tabs.'} ${native && !previous ? 'Next, unlock Ember once to check your passphrase.' : 'Exported files stay unchanged. Ember will lock after setup.'}</p>
  ${buttons('Encrypt and lock', 'Cancel')}`,
     async (data) => {
-      if (data.master !== data.repeat) throw Error('Master passphrases do not match.');
-      if (data.confirm.replace(/[\s-]/g, '').toUpperCase() !== pass.replaceAll('-', ''))
-        throw Error('Re-enter the new safety pass exactly.');
+      if (data.master !== data.repeat) throw Error(
+          native ? 'The two passphrases don’t match.' : 'Master passphrases do not match.',
+        );
+      const typed = data.confirm.replace(/[\s-]/g, '').toUpperCase();
+      const wanted = pass.replaceAll('-', '');
+      // Typing 64 characters on a phone is not realistic. The last group shows it was kept.
+      if (native ? typed !== wanted.slice(-8) && typed !== wanted : typed !== wanted)
+        throw Error(native ? 'Check the last 8 characters of your safety pass.' : 'Re-enter the new safety pass exactly.');
       if (data.master.replace(/[\s-]/g, '').toUpperCase() === pass.replaceAll('-', ''))
         throw Error('Choose a different master passphrase.');
       if (!expected || expected !== current())
@@ -334,14 +342,25 @@ function setup(el, previous = null, expected = current()) {
         const next = JSON.stringify(record);
         if (expected !== current() || closing) throw Error('Ledger changed. Start again.');
         try {
-          localStorage.setItem(STORAGE_KEY, next);
+          storeLedger(STORAGE_KEY, next);
         } catch {
           throw Error(
             'Unable to store the encrypted ledger. Your previous record is unchanged. Free space and try again.',
           );
         }
+        // Recovery history is re-encrypted next. If the phone stopped before the new keys were safe
+        // outside the web view, that history could never be opened again.
+        if (native && !(await copySettled())) {
+          storeLedger(STORAGE_KEY, expected);
+          throw Error('Not changed. Free some storage on this phone and try again.');
+        }
         try {
           await complete(next, { key, previous });
+          // The old key can no longer open anything, so its fingerprint shortcut goes too.
+          if (native) {
+            await (await phone()).forgetBiometric();
+            await copySettled();
+          }
         } finally {
           lock(true);
         }
@@ -351,7 +370,24 @@ function setup(el, previous = null, expected = current()) {
     },
     cancel,
   );
+  if (native) {
+    const button = el.querySelector('#save-pass');
+    button.onclick = async () => {
+      const message = el.querySelector('[role=alert]');
+      try {
+        const saved = await saveFile(
+          'Ember-safety-pass.txt',
+          `Ember safety pass\n\n${pass}\n\nIt resets the passphrase on the phone that made it. Keep it private and away from that phone. It does not open backup files.\n`,
+          'text/plain',
+        );
+        message.textContent = saved ? 'Safety pass saved. Type its last 8 characters below.' : '';
+      } catch (error) {
+        message.textContent = error.message || 'Safety pass not saved. Write it down instead.';
+      }
+    };
+  }
 }
+export const protect = () => setup(dialog());
 
 export async function unlock() {
   if (!parseVault(current())) {
@@ -366,14 +402,32 @@ export async function unlock() {
         el,
         safety ? 'Reset access' : 'Unlock Ember',
         `
- <p>${safety ? 'Use the safety pass you saved for this ledger. You’ll choose a new master passphrase and receive a new safety pass.' : 'This ledger is encrypted on this device.'}</p>
- ${field('secret', safety ? 'Safety pass' : 'Master passphrase', safety ? 'off' : 'current-password')}
+ <p>${safety ? 'Use the safety pass you saved for this ledger. You’ll choose a new master passphrase and receive a new safety pass.' : native ? 'Your budget is encrypted on this phone.' : 'This ledger is encrypted on this device.'}</p>
+ ${field('secret', safety ? 'Safety pass' : native ? 'Passphrase' : 'Master passphrase', safety ? 'off' : 'current-password')}
  ${buttons(safety ? 'Verify safety pass' : 'Unlock', safety ? 'Back to unlock' : 'Use safety pass')}
- <p>${parseVault(current())?.pending ? 'Protection of backup history is incomplete. Unlock to finish. ' : ''}If you lose both, restore a separate backup in a fresh browser profile. Never clear this one first.</p>`,
+ <p>${parseVault(current())?.pending ? 'Protection of backup history is incomplete. Unlock to finish. ' : ''}${native ? 'If you lose both, start over and restore a backup file.' : 'If you lose both, restore a separate backup in a fresh browser profile. Never clear this one first.'}</p>`,
         async (data) => {
           const expected = current();
           const opened = await authenticate(expected, data.secret, safety, el);
-          if (!opened) return;
+          if (opened) await enter(expected, opened, safety);
+        },
+        () => show(!safety),
+      );
+      if (native && !safety)
+        phone().then((app) =>
+          app.dressUnlock(el, parseVault(current()), async (key) => {
+            if (busy || closing) return;
+            busy = true;
+            try {
+              const expected = current();
+              await enter(expected, decodeLedger(parseVault(expected), key), false);
+            } finally {
+              busy = false;
+            }
+          }),
+        );
+    }
+    async function enter(expected, opened, safety) {
           try {
             await claim(expected);
           } catch (e) {
@@ -399,11 +453,9 @@ export async function unlock() {
           }
           activate(record, opened.key);
           lastActivity = Date.now();
+          if (native) document.querySelector('#app').innerHTML = opening;
           el.remove();
           resolve();
-        },
-        () => show(!safety),
-      );
     }
     show();
   });
@@ -415,11 +467,11 @@ export function lockControls(view, blocked) {
   const bar = document.createElement('div');
   bar.className = 'security-bar';
   bar.innerHTML = encrypted()
-    ? `<span>Locked with a passphrase · Locks after 5 idle minutes</span><button class="button secondary" id="lock-now">Lock now</button>${view === 'settings' ? '<button class="button secondary" id="rotate-key">Change master passphrase</button>' : ''}`
+    ? `<span>Locked with a passphrase · Locks after 5 idle minutes</span><button class="button secondary" id="lock-now">Lock now</button>${view === 'settings' ? '<button class="button secondary" id="rotate-key">' + (native ? 'Change passphrase' : 'Change master passphrase') + '</button>' : ''}`
     : `<span>Saved on this device · No passphrase yet</span><button class="button secondary" id="protect-ledger">Add a passphrase</button>`;
   if (view === 'settings') root.querySelector('.page-heading').after(bar);
   else root.prepend(bar);
-  bar.querySelector('#protect-ledger')?.addEventListener('click', () => setup(dialog()));
+  bar.querySelector('#protect-ledger')?.addEventListener('click', protect);
   bar.querySelector('#lock-now')?.addEventListener('click', () => lock(true));
   bar.querySelector('#rotate-key')?.addEventListener('click', () => {
     const el = dialog();
