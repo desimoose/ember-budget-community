@@ -365,7 +365,7 @@ function backupPanel(ctx, root) {
     const { secret, again } = save.elements;
     if (secret.value.trim().length < 12) return tell(save, 'Use at least 12 characters.', true);
     if (secret.value !== again.value) return tell(save, 'The two passphrases don’t match.', true);
-    const done = pending($('button', save), 'Encrypting…');
+    const done = pending($('[type=submit]', save), 'Encrypting…');
     try {
       const raw = budgetStore().getItem(STORAGE_KEY);
       const text = await seal(raw, secret.value);
@@ -394,7 +394,7 @@ function backupPanel(ctx, root) {
     }
   };
   const restore = $('#phone-restore', panel);
-  const button = $('button', restore);
+  const button = $('[type=submit]', restore);
   let file = null;
   $('#phone-file', panel).onchange = (event) => {
     file = event.target.files?.[0] ?? null;

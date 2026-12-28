@@ -119,11 +119,18 @@ await find(words(/^Encrypted backup$/));
 await tapUntil(words(/^Save a backup/), words(/^Type it again$/));
 shell('input swipe 540 1500 540 1100 400');
 await pause(600);
-const [first, second] = fields();
-await type(first, 'fictional backup phrase');
-await hideKeyboard();
-await type(second, 'fictional backup phrase');
-await hideKeyboard();
+// Reads each field back after typing. The emulator can drop a key, or tap where the field used to be.
+for (const index of [0, 1])
+  for (let i = 0; i < 4 && fields()[index].text !== 'fictional backup phrase'; i++) {
+    const field = fields()[index];
+    shell(`input tap ${field.x} ${field.y}`);
+    await pause(900);
+    shell('input keycombination 113 29');
+    shell('input keyevent KEYCODE_DEL');
+    shell('input text fictional%sbackup%sphrase');
+    await pause(500);
+    await hideKeyboard();
+  }
 await tapUntil(words(/^Save backup file$/), (n) => /^save$/i.test(n.text));
 await tap((n) => /^save$/i.test(n.text));
 await find(words(/Backup saved and checked/));

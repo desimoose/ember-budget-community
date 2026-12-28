@@ -112,10 +112,10 @@ if (part === 'all' || part === 'files') {
   await settings();
   await page.fill('#phone-save [name=secret]', filePass);
   await page.fill('#phone-save [name=again]', filePass + 'x');
-  await page.click('#phone-save button');
+  await page.click('#phone-save [type=submit]');
   await alertHas('don.t match', '#phone-save [role=status]');
   await page.fill('#phone-save [name=again]', filePass);
-  await page.click('#phone-save button');
+  await page.click('#phone-save [type=submit]');
   await pause(1500);
   await shot('picker');
   shell('input keyevent KEYCODE_BACK');
@@ -128,7 +128,7 @@ if (part === 'all' || part === 'files') {
     await page.fill('#phone-save [name=secret]', filePass);
     await page.fill('#phone-save [name=again]', filePass);
   }
-  await page.click('#phone-save button');
+  await page.click('#phone-save [type=submit]');
   await tapNative(/^SAVE$/i);
   await alertHas('saved and checked', '#phone-save [role=status]');
   await shot('saved');
@@ -164,18 +164,18 @@ if (part === 'all' || part === 'files') {
   await tapNative(new RegExp('^' + exact + '$'));
   await page.waitForSelector('#phone-open:not([hidden])');
   await page.fill('#phone-restore [name=secret]', 'the wrong phrase');
-  await page.click('#phone-restore button');
+  await page.click('#phone-restore [type=submit]');
   await alertHas('unchanged', '#phone-restore [role=status]');
   assert.equal(await income(), 10000);
   await page.fill('#phone-restore [name=secret]', filePass);
-  await page.click('#phone-restore button');
+  await page.click('#phone-restore [type=submit]');
   await tapNative(/^CANCEL$/i);
   await pause(500);
   assert.equal(await income(), 10000);
   await tapPage('#phone-restore .file-label');
   await tapNative(new RegExp('^' + exact + '$'));
   await page.fill('#phone-restore [name=secret]', filePass);
-  await page.click('#phone-restore button');
+  await page.click('#phone-restore [type=submit]');
   await tapNative(/^OK$/i);
   await page.waitForSelector('.hero-summary');
   assert.equal(await income(), 420000);
@@ -202,13 +202,13 @@ if (part === 'all' || part === 'files') {
   await tapNative(/^Ember-big\.ember$/);
   await page.waitForSelector('#phone-open:not([hidden])');
   await page.fill('#phone-restore [name=secret]', filePass);
-  await page.click('#phone-restore button');
+  await page.click('#phone-restore [type=submit]');
   await tapNative(/^OK$/i);
   await page.waitForSelector('.hero-summary', { timeout: 60000 });
   await settings();
   await page.fill('#phone-save [name=secret]', filePass);
   await page.fill('#phone-save [name=again]', filePass);
-  await page.click('#phone-save button');
+  await page.click('#phone-save [type=submit]');
   await tapNative(/^SAVE$/i);
   await alertHas('saved and checked', '#phone-save [role=status]');
   pass('6,000 entries restored and backed up again');
@@ -217,7 +217,7 @@ if (part === 'all' || part === 'files') {
   await settings();
   await page.fill('#phone-save [name=secret]', filePass);
   await page.fill('#phone-save [name=again]', filePass);
-  await page.click('#phone-save button');
+  await page.click('#phone-save [type=submit]');
   await pause(2500);
   const good = shell(`md5sum "/sdcard/Download/${name}"`);
   await close();
@@ -358,7 +358,7 @@ if (part === 'all' || part === 'newphone') {
   await tapNative(/^Ember-computer\.ember$/);
   await page.waitForSelector('#phone-open:not([hidden])');
   await page.fill('#phone-restore [name=secret]', filePass);
-  await page.click('#phone-restore button');
+  await page.click('#phone-restore [type=submit]');
   await tapNative(/^OK$/i);
   await page.waitForSelector('.hero-summary');
   assert.equal(await income(), 321000);
