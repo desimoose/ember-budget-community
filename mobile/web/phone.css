@@ -694,3 +694,83 @@ body .quick-overlay .quick-sheet .quick-actions {
 .native #export-date {
   display: none;
 }
+
+/* The whole slanted mark, and the name either fits or drops out of sight in one piece. */
+.native .mobile-brand {
+  flex-wrap: wrap;
+  align-content: flex-start;
+  column-gap: 8px;
+  row-gap: 0;
+  height: 38px;
+  min-width: 36px;
+  margin-left: -5px;
+  padding: 0 5px;
+}
+.native .mobile-brand .ember-mark {
+  margin-block: 8px;
+}
+.native .mobile-brand b {
+  line-height: 38px;
+}
+.phone-pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  border: 1px solid var(--mist);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.phone-pick:focus-within {
+  outline: 3px solid var(--focus-line);
+}
+.native .phone-pick input[type='file'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+.native .setting-card .file-label:has(.phone-pick) {
+  gap: 8px;
+  height: auto;
+  padding: 0;
+  border: 0;
+  align-items: stretch;
+}
+.native .content[data-screen='year'] .toggle18 {
+  margin-bottom: 16px;
+}
+.native
+  .content[data-screen='close']
+  :is(.account-statements, .saving-close)
+  button[type='submit'] {
+  margin-bottom: 20px;
+}
+@media (max-height: 680px) {
+  .phone-welcome {
+    gap: 10px;
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+  .phone-welcome h1 {
+    font-size: 30px;
+  }
+  .phone-welcome .ember-mark {
+    width: 40px;
+    height: 40px;
+    margin-bottom: 0;
+  }
+  .phone-welcome #phone-protect {
+    margin-top: 6px;
+  }
+}

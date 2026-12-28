@@ -198,7 +198,9 @@ function form(el, title, html, submit, other) {
     panel.setAttribute('aria-busy', 'true');
     message.textContent =
       panel.querySelector('[type=submit]').textContent === 'Unlock'
-        ? 'Unlocking on this device…'
+        ? native
+          ? 'Unlocking…'
+          : 'Unlocking on this device…'
         : native
           ? 'Encrypting…'
           : 'Protecting your ledger…';

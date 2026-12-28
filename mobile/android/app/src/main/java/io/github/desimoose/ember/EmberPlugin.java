@@ -288,7 +288,8 @@ public class EmberPlugin extends Plugin {
     @PluginMethod
     public void listArchives(PluginCall call) {
         onDisk(call, () -> {
-            File[] files = archives().listFiles((dir, name) -> name.endsWith(".json"));
+            File[] files = archives().listFiles((dir, name) -> name.endsWith(".json") || name.endsWith(".unreadable"));
+            // A copy that would not open once may open now, so those are tried again too.
             JSArray items = new JSArray();
             if (files != null) {
                 Arrays.sort(files, (a, b) -> b.getName().compareTo(a.getName()));
@@ -310,7 +311,7 @@ public class EmberPlugin extends Plugin {
     public void removeArchive(PluginCall call) {
         onDisk(call, () -> {
             String id = call.getString("id", "");
-            if (!id.matches("[0-9-]+\\.json")) throw new IOException("Unknown copy.");
+            if (!id.matches("[0-9-]+\\.(json|unreadable)")) throw new IOException("Unknown copy.");
             new AtomicFile(new File(archives(), id)).delete();
             return new JSObject();
         });

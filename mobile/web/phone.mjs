@@ -65,7 +65,19 @@ export async function checkCopy() {
     if (action === 'none') return;
     if (action === 'refresh') return void (await writeCopy(saveSeq(), raw));
     if (action === 'renumber') return setSaveSeq(copy.seq);
-    if (action === 'catchup') return adopt(copy);
+    if (action === 'catchup') {
+      // Still set aside as well: Ember was closed halfway through opening it. Finish that now, or
+      // history sealed with the other budget's key would block a later passphrase change.
+      const { items = [] } = await callNative('listArchives').catch(() => ({}));
+      const half = items.find((entry) => entry.raw === copy.raw);
+      if (half) {
+        await clearHistory();
+        await forgetBiometric();
+      }
+      adopt(copy);
+      if (half) await callNative('removeArchive', { id: half.id }).catch(() => {});
+      return;
+    }
     if (action === 'unreadable') {
       const again = await choose(
         'Ember can’t open your saved budget',
@@ -75,6 +87,7 @@ export async function checkCopy() {
       );
       if (again) continue;
       // The unopened file is kept, never written over.
+      if (raw) await callNative('archive', { raw, damaged: true });
       await callNative('removeCopy', { keep: true });
       await clearHistory();
       localStorage.removeItem(STORAGE_KEY);
@@ -143,12 +156,19 @@ async function swapArchive(entry) {
     return;
   const raw = current();
   const seq = saveSeq() + 1;
-  if (raw) await callNative('archive', { raw });
+  const failed = () =>
+    alert('Not opened. Free some storage on this phone and try again. Both budgets are safe.');
+  try {
+    if (raw) await callNative('archive', { raw });
+  } catch {
+    return failed();
+  }
   // The set-aside copy is removed only after its new safety copy has been read back.
   if (!(await writeCopy(seq, entry.raw))) {
+    // The number moves first, so no later save can end up behind this one.
+    setSaveSeq(seq + 1);
     if (raw) await writeCopy(seq + 1, raw);
-    alert('Not opened. Free some storage on this phone and try again. Both budgets are safe.');
-    return;
+    return failed();
   }
   setSaveSeq(seq);
   localStorage.setItem(STORAGE_KEY, entry.raw);
@@ -423,6 +443,45 @@ async function archiveRow(root) {
   }
   $('.phone-backup', root)?.after(panel);
 }
+// The browser's own file control, replaced by a button that takes the chosen file's name.
+function fileButtons(root) {
+  for (const input of root.querySelectorAll('input[type=file]:not(#phone-file)')) {
+    if (input.closest('.phone-pick')) continue;
+    const box = document.createElement('span');
+    const label = document.createElement('span');
+    box.className = 'phone-pick';
+    label.textContent =
+      input.id === 'restore-file'
+        ? 'Choose a JSON file'
+        : input.multiple
+          ? 'Choose CSV or ZIP files'
+          : 'Choose a CSV file';
+    input.before(box);
+    box.append(label, input);
+    input.addEventListener(
+      'change',
+      () => {
+        const names = [...input.files].map((file) => file.name).join(', ');
+        if (names) label.textContent = names;
+      },
+      true,
+    );
+  }
+}
+// Reconcile lists dates the way a spreadsheet does. Activity already says "Dec 2".
+function shortDates(root) {
+  if (root.dataset.screen !== 'close') return;
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) {
+    const node = walk.currentNode;
+    if (/\d{4}-\d\d-\d\d/.test(node.data))
+      node.data = node.data
+        .replace(/\d{4}-\d\d-\d\d/g, (d) =>
+          new Date(d + 'T12:00').toLocaleDateString('en', { month: 'short', day: 'numeric' }),
+        )
+        .replace(/-(?=[A-Z]*[$€£]|[A-Z]{2,3}\$)/g, '\u2212');
+  }
+}
 // Shared screens carry a few words that only make sense in a browser or a spreadsheet.
 function plainWords(root) {
   const banner = $('.demo10:not(.backup-line10) span', root);
@@ -487,6 +546,8 @@ window.addEventListener('ember-ready', ({ detail: ctx }) => {
   // The lock controls are added right after this event.
   queueMicrotask(() => {
     plainWords(root);
+    fileButtons(root);
+    shortDates(root);
     if (ctx.view === 'overview' && !demo && sessionStorage.getItem(BRING) === 'yes') {
       sessionStorage.removeItem(BRING);
       window.emberNavigate('settings');

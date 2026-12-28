@@ -26,6 +26,10 @@ public class EmberPlugin: CAPPlugin, CAPBridgedPlugin {
     override public func load() {
         // A readable export can be left behind if iOS closes Ember while the picker is open.
         try? FileManager.default.removeItem(at: exports)
+        // The keychain outlives an uninstall. Without its mark, a leftover key belongs to no budget here.
+        if let mark = try? markFile(), !FileManager.default.fileExists(atPath: mark.path) {
+            SecItemDelete(item as CFDictionary)
+        }
         // The web view's own storage is encrypted, but it has no reason to leave the phone either.
         if let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first {
             var web = library.appendingPathComponent("WebKit", isDirectory: true)
@@ -217,7 +221,8 @@ public class EmberPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func listArchives(_ call: CAPPluginCall) {
         onDisk(call) {
             let files = try FileManager.default.contentsOfDirectory(at: self.folder("archive"), includingPropertiesForKeys: nil)
-                .filter { $0.pathExtension == "json" }
+                // A copy that would not open once may open now, so those are tried again too.
+                .filter { ["json", "unreadable"].contains($0.pathExtension) }
                 .sorted { $0.lastPathComponent > $1.lastPathComponent }
             // One bad file must not hide the others.
             let items: [[String: Any]] = files.compactMap { file in
@@ -231,7 +236,7 @@ public class EmberPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func removeArchive(_ call: CAPPluginCall) {
         onDisk(call) {
             let id = call.getString("id") ?? ""
-            guard id.range(of: "^[0-9A-Fa-f-]+\\.json$", options: .regularExpression) != nil else { throw Failure(message: "Unknown copy.") }
+            guard id.range(of: "^[0-9A-Fa-f-]+\\.(json|unreadable)$", options: .regularExpression) != nil else { throw Failure(message: "Unknown copy.") }
             try FileManager.default.removeItem(at: self.folder("archive").appendingPathComponent(id))
             return [:]
         }

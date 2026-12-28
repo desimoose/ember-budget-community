@@ -328,4 +328,84 @@ if (part === 'all' || part === 'damage') {
     'a damaged safety copy is rebuilt when the main save is fine, and never mistaken for a new phone',
   );
 }
+if (part === 'all' || part === 'newphone') {
+  /* A new phone: restore from the very first screen, using a file made by Ember on a computer */
+  await start({ fresh: true });
+  const { createState } = await import('../core.mjs');
+  const { startPlan } = await import('../plan.mjs');
+  const seed = JSON.parse(await readFile('data/seed.json', 'utf8'));
+  const made = createState(seed);
+  startPlan(made, seed, { month: '2026-12', currency: 'EUR', income: '3210', starter: 'blank' });
+  await writeFile(SHOTS + '/computer.ember', await seal(JSON.stringify(made), filePass));
+  adb('push', SHOTS + '/computer.ember', '/sdcard/Download/Ember-computer.ember');
+  await page.waitForSelector('#phone-bring');
+  await page.click('#phone-bring');
+  const code = (await page.textContent('#safety-code')).trim();
+  await page.fill('[name=master]', secret);
+  await page.fill('[name=repeat]', secret);
+  await page.fill('[name=confirm]', code.slice(-8));
+  await page.click('.ledger-lock [type=submit]');
+  await unlock();
+  await page.waitForSelector('#phone-restore');
+  await pause(800);
+  assert.ok(
+    await page.evaluate(
+      () => document.querySelector('#phone-restore').getBoundingClientRect().top < innerHeight,
+    ),
+  );
+  await shot('newphone');
+  await tapPage('#phone-restore .file-label');
+  await tapNative(/^Ember-computer\.ember$/);
+  await page.waitForSelector('#phone-open:not([hidden])');
+  await page.fill('#phone-restore [name=secret]', filePass);
+  await page.click('#phone-restore button');
+  await tapNative(/^OK$/i);
+  await page.waitForSelector('.hero-summary');
+  assert.equal(await income(), 321000);
+  pass(
+    'new phone: Restore a backup on the first screen led to the file picker, and a file made on a computer opened',
+  );
+}
+if (part === 'all' || part === 'swap') {
+  /* Ember is closed halfway through opening the budget that was set aside */
+  await start({ fresh: true });
+  await page.waitForSelector('#phone-protect');
+  await setup();
+  await plan('4200');
+  await page.click('#phone-lock');
+  await page.waitForSelector('#phone-over');
+  await page.click('#phone-over');
+  await page.click('.phone-choice .primary');
+  await page.waitForSelector('#phone-protect');
+  await setup('a second fictional phrase');
+  await plan('900');
+  await pause(6000);
+  await page.evaluate(async () => {
+    const { callNative, saveSeq } = await import('./platform.mjs');
+    const { items } = await callNative('listArchives');
+    const raw = localStorage.getItem('ember-budget-v1');
+    await callNative('archive', { raw });
+    await callNative('writeCopy', { seq: saveSeq() + 1, raw: items[0].raw });
+  });
+  await stop();
+  await start();
+  await unlock();
+  assert.equal(await income(), 420000);
+  await settings();
+  await page.waitForSelector('.phone-archive button');
+  assert.equal((await page.$$('.phone-archive button')).length, 1);
+  await page.click('#rotate-key');
+  await page.fill('.ledger-lock [name=secret]', secret);
+  await page.click('.ledger-lock [type=submit]');
+  await page.waitForSelector('#safety-code');
+  const code = (await page.textContent('#safety-code')).trim();
+  await page.fill('[name=master]', 'a fourth fictional phrase');
+  await page.fill('[name=repeat]', 'a fourth fictional phrase');
+  await page.fill('[name=confirm]', code.slice(-8));
+  await page.click('.ledger-lock [type=submit]');
+  await page.waitForFunction(() => document.querySelector('#lock-title')?.textContent === 'Unlock Ember');
+  await unlock('a fourth fictional phrase');
+  assert.equal(await income(), 420000);
+  pass('closed halfway through switching budgets: the switch finished, the other is still listed, and the passphrase can change');
+}
 await close();
