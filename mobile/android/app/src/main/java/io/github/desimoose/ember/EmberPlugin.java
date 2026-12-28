@@ -99,7 +99,7 @@ public class EmberPlugin extends Plugin {
                 if (bytes == null) throw new IOException("Ember was closed while you chose a place. Try again.");
                 write(uri, bytes);
                 if (!Arrays.equals(bytes, read(uri))) throw new IOException("The saved file did not match. Try another place.");
-                if (call != null) call.resolve(new JSObject().put("saved", true));
+                if (call != null) call.resolve(new JSObject().put("saved", true).put("checked", true));
             } catch (Exception error) {
                 // An empty or partial file must not pass for a backup.
                 try {

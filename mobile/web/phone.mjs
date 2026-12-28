@@ -1,6 +1,6 @@
 // Screens and behaviour that exist only inside the phone app. scripts/build-mobile.mjs adds this
 // file to the phone build. The website and the Windows app never load it.
-import { callNative, copyFailed, saveFile, saveSeq, setSaveSeq, writeCopy } from './platform.mjs';
+import { callNative, copyFailed, lastSaveChecked, saveFile, saveSeq, setSaveSeq, writeCopy } from './platform.mjs';
 import { decideCopy, parseVault, current, sessionKey } from './secure-store.mjs';
 import { identity } from './lockbox.mjs';
 import { lock } from './lock-ui.mjs';
@@ -256,7 +256,7 @@ function backupPanel(ctx, root) {
       if (await saveFile(`Ember-${date}.ember`, text)) {
         save.reset();
         backupSent('Backup file saved');
-        tell(save, 'Backup saved and checked. Keep its passphrase: Ember can’t reset it.');
+        tell(save, (lastSaveChecked ? 'Backup saved and checked.' : 'Backup saved. Open that folder once to see it’s there.') + ' Keep its passphrase: Ember can’t reset it.');
       } else tell(save, 'Backup not saved.', true);
     } catch (error) {
       tell(save, 'Backup not saved. ' + (error?.message || ''), true);

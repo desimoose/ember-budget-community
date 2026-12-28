@@ -13,9 +13,15 @@ export const setSaveSeq = (value) => localStorage.setItem(SEQ, String(value));
 
 // Resolves true once the file was handed over, false when the person cancelled. A browser cannot
 // say whether a download finished, so it answers true as soon as the download is requested.
+export let lastSaveChecked = false;
 export async function saveFile(name, contents, type = 'application/octet-stream') {
   const blob = contents instanceof Blob ? contents : new Blob([contents], { type });
-  if (native) return (await callNative('saveFile', { name, type, data: await blob.text() })).saved;
+  if (native) {
+    // `checked` means the phone read the file back and it matched.
+    const { saved, checked } = await callNative('saveFile', { name, type, data: await blob.text() });
+    lastSaveChecked = checked === true;
+    return saved;
+  }
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = name;

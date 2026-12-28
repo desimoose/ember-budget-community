@@ -13,8 +13,8 @@ android {
     defaultConfig {
         applicationId "io.github.desimoose.ember"
         minSdkVersion rootProject.ext.minSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 20400
+        versionName "2.4.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -22,9 +22,25 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // The owner's upload key, kept outside this public repository. Without it the release is unsigned.
+    def keyFile = rootProject.file('keystore.properties')
+    if (keyFile.exists()) {
+        def key = new Properties()
+        keyFile.withInputStream { key.load(it) }
+        signingConfigs {
+            release {
+                storeFile file(key['storeFile'])
+                storePassword key['storePassword']
+                keyAlias key['keyAlias']
+                keyPassword key['keyPassword']
+            }
+        }
+    }
     buildTypes {
         release {
+            if (keyFile.exists()) signingConfig signingConfigs.release
             minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }

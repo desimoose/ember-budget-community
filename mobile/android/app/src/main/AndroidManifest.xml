@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- No internet permission, on purpose: the app cannot send a budget anywhere. A library asking
+         for one is stripped here, and scripts/android-release-proof.mjs checks the finished app. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/no_backup"
@@ -28,8 +33,4 @@
         </activity>
     </application>
 
-    <!-- No internet permission, on purpose: the app cannot send a budget anywhere. A library asking
-         for one is stripped here, and tests/mobile.test.mjs checks the finished app. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 </manifest>

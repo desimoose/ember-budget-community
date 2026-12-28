@@ -69,7 +69,7 @@ await writeFile(res + 'values/styles.xml', styles('Theme.AppCompat.Light.NoActio
 await writeFile(res + 'values-night/styles.xml', styles('Theme.AppCompat.NoActionBar', false));
 const ios = 'mobile/ios/App/App/Assets.xcassets/';
 await png(ios + 'AppIcon.appiconset/AppIcon-512@2x.png', 1024, 520, PAPER);
-for (const name of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']) await png(ios + 'Splash.imageset/' + name, 2732, 260, PAPER);
+for (const name of ['splash-2732x2732.png', 'splash-2732x2732-1.png', 'splash-2732x2732-2.png']) await png(ios + 'Splash.imageset/' + name, 2732, 260);
 await mkdir('mobile/store', { recursive: true });
 await png('mobile/store/play-icon-512.png', 512, 260, PAPER);
 await browser.close();
