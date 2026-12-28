@@ -13,9 +13,21 @@ await shot('00-welcome');
 await page.click('text=Try a sample month');
 await page.waitForSelector('.hero-summary');
 let n = 0;
-for (const view of ['overview', 'budget', 'transactions', 'bills', 'goals', 'accounts', 'year', 'insights', 'import', 'close', 'help']) {
+for (const view of [
+  'overview',
+  'budget',
+  'transactions',
+  'bills',
+  'goals',
+  'accounts',
+  'year',
+  'insights',
+  'import',
+  'close',
+  'help',
+]) {
   await page.evaluate((v) => window.emberNavigate(v), view);
-  await pause(900);
+  await pause(1300);
   await shot(String(++n).padStart(2, '0') + '-' + view);
 }
 await page.evaluate(() => window.emberNavigate('overview'));
@@ -28,7 +40,9 @@ await page.waitForSelector('#quick-amount');
 // A real finger tap, so Android's keyboard opens.
 const spot = await page.evaluate(() => {
   const r = document.querySelector('#quick-amount').getBoundingClientRect();
-  return [r.x + r.width / 2, r.y + r.height / 2].map((n) => Math.round(n * devicePixelRatio)).join(' ');
+  return [r.x + r.width / 2, r.y + r.height / 2]
+    .map((n) => Math.round(n * devicePixelRatio))
+    .join(' ');
 });
 shell('input tap ' + spot);
 await pause(1500);

@@ -16,6 +16,8 @@ let requestDone,
   release,
   channel,
   shared = false;
+// Holds the screen while the phone app opens or locks, so it is never blank.
+const opening = '<div class="load-fallback" role="status">Opening your budget…</div>';
 function clearSecret() {
   const input = document.querySelector('.ledger-lock [name=secret]');
   if (input) input.value = '';
@@ -94,7 +96,8 @@ export function lock(all = false) {
   forget();
   relinquish();
   document.body.replaceChildren();
-  if (!native) document.body.textContent = 'Ledger locked.';
+  if (native) document.body.innerHTML = opening;
+  else document.body.textContent = 'Ledger locked.';
   if (all) {
     channel?.postMessage(signal);
     try {
@@ -196,7 +199,9 @@ function form(el, title, html, submit, other) {
     message.textContent =
       panel.querySelector('[type=submit]').textContent === 'Unlock'
         ? 'Unlocking on this device…'
-        : 'Protecting your ledger…';
+        : native
+          ? 'Encrypting…'
+          : 'Protecting your ledger…';
     const fields = panel.querySelectorAll('input');
     for (const input of fields) input.readOnly = true;
     for (const b of panel.querySelectorAll('button')) b.disabled = true;
@@ -296,8 +301,8 @@ function setup(el, previous = null, expected = current()) {
     previous ? 'Reset master passphrase' : native ? 'Choose a passphrase' : 'Encrypt this ledger',
     `
  <p>Use a unique phrase of 15 or more characters. ${native ? 'It protects every budget and recovery copy on this phone. Ember cannot reset it for you.' : 'This protects every budget and local checkpoint at this address.'}</p>
- ${field('master', 'New master passphrase', 'new-password')}${field('repeat', 'Repeat master passphrase', 'new-password')}
- <p><b>Save this safety pass separately.</b> Anyone with it and your ledger can reset access. Losing both keys means losing access. It cannot replace a backup.</p>
+ ${field('master', native ? 'New passphrase' : 'New master passphrase', 'new-password')}${field('repeat', native ? 'Type it again' : 'Repeat master passphrase', 'new-password')}
+ <p>${native ? '<b>Save this safety pass too.</b> It replaces a forgotten passphrase on this phone, so keep it private and away from the phone. If you lose both, nobody can open your budget.' : '<b>Save this safety pass separately.</b> Anyone with it and your ledger can reset access. Losing both keys means losing access. It cannot replace a backup.'}</p>
  <output id="safety-code">${pass}</output>
  ${native ? '<button class="button secondary" type="button" id="save-pass">Save safety pass</button>' : ''}${field('confirm', native ? 'Last 8 characters of the safety pass' : 'Re-enter the saved safety pass')}
  <p>${previous ? 'Your old passphrase and safety pass will stop working here.' : native ? '' : 'Back up first and close other Ember tabs.'} ${native && !previous ? 'Next, unlock Ember once to check your passphrase.' : 'Exported files stay unchanged. Ember will lock after setup.'}</p>
@@ -393,8 +398,8 @@ export async function unlock() {
         el,
         safety ? 'Reset access' : 'Unlock Ember',
         `
- <p>${safety ? 'Use the safety pass you saved for this ledger. You’ll choose a new master passphrase and receive a new safety pass.' : 'This ledger is encrypted on this device.'}</p>
- ${field('secret', safety ? 'Safety pass' : 'Master passphrase', safety ? 'off' : 'current-password')}
+ <p>${safety ? 'Use the safety pass you saved for this ledger. You’ll choose a new master passphrase and receive a new safety pass.' : native ? 'Your budget is encrypted on this phone.' : 'This ledger is encrypted on this device.'}</p>
+ ${field('secret', safety ? 'Safety pass' : native ? 'Passphrase' : 'Master passphrase', safety ? 'off' : 'current-password')}
  ${buttons(safety ? 'Verify safety pass' : 'Unlock', safety ? 'Back to unlock' : 'Use safety pass')}
  <p>${parseVault(current())?.pending ? 'Protection of backup history is incomplete. Unlock to finish. ' : ''}${native ? 'If you lose both, start over and restore a backup file.' : 'If you lose both, restore a separate backup in a fresh browser profile. Never clear this one first.'}</p>`,
         async (data) => {
@@ -444,6 +449,7 @@ export async function unlock() {
           }
           activate(record, opened.key);
           lastActivity = Date.now();
+          if (native) document.querySelector('#app').innerHTML = opening;
           el.remove();
           resolve();
     }
@@ -457,7 +463,7 @@ export function lockControls(view, blocked) {
   const bar = document.createElement('div');
   bar.className = 'security-bar';
   bar.innerHTML = encrypted()
-    ? `<span>Locked with a passphrase · Locks after 5 idle minutes</span><button class="button secondary" id="lock-now">Lock now</button>${view === 'settings' ? '<button class="button secondary" id="rotate-key">Change master passphrase</button>' : ''}`
+    ? `<span>Locked with a passphrase · Locks after 5 idle minutes</span><button class="button secondary" id="lock-now">Lock now</button>${view === 'settings' ? '<button class="button secondary" id="rotate-key">' + (native ? 'Change passphrase' : 'Change master passphrase') + '</button>' : ''}`
     : `<span>Saved on this device · No passphrase yet</span><button class="button secondary" id="protect-ledger">Add a passphrase</button>`;
   if (view === 'settings') root.querySelector('.page-heading').after(bar);
   else root.prepend(bar);

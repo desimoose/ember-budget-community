@@ -7,7 +7,12 @@ const page = await open({ fresh: true });
 await page.waitForSelector('#phone-protect');
 await pause(800);
 const tool = join(process.env.LOCALAPPDATA, 'Android/Sdk/platform-tools/adb');
-const film = spawn(tool, ['-s', serial, 'shell', 'screenrecord --bit-rate 8000000 --size 720x1616 /sdcard/session.mp4']);
+const film = spawn(tool, [
+  '-s',
+  serial,
+  'shell',
+  'screenrecord --bit-rate 8000000 --size 720x1616 /sdcard/session.mp4',
+]);
 await pause(1500);
 const tap = async (selector) => {
   const spot = await page.evaluate((s) => {
@@ -15,7 +20,9 @@ const tap = async (selector) => {
     const box = el.getBoundingClientRect();
     if (box.top < 110 || box.bottom > innerHeight - 90) el.scrollIntoView({ block: 'center' });
     const r = el.getBoundingClientRect();
-    return [r.x + r.width / 2, r.y + r.height / 2].map((n) => Math.round(n * devicePixelRatio)).join(' ');
+    return [r.x + r.width / 2, r.y + r.height / 2]
+      .map((n) => Math.round(n * devicePixelRatio))
+      .join(' ');
   }, selector);
   await pause(250);
   shell('input tap ' + spot);
@@ -62,7 +69,8 @@ await tap('.quick-overlay [type=submit]');
 await pause(1300);
 await tap('.quick-close');
 await page.waitForSelector('.quick-overlay', { state: 'detached' });
-for (const view of ['budget', 'transactions', 'bills', 'overview']) await tap(`.mobile-bottom-nav [data-view=${view}]`);
+for (const view of ['budget', 'transactions', 'bills', 'overview'])
+  await tap(`.mobile-bottom-nav [data-view=${view}]`);
 shell('input swipe 540 1700 540 700 350');
 await pause(1200);
 await tap('.mobile-more-trigger');

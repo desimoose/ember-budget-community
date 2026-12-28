@@ -59,7 +59,8 @@ html.native {
   min-height: 100dvh;
   max-width: 440px;
   margin: auto;
-  padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
+  padding: calc(24px + env(safe-area-inset-top, 0px)) 24px
+    calc(24px + env(safe-area-inset-bottom, 0px));
 }
 .phone-welcome .ember-mark {
   width: 56px;
@@ -212,7 +213,18 @@ html.native {
   }
 }
 .native.typing .mobile-add,
-.native .main-area:has(.content:is([data-screen='settings'], [data-screen='help'], [data-screen='import'], [data-screen='close'])) .mobile-add {
+.native
+  .main-area:has(
+    .content:is(
+      [data-screen='settings'],
+      [data-screen='help'],
+      [data-screen='import'],
+      [data-screen='close'],
+      [data-screen='goals'],
+      [data-screen='accounts']
+    )
+  )
+  .mobile-add {
   display: none;
 }
 
@@ -283,7 +295,9 @@ html.native {
   border-radius: 8px;
   background: var(--soft);
   color: var(--ink);
-  font: 600 14px Inter, sans-serif;
+  font:
+    600 14px Inter,
+    sans-serif;
 }
 .native .setting-card .file-label {
   flex-direction: column;
@@ -321,7 +335,8 @@ html.native {
   height: calc(100dvh - env(safe-area-inset-top, 0px));
   max-height: none;
   margin: 0;
-  padding: 20px max(24px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+  padding: 20px max(24px, env(safe-area-inset-right, 0px))
+    calc(20px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
   border: 0;
   border-radius: 0;
 }
@@ -338,7 +353,13 @@ html.native {
   height: 56px;
   border: 0;
   border-radius: 2px;
-  background: linear-gradient(var(--ember) 26%, transparent 26% 37%, var(--ember) 37% 63%, transparent 63% 74%, var(--ember) 74%);
+  background: linear-gradient(
+    var(--ember) 26%,
+    transparent 26% 37%,
+    var(--ember) 37% 63%,
+    transparent 63% 74%,
+    var(--ember) 74%
+  );
   transform: skew(-22deg);
   animation: none;
 }
@@ -364,7 +385,13 @@ html.native {
   height: 40px;
   margin: 0 0 20px 8px;
   border-radius: 2px;
-  background: linear-gradient(var(--ember) 26%, transparent 26% 37%, var(--ember) 37% 63%, transparent 63% 74%, var(--ember) 74%);
+  background: linear-gradient(
+    var(--ember) 26%,
+    transparent 26% 37%,
+    var(--ember) 37% 63%,
+    transparent 63% 74%,
+    var(--ember) 74%
+  );
   transform: skew(-22deg);
 }
 .native .ledger-lock p {
@@ -394,10 +421,6 @@ body .quick-overlay .quick-sheet .quick-actions {
 }
 .native.typing .quick-overlay .quick-actions {
   padding-bottom: 10px;
-}
-/* In dark mode the main card is almost the page colour, so its edge has to show. */
-.native .hero-summary {
-  border: 1px solid var(--line);
 }
 /* A finger leaves :hover behind until the next tap, so pressed colours belong to :active. */
 @media (hover: none) {
@@ -452,4 +475,218 @@ body .quick-overlay .quick-sheet .quick-actions {
   font-size: 14px;
   line-height: 1.5;
   color: var(--graphite);
+}
+
+/* --- From the design review --- */
+.native .main-area:has(#start-plan) .mobile-add {
+  display: none;
+}
+.native .tools14 .mobile-add {
+  border: 2px solid var(--paper);
+  transition:
+    transform 0.2s ease-out,
+    opacity 0.2s ease-out;
+}
+.native.reading .tools14 .mobile-add {
+  transform: translateY(24px);
+  opacity: 0;
+  pointer-events: none;
+}
+/* Locking the body's scroll would unpin the header and let the page slide under the clock. */
+.native body:is(.more-open, .quick-open) {
+  overflow: visible;
+}
+.native :is(.mobile-more-backdrop, .quick-backdrop) {
+  touch-action: none;
+}
+.native .mobile-more-sheet {
+  overscroll-behavior: contain;
+}
+.native .load-fallback {
+  font-size: 0;
+}
+.native .phone-invalid {
+  margin: 6px 0 0;
+  font-size: 14px;
+  color: var(--error);
+}
+.native [aria-invalid='true'],
+.native .quick-amount:has([aria-invalid='true']) {
+  border-color: var(--error);
+}
+/* The main card is almost the page colour in dark mode, so its edge has to show. */
+.native[data-theme='dark'] .daily10 .money10 {
+  background: var(--soft);
+  border-color: var(--mist);
+}
+@media (prefers-color-scheme: dark) {
+  .native[data-theme='system'] .daily10 .money10 {
+    background: var(--soft);
+    border-color: var(--mist);
+  }
+}
+/* The boxes people type in most have to look like boxes. */
+.native body .budget-section .amount-input {
+  border: 1px solid #8f939c;
+  border-radius: 8px;
+  background: var(--paper);
+}
+@media (max-width: 900px) {
+  .native body .budget-section .table-wrap tbody tr[data-row] .amount-input {
+    height: 46px;
+  }
+}
+.native body .money10 {
+  color: #fff0d6;
+}
+/* Header carets match the other menus. */
+.native .mobile-context label > span[aria-hidden]:not(.profile-avatar) {
+  right: 12px;
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border: solid currentColor;
+  border-width: 0 1.7px 1.7px 0;
+  font-size: 0;
+  transform: rotate(45deg);
+}
+.native .mobile-context :is(.mobile-month-label, .mobile-year-label) select {
+  padding-right: 28px;
+}
+.native .quick-type svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.native .activity details summary::after {
+  content: '+';
+  font-size: 16px;
+}
+.native .activity details[open] summary::after {
+  content: '\2212';
+  transform: none;
+}
+.native textarea {
+  resize: none;
+}
+.native input[type='file']:not(#phone-file) {
+  color: var(--graphite);
+}
+/* Accounts: one row each, name left and balance right. */
+@media (max-width: 900px) {
+  .native .accounts-screen .account18:not(.expanded18) {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 56px;
+    margin: 0;
+    padding: 0 48px 0 0;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+  }
+  .native .accounts-screen .account18:not(.expanded18):last-child {
+    border-bottom: 0;
+  }
+  .native .accounts-screen .account18:not(.expanded18) td {
+    position: static;
+    width: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .native .accounts-screen .account18:not(.expanded18) td[data-label='Current balance'] {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .native .accounts-screen .account18:not(.expanded18) td[data-label='Current balance']::before {
+    display: none;
+  }
+  .native .accounts-screen .account18:not(.expanded18) .toggle18 {
+    position: absolute;
+    top: 6px;
+    right: -8px;
+    margin: 0;
+  }
+  .native .accounts-screen .table-wrap {
+    border: 0;
+    padding: 0;
+  }
+}
+/* Settings: full-width rows in the lock card, and the backup form opens on request. */
+.native .content .security-bar .button {
+  flex: 1 1 100%;
+  min-height: 52px;
+}
+.phone-backup details {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.phone-backup summary {
+  display: grid;
+  gap: 2px;
+  min-height: 56px;
+  align-content: center;
+  padding: 10px 14px;
+  list-style: none;
+}
+.phone-backup summary::-webkit-details-marker {
+  display: none;
+}
+.phone-backup summary small {
+  font-size: 13px;
+  color: var(--graphite);
+}
+.phone-backup details form {
+  padding: 4px 14px 14px;
+}
+.phone-backup #phone-restore {
+  padding-top: 4px;
+  border-top: 0;
+}
+.phone-welcome .text-button {
+  min-height: 48px;
+  font-size: 16px;
+}
+.phone-welcome .phone-note {
+  margin-top: -14px;
+  text-align: center;
+}
+@media (max-width: 900px) {
+  .native .accounts-screen .account18.account18:not(.expanded18) {
+    flex-flow: row nowrap;
+    align-items: center;
+  }
+  .native .accounts-screen .account18.account18:not(.expanded18) td {
+    align-self: center;
+    min-height: 0;
+    line-height: 1.3;
+  }
+}
+
+/* Anchored near the top, so nothing moves when the keyboard opens or a button arrives. */
+.native .ledger-lock form {
+  align-content: start;
+  min-height: 0;
+  padding-top: 28px;
+}
+.native .phone-choice form {
+  padding-top: 120px;
+}
+.native .ledger-lock:focus,
+.native .ledger-lock:focus-visible {
+  outline: none;
+}
+.native .ledger-lock .phone-invalid {
+  color: var(--error);
 }

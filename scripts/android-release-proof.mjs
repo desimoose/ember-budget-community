@@ -2,7 +2,8 @@
 // shrinking can break native features that work in a debug build. Usage: node ... <signed.apk>
 import assert from 'node:assert/strict';
 import { APP, adb, pause, serial, shell } from './android-driver.mjs';
-if (!/^emulator-/.test(serial)) throw Error('This test clears Ember’s data, so it runs only on an emulator.');
+if (!/^emulator-/.test(serial))
+  throw Error('This test clears Ember’s data, so it runs only on an emulator.');
 const apk = process.argv[2];
 const pass = (text) => console.log('PASS', text);
 const nodes = () => {
@@ -12,7 +13,13 @@ const nodes = () => {
       return [...adb('shell', 'cat', '/sdcard/view.xml').matchAll(/<node [^>]*>/g)].map(([n]) => {
         const get = (k) => n.match(new RegExp(` ${k}="([^"]*)"`))?.[1] ?? '';
         const [x1, y1, x2, y2] = get('bounds').match(/\d+/g).map(Number);
-        return { text: get('text') || get('content-desc'), kind: get('class'), x: (x1 + x2) >> 1, y: (y1 + y2) >> 1, tall: y2 - y1 };
+        return {
+          text: get('text') || get('content-desc'),
+          kind: get('class'),
+          x: (x1 + x2) >> 1,
+          y: (y1 + y2) >> 1,
+          tall: y2 - y1,
+        };
       });
     } catch {
       /* Still moving. */
@@ -28,7 +35,14 @@ async function find(match, tries = 25) {
     if (hit) return hit;
     await pause(300);
   }
-  throw Error('Not found. Saw: ' + seen.map((n) => n.text).filter(Boolean).join(' | ').slice(0, 600));
+  throw Error(
+    'Not found. Saw: ' +
+      seen
+        .map((n) => n.text)
+        .filter(Boolean)
+        .join(' | ')
+        .slice(0, 600),
+  );
 }
 const tap = async (match) => {
   let n = await find(match);
@@ -100,6 +114,7 @@ pass('release build: screenshots come out blank');
 await tap(words(/^More/));
 await tap(words(/^Settings$/));
 await find(words(/^Encrypted backup$/));
+await tapUntil(words(/^Save a backup/), words(/^Type it again$/));
 shell('input swipe 540 1500 540 1100 400');
 await pause(600);
 const [first, second] = fields();

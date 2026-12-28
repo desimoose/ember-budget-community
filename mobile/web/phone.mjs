@@ -190,6 +190,7 @@ export function addWayOut(el) {
 
 /* First screen ------------------------------------------------------------------------------ */
 
+const BRING = 'ember-bring-backup';
 export function welcome(protect) {
   $('#app').innerHTML = `<main class="phone-welcome">
  <span class="ember-mark" aria-hidden="true"></span>
@@ -197,8 +198,15 @@ export function welcome(protect) {
  <p>Ember has no account and sends nothing out. Everything you enter is encrypted with a passphrase only you know.</p>
  <button class="button primary" id="phone-protect">Choose a passphrase</button>
  <a class="button secondary" href="?demo=1">Try a sample month</a>
- <p class="phone-note">Coming from Ember on another device? Choose a passphrase here first, then restore your backup file.</p></main>`;
-  $('#phone-protect').onclick = protect;
+ <button class="text-button" id="phone-bring">Restore a backup</button>
+ <p class="phone-note">You’ll choose a passphrase for this phone first.</p></main>`;
+  const begin = (bring) => () => {
+    // Kept through the lock that follows setup, so restoring opens by itself afterwards.
+    sessionStorage.setItem(BRING, bring ? 'yes' : 'no');
+    protect();
+  };
+  $('#phone-protect').onclick = begin(false);
+  $('#phone-bring').onclick = begin(true);
 }
 
 /* Fingerprint and face unlock ---------------------------------------------------------------- */
@@ -255,6 +263,7 @@ export async function dressUnlock(el, record, enter) {
 }
 async function biometricRow(bar) {
   const state = await biometric();
+  $('#phone-bio-wait')?.remove();
   if (!state.available || !bar.isConnected || $('#phone-bio-toggle')) return;
   const session = sessionKey();
   session?.key.fill(0);
@@ -297,12 +306,19 @@ async function biometricRow(bar) {
 function backupPanel(ctx, root) {
   const panel = document.createElement('section');
   panel.className = 'panel phone-backup';
+  let last = null;
+  try {
+    last = JSON.parse(localStorage.getItem('ember-exported'));
+  } catch {
+    /* No record. */
+  }
   panel.innerHTML = `<h2>Encrypted backup</h2>
- <p>One file with every budget and month. Save it to Google Drive, iCloud Drive or any folder your phone can reach. It opens in Ember on Windows, the web and other phones.</p>
+ <details><summary><b>Save a backup</b><small>Last backup: ${last?.time ? esc(day(last.time)) : 'never'}</small></summary>
  <form id="phone-save" novalidate>
+ <p>One file with every budget and month. Save it to Google Drive, iCloud Drive or any folder your phone can reach. It opens in Ember on Windows, the web and other phones.</p>
  <label>Backup passphrase<input type="password" name="secret" autocomplete="new-password" autocapitalize="none" spellcheck="false" placeholder="12 or more characters"></label>
  <label>Type it again<input type="password" name="again" autocomplete="new-password" autocapitalize="none" spellcheck="false"></label>
- <button class="button primary" type="submit">Save backup file</button><p role="status"></p></form>
+ <button class="button primary" type="submit">Save backup file</button><p role="status"></p></form></details>
  <form id="phone-restore" novalidate><h3>Restore from a backup</h3>
  <label class="file-label"><span>Choose a backup file</span><input type="file" id="phone-file"></label>
  <label id="phone-open" hidden>Passphrase for this file<input type="password" name="secret" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
@@ -342,6 +358,7 @@ function backupPanel(ctx, root) {
       if (await saveFile(`Ember-${date}.ember`, text)) {
         save.reset();
         backupSent('Backup file saved');
+        $('small', panel).textContent = 'Last backup: ' + day(Date.now());
         tell(
           save,
           (lastSaveChecked
@@ -406,6 +423,19 @@ async function archiveRow(root) {
   }
   $('.phone-backup', root)?.after(panel);
 }
+// Shared screens carry a few words that only make sense in a browser or a spreadsheet.
+function plainWords(root) {
+  const banner = $('.demo10:not(.backup-line10) span', root);
+  if (banner) banner.textContent = 'Sample month. Changes aren’t kept.';
+  const worth = $('.accounts-screen .muted', root);
+  if (worth) worth.textContent = 'What you own minus what you owe.';
+  const heading = $('#import-heading', root);
+  const month = heading?.textContent.match(/\d{4}-\d\d/)?.[0];
+  if (month)
+    heading.textContent =
+      'Import for ' +
+      new Date(month + '-15T12:00').toLocaleDateString('en', { month: 'long', year: 'numeric' });
+}
 // A missing safety copy is said where every screen shows it, not only in Settings.
 function copyWarning() {
   const status = $('#save-status');
@@ -456,6 +486,13 @@ window.addEventListener('ember-ready', ({ detail: ctx }) => {
   }
   // The lock controls are added right after this event.
   queueMicrotask(() => {
+    plainWords(root);
+    if (ctx.view === 'overview' && !demo && sessionStorage.getItem(BRING) === 'yes') {
+      sessionStorage.removeItem(BRING);
+      window.emberNavigate('settings');
+      $('#phone-restore')?.scrollIntoView({ block: 'center' });
+      return;
+    }
     const bar = $('.security-bar', root);
     if (bar)
       bar.querySelector('span').textContent =
@@ -464,6 +501,58 @@ window.addEventListener('ember-ready', ({ detail: ctx }) => {
     copyWarning();
   });
 });
+
+/* Quick entry -------------------------------------------------------------------------------- */
+
+const ENTRY = {
+  expense: 'M5 12h14',
+  income: 'M12 5v14M5 12h14',
+  transfer: 'M4 9h15l-4-4M20 15H5l4 4',
+  bill: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
+  saving: 'M4 17l6-6 4 4 6-8M15 7h5v5',
+};
+const drawing = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+new MutationObserver(() => {
+  const sheet = $('.quick-sheet');
+  if (!sheet || $('.quick-type svg', sheet)) return;
+  for (const [mode, path] of Object.entries(ENTRY)) {
+    const spot = $(`[data-mode=${mode}] span`, sheet);
+    if (spot) spot.innerHTML = drawing(path);
+  }
+  const repeat = $('.quick-repeat', sheet)?.firstChild;
+  if (repeat?.nodeType === 3) repeat.remove();
+}).observe(document.body, { childList: true, subtree: true });
+
+// The browser's own error bubble looks foreign here. The reason goes under the field instead.
+document.addEventListener(
+  'invalid',
+  (event) => {
+    event.preventDefault();
+    const field = event.target;
+    const form = field.form;
+    if (!form || $('.phone-invalid', form)) return;
+    const note = document.createElement('p');
+    note.className = 'phone-invalid';
+    note.setAttribute('role', 'alert');
+    const name = field.closest('label')?.firstChild?.textContent?.trim() || 'Amount';
+    const lower = name[0].toLowerCase() + name.slice(1);
+    note.textContent = !field.validity.valueMissing
+      ? field.validationMessage
+      : /^type /.test(lower)
+        ? name + '.'
+        : (field.matches('select') ? 'Choose the ' : 'Enter the ') + lower + '.';
+    (field.closest('.quick-amount, label') ?? field).after(note);
+    field.setAttribute('aria-invalid', 'true');
+    field.focus();
+    const clear = () => {
+      note.remove();
+      field.removeAttribute('aria-invalid');
+    };
+    field.addEventListener('input', clear, { once: true });
+    form.addEventListener('submit', clear, { once: true });
+  },
+  true,
+);
 
 /* Fitting the phone ---------------------------------------------------------------------------- */
 
@@ -480,6 +569,18 @@ function bars() {
 new MutationObserver(bars).observe(document.documentElement, { attributeFilter: ['data-theme'] });
 dark.addEventListener('change', bars);
 bars();
+
+// The add button steps aside while reading down a page and returns on the way up.
+let lastTop = 0;
+window.addEventListener(
+  'scroll',
+  () => {
+    if (Math.abs(scrollY - lastTop) < 12) return;
+    document.documentElement.classList.toggle('reading', scrollY > lastTop && scrollY > 80);
+    lastTop = scrollY;
+  },
+  { passive: true },
+);
 
 // The bottom navigation leaves while the keyboard is up, so the field being typed in stays visible.
 let tallest = innerHeight;

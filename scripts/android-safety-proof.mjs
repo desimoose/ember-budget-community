@@ -59,7 +59,8 @@ const income = () =>
   });
 const settings = async () => {
   await page.evaluate(() => window.emberNavigate('settings'));
-  await page.waitForSelector('#phone-save');
+  await page.waitForSelector('#phone-restore');
+  await page.evaluate(() => (document.querySelector('.phone-backup details').open = true));
 };
 // Finds something in Android's own screens by its words and taps it.
 async function tapNative(pattern, tries = 25) {

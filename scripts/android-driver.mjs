@@ -16,7 +16,8 @@ export const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 let device;
 // Connect only after the app is up: attaching to a process that is being closed hangs for good.
 export async function open({ fresh = false } = {}) {
-  if (!/^emulator-/.test(serial) && fresh) throw Error('Clearing app data is only allowed on an emulator.');
+  if (!/^emulator-/.test(serial) && fresh)
+    throw Error('Clearing app data is only allowed on an emulator.');
   await close();
   if (fresh) shell('pm clear ' + APP);
   // The emulator sometimes stalls on the first start after an install.
