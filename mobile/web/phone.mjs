@@ -433,6 +433,10 @@ window.addEventListener('ember-ready', ({ detail: ctx }) => {
     backupPanel(ctx, root);
     archiveRow(root);
     $('.prefs10 details', root)?.remove();
+    const privacy = document.createElement('section');
+    privacy.className = 'panel phone-privacy';
+    privacy.innerHTML = `<h2>Privacy</h2><p>Ember collects nothing. It has no account, ads or analytics, and it makes no internet connections.</p><p>Your budgets are encrypted on this phone with your passphrase. They leave it only when you save or share a file yourself. An encrypted backup stays private wherever you put it. JSON and CSV files can be read by anyone who has them.</p><p>To remove everything, uninstall Ember and delete any files you saved.</p>`;
+    $('.version10', root)?.before(privacy);
   }
   for (const [view, path] of Object.entries(ICONS)) {
     const spot = $(`.more-destinations [data-view=${view}] span`);

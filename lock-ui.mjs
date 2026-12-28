@@ -94,7 +94,7 @@ export function lock(all = false) {
   forget();
   relinquish();
   document.body.replaceChildren();
-  document.body.textContent = 'Ledger locked.';
+  if (!native) document.body.textContent = 'Ledger locked.';
   if (all) {
     channel?.postMessage(signal);
     try {

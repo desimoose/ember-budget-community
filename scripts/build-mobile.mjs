@@ -34,6 +34,8 @@ export async function buildMobile(target = join(root, 'mobile/www')) {
       `<meta charset="utf-8">\n  <meta http-equiv="Content-Security-Policy" content="${POLICY}">`,
       'charset',
     );
+    // From the first frame, so the phone layout never arrives late.
+    page = swap(page, '<html lang="en">', '<html lang="en" class="native" data-theme="system">', 'html tag');
     page = swap(page, '</head>', '<link rel="stylesheet" href="./phone.css">\n</head>', 'head');
     page = swap(page, '  <link rel="manifest" href="./manifest.webmanifest">\n', '', 'manifest');
     await writeFile(join(built, 'index.html'), page);

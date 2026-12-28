@@ -98,9 +98,6 @@ html.native {
   font-size: 14px;
 }
 
-.native .ledger-lock {
-  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px);
-}
 .phone-backup :is(h2, h3, p) {
   margin: 0;
 }
@@ -317,13 +314,33 @@ html.native {
 
 /* Unlocking is a screen of its own, not a box floating over nothing. */
 .native .ledger-lock {
+  /* Starts below the status bar, so nothing scrolls under the clock. */
+  inset: env(safe-area-inset-top, 0px) 0 0;
   width: 100%;
   max-width: none;
-  height: 100dvh;
+  height: calc(100dvh - env(safe-area-inset-top, 0px));
   max-height: none;
-  padding: calc(20px + env(safe-area-inset-top, 0px)) 24px calc(20px + env(safe-area-inset-bottom, 0px));
+  margin: 0;
+  padding: 20px max(24px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
   border: 0;
   border-radius: 0;
+}
+/* Opening and locking show the mark where the launch screen left it. */
+.native .load-fallback {
+  position: fixed;
+  inset: 0;
+  flex-direction: column;
+  gap: 28px;
+  font-size: 14px;
+}
+.native .load-fallback::before {
+  width: 56px;
+  height: 56px;
+  border: 0;
+  border-radius: 2px;
+  background: linear-gradient(var(--ember) 26%, transparent 26% 37%, var(--ember) 37% 63%, transparent 63% 74%, var(--ember) 74%);
+  transform: skew(-22deg);
+  animation: none;
 }
 .native .ledger-lock::backdrop {
   background: var(--paper);
@@ -420,4 +437,19 @@ body .quick-overlay .quick-sheet .quick-actions {
   .native .app-bar {
     padding-top: calc(6px + env(safe-area-inset-top, 0px));
   }
+}
+
+.phone-privacy {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  margin-top: 16px;
+}
+.phone-privacy :is(h2, p) {
+  margin: 0;
+}
+.phone-privacy p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--graphite);
 }
