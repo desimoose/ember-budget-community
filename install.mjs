@@ -1,9 +1,10 @@
+import { native } from './platform.mjs';
 const ios =
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const android = /Android/.test(navigator.userAgent);
 if (
-  !location.search.includes('demo=1') && (android || ios) &&
+  !native && !location.search.includes('demo=1') && (android || ios) &&
   !window.matchMedia('(display-mode: standalone)').matches &&
   !navigator.standalone &&
   !localStorage.getItem('ember-install-dismissed')

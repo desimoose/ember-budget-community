@@ -1,3 +1,4 @@
+import { native } from './platform.mjs';
 import { appImportPanel } from './import-apps.mjs';
 import { rulesCard } from './rules.mjs';
 import { encrypted } from './secure-store.mjs';
@@ -591,7 +592,7 @@ export function screen({
     return /* HTML */ `<div class="page-heading compact-heading">
         <div>
           <h1>Settings</h1>
-          <p class="heading-copy">Device sync, backups and preferences.</p>
+          <p class="heading-copy">${native ? 'Backups, lock and preferences.' : 'Device sync, backups and preferences.'}</p>
         </div>
       </div>
       <section class="settings-grid">
@@ -605,13 +606,13 @@ export function screen({
           >
         </article>
         <article class="panel setting-card">
-          <h2>Back up your budget</h2>
+          <h2>${native ? 'Readable exports' : 'Back up your budget'}</h2>
           <p>
-            ${encrypted() ? 'Your ledger and checkpoints are encrypted here. JSON and CSV downloads are readable. Choose Save encrypted copy for a protected backup.' : 'Your budget is stored only in this browser. It isn’t encrypted. Set a master passphrase above to protect it.'}
+            ${native ? 'Anyone who has a JSON or CSV file can read it. For a private backup, use an encrypted backup file above.' : encrypted() ? 'Your ledger and checkpoints are encrypted here. JSON and CSV downloads are readable. Choose Save encrypted copy for a protected backup.' : 'Your budget is stored only in this browser. It isn’t encrypted. Set a master passphrase above to protect it.'}
           </p>
           <div class="setting-actions">
             <button class="button secondary" id="backup-json">
-              ${persistenceBlocked ? 'Download unvalidated saved text' : 'Download JSON backup'}</button
+              ${persistenceBlocked ? 'Download unvalidated saved text' : native ? 'Save JSON file' : 'Download JSON backup'}</button
             ><button
               class="button secondary"
               id="export-csv"
@@ -626,7 +627,7 @@ export function screen({
         </article>
       </section>
       <p class="footnote">
-        One file holds every budget and month. Save it somewhere other than this computer.
+        One file holds every budget and month. Save it somewhere other than ${native ? 'this phone' : 'this computer'}.
       </p>
       ${budgetSettingsCard(state)} ${rulesCard(state, getComputed().profile)}
       <article class="panel setting-card">
@@ -634,10 +635,10 @@ export function screen({
         <p>
           A monthly budget planner that keeps your numbers on this device. Make as many budgets as
           you need, with your own sections, and plan any line outside Income as a share of income. A
-          blank is never counted as zero. Link devices to sync encrypted budgets, or use a backup to move between devices.
+          blank is never counted as zero. ${native ? 'Use a backup file to move to another device.' : 'Link devices to sync encrypted budgets, or use a backup to move between devices.'}
         </p>
         <p>
-          ${encrypted() ? 'Locked when you reopen Ember. Clearing browser data deletes it, so keep a backup somewhere else.' : 'Stored in this browser only and not encrypted. Clearing browser data deletes it, so keep a backup somewhere else.'}
+          ${native ? 'Locked when you reopen Ember. Uninstalling the app deletes it, so keep a backup somewhere else.' : encrypted() ? 'Locked when you reopen Ember. Clearing browser data deletes it, so keep a backup somewhere else.' : 'Stored in this browser only and not encrypted. Clearing browser data deletes it, so keep a backup somewhere else.'}
         </p>
       </article>
       ${recovery}`;

@@ -1,5 +1,6 @@
 import { kindOf, scheduledDay } from './ledger.mjs';
 import { esc, money } from './format.mjs';
+import { exportFile } from './io.mjs';
 
 const iso = (d) => d.toISOString().slice(0, 10);
 const shift = (date, days) => iso(new Date(Date.parse(date) + 86400000 * days));
@@ -293,12 +294,10 @@ export function mountCalendar(root, { state: s }) {
   adjustedButton.onclick = () => download(adjustedEvents, '-adjusted');
   panel.querySelector('[data-export]').onclick = () => download(events, '');
   function download(entries, suffix) {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(
-      new Blob([calendarFile(entries, s.selectedProfile)], { type: 'text/calendar;charset=utf-8' }),
+    exportFile(
+      'ember-' + month + suffix + '.ics',
+      calendarFile(entries, s.selectedProfile),
+      'text/calendar;charset=utf-8',
     );
-    link.download = 'ember-' + month + suffix + '.ics';
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 30000);
   }
 }

@@ -1,4 +1,5 @@
 import { STORAGE_KEY } from './state.mjs';
+import { storeLedger } from './platform.mjs';
 import { identity, sealLedger, readLedger, protect, reveal } from './lockbox.mjs';
 let session;
 export const encrypted = () => !!session;
@@ -43,12 +44,14 @@ export const ledgerStore = {
       (session ? readLedger(session.key, parseVault(raw)) : raw) !== expected
     )
       throw Error('Budget changed in another tab. Reload before saving.');
-    if (!session) return localStorage.setItem(name, text);
+    if (!session) return storeLedger(name, text);
     const record = parseVault(raw);
     record.data = sealLedger(session.key, text, record);
-    localStorage.setItem(name, JSON.stringify(record));
+    storeLedger(name, JSON.stringify(record));
   },
 };
+// For fingerprint or face unlock only: hands the key to the phone's own key store.
+export const sessionKey = () => session && { id: session.id, key: session.key.slice() };
 // Device credentials must never share the backup/checkpoint encryption context.
 export function syncCredentials(value) {
   check(current());

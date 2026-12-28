@@ -4,7 +4,7 @@ import { mountFocus } from './focus-ui.mjs';
 import { mountCalendar } from './calendar.mjs';
 import { mountSheet } from './sheet.mjs';
 import { mountSaving } from './saving.mjs';
-import { unlock, watchLock, lockControls, lock } from './lock-ui.mjs';
+import { unlock, watchLock, lockControls, lock, protect } from './lock-ui.mjs';
 import { sameSession, encrypted as protectedLedger } from './secure-store.mjs';
 import { demoState, monthToday } from './plan.mjs';
 import { demo, budgetStore } from './workspace.mjs';
@@ -19,7 +19,9 @@ import { migrateLegacyProfiles } from './import-profiles.mjs';
 
 import { bindFeatures, reminderPanel } from './features.mjs';
 import { copies, pinCopy, pinUpgradeCopy } from './vault.mjs';
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./worker.mjs').catch(() => {});
+import { native, phone } from './platform.mjs';
+// The phone app already holds its files, and an offline cache could serve old ones after an update.
+if (!native && 'serviceWorker' in navigator) navigator.serviceWorker.register('./worker.mjs').catch(() => {});
 const $ = (q, root = document) => root.querySelector(q);
 let seed,
   state,
@@ -708,6 +710,8 @@ async function start() {
   try {
     if (!demo) {
       watchLock();
+      // Before anything is saved: a blank first save must never replace a good safety copy.
+      if (native) await (await phone()).checkCopy();
       await unlock();
     }
     const response = await fetch(demo ? './data/example.json' : './data/seed.json');
@@ -749,6 +753,11 @@ async function start() {
         () => JSON.parse(budgetStore().getItem(STORAGE_KEY)),
         (message) => setStatus(message, true),
       );
+    if (native && !demo && !persistenceBlocked && !protectedLedger()) {
+      // On a phone nothing is entered before it can be encrypted.
+      (await phone()).welcome(protect);
+      return;
+    }
     if (helpHashes.includes(location.hash)) openChapter();
     else {
       if (!demo && !persistenceBlocked && !upgradeNote && Object.keys(state.months).length) {

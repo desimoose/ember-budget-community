@@ -1,6 +1,7 @@
 import { calculate } from './core.mjs';
 import { amountInputCents, esc, money } from './format.mjs';
 import { monthName } from './structure.mjs';
+import { exportFile } from './io.mjs';
 
 const maxCents = 1_000_000_000_000;
 
@@ -234,13 +235,7 @@ export function mountSheet(root, { state, profile, edit }) {
   }
   panel.querySelector('#sheet-print-button').onclick = () => printSheet(s);
   panel.querySelector('#sheet-excel').onclick = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(
-      new Blob([workbook(s)], { type: 'application/xml;charset=utf-8' }),
-    );
-    a.download = `ember-budget-${s.month}.xml`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    exportFile(`ember-budget-${s.month}.xml`, workbook(s), 'application/xml;charset=utf-8');
   };
   for (const button of panel.querySelectorAll('[data-carry]'))
     button.onclick = () => {

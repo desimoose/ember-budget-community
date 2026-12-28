@@ -13,6 +13,7 @@ import {
   decide,
   compareCopies,
 } from './sync.mjs';
+import { native } from './platform.mjs';
 const link = 'ember-linked-v1';
 const q = (s) => document.querySelector(s);
 const endpoint = '/sync';
@@ -401,6 +402,8 @@ function mountPanel() {
   display();
 }
 export function mountDevices(route, navigate, refresh) {
+  // The phone app has no network access. Budgets move with an encrypted backup file.
+  if (native) return;
   dirty = false;
   view = route;
   apply = refresh;

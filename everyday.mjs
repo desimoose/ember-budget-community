@@ -11,6 +11,7 @@ import { accountData } from './insights.mjs';
 import { esc, money } from './format.mjs';
 import { unseal } from './vault.mjs';
 import { VERSION } from './version.mjs';
+import { native } from './platform.mjs';
 import {
   supported,
   deriveSessionKey,
@@ -71,7 +72,7 @@ function setup(ctx, root) {
  <label>Savings goal for the month<input name="save" inputmode="decimal" placeholder="Optional"></label>
  <button class="button primary">Create my budget</button><span role="alert"></span></form>
  <div class="welcome-options"><a href="?demo=1">Try a sample month</a><button class="text-button" id="recover10">Restore a backup</button></div>
- <p class="fine10">Saved in this browser. Download a backup in Settings before changing devices.</p></section>`;
+ <p class="fine10">${native ? 'Encrypted on this phone. Save a backup in Settings before changing phones.' : 'Saved in this browser. Download a backup in Settings before changing devices.'}</p></section>`;
   $('#start-plan').onsubmit = async (e) => {
     e.preventDefault();
     let data;
@@ -88,7 +89,7 @@ function setup(ctx, root) {
   };
   $('#recover10').onclick = () => {
     window.emberNavigate('settings');
-    $('#backup-json')?.closest('article')?.scrollIntoView({ block: 'center' });
+    (native ? $('#phone-restore') : $('#backup-json')?.closest('article'))?.scrollIntoView({ block: 'center' });
   };
 }
 // PRD F8. "Due today: Hydro · $85.00 · Chequing [Record]". Nothing is recorded without the tap.
@@ -591,8 +592,11 @@ function settings(root) {
     if (line) line.textContent = remindLine();
   };
   updateBackup();
-  drawPersist();
-  drawFolder(folder);
+  if (native) folder.remove();
+  else {
+    drawPersist();
+    drawFolder(folder);
+  }
   root.insertAdjacentHTML('beforeend', `<p class="fine10 version10">Ember ${esc(VERSION)}</p>`);
 }
 window.addEventListener('ember-ready', ({ detail: ctx }) => {

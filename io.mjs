@@ -1,19 +1,26 @@
 import { scheduledDay } from './ledger.mjs';
 import { budgetStore, backupSent } from './workspace.mjs';
 import { calculate } from './core.mjs';
+import { native, saveFile } from './platform.mjs';
 import { backupPayload, loadState } from './state.mjs';
-export function downloadJSON(seed) {
+export async function downloadJSON(seed) {
   const loaded = loadState(budgetStore(), seed);
   const { filename, contents, type } = backupPayload(loaded, loaded.state);
-  download(filename, contents, type);
-  if (!loaded.persistenceBlocked) backupSent('JSON download requested');
+  const saved = await exportFile(filename, contents, type);
+  if (saved && !loaded.persistenceBlocked) backupSent(native ? 'JSON file saved' : 'JSON download requested');
 }
-function download(filename, contents, type) {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([contents], { type }));
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+// Saves a file and reports a failure where the save status already is.
+export async function exportFile(filename, contents, type) {
+  try {
+    return await saveFile(filename, contents, type);
+  } catch (error) {
+    const status = document.querySelector('#save-status');
+    if (status) {
+      status.textContent = 'File not saved. ' + (error.message || 'Try another location.');
+      status.classList.add('error-text');
+    }
+    return false;
+  }
 }
 function csvCell(value) {
   let s = String(value ?? '');
@@ -40,7 +47,7 @@ export function exportCSV(state, profile) {
         i.variance == null ? '' : i.variance / 100,
       ]);
     }
-  download(
+  exportFile(
     `ember-budget-${state.selectedMonth}-${state.selectedProfile}.csv`,
     rows.map((row) => row.map(csvCell).join(',')).join('\r\n'),
     'text/csv;charset=utf-8',
