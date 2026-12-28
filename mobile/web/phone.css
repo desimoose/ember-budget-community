@@ -774,3 +774,6 @@ body .quick-overlay .quick-sheet .quick-actions {
     margin-top: 6px;
   }
 }
+.native form[data-reconcile] button[type='submit'] {
+  margin-bottom: 20px;
+}
