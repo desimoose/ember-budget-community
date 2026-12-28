@@ -130,6 +130,19 @@ try {
     window.showOpenFilePicker = undefined;
   });
   const secret = page.locator('#secret');
+  // A backup the browser could not start must never be reported, or remembered, as a backup.
+  const lastBackup = () => page.locator('#transfer').innerText();
+  await page.evaluate(() => {
+    window.realURL = URL.createObjectURL;
+    URL.createObjectURL = () => {
+      throw Error('Simulated download failure');
+    };
+  });
+  await secret.fill('private-fictional-test');
+  await page.locator('#send').click();
+  await page.getByText('Simulated download failure').first().waitFor();
+  assert.doesNotMatch(await lastBackup(), /requested|written/);
+  await page.evaluate(() => (URL.createObjectURL = window.realURL));
   await secret.fill('private-fictional-test');
   const download = page.waitForEvent('download');
   await page.locator('#send').click();
