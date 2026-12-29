@@ -48,7 +48,7 @@ keyPassword=...
 or sign the supplied bundle:
 
 ```
-jarsigner -keystore ember-upload.jks Ember-2.4.0-unsigned.aab ember
+jarsigner -keystore ember-upload.jks Ember-<version>-unsigned.aab ember
 ```
 
 Turn on Play App Signing when asked, so Google can replace a lost upload key.

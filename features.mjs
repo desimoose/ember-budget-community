@@ -588,7 +588,8 @@ export function bindFeatures({ s, p, seed, commit, render, restore, status, bloc
         previous = encrypted;
         $('#update-file').hidden = false;
       } else {
-        saveFile(`Budget-${s.selectedMonth.slice(0, 4)}.ember`, encrypted);
+        // Only a file that was really handed over may count as a backup.
+        if (!(await saveFile(`Budget-${s.selectedMonth.slice(0, 4)}.ember`, encrypted))) return;
       }
       backupSent(dest ? 'Encrypted file written' : 'Encrypted download requested');
       notice.textContent = dest

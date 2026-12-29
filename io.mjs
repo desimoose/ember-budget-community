@@ -10,14 +10,25 @@ export async function downloadJSON(seed) {
   if (saved && !loaded.persistenceBlocked) backupSent(native ? 'JSON file saved' : 'JSON download requested');
 }
 // Saves a file and reports a failure where the save status already is.
+let before;
 export async function exportFile(filename, contents, type) {
+  const status = document.querySelector('#save-status');
   try {
-    return await saveFile(filename, contents, type);
+    const saved = await saveFile(filename, contents, type);
+    // A file that worked takes back an earlier failure, but never another message.
+    if (saved && status && before?.shown === status.textContent) {
+      status.textContent = before.text;
+      status.classList.toggle('error-text', before.error);
+    }
+    if (saved) before = undefined;
+    return saved;
   } catch (error) {
-    const status = document.querySelector('#save-status');
     if (status) {
+      if (before?.shown !== status.textContent)
+        before = { text: status.textContent, error: status.classList.contains('error-text') };
       status.textContent = 'File not saved. ' + (error.message || 'Try another location.');
       status.classList.add('error-text');
+      before.shown = status.textContent;
     }
     return false;
   }
